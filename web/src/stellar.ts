@@ -1,0 +1,227 @@
+// Read-only access to Stellar testnet: Horizon REST + Soroban RPC `simulateTransaction`.
+// Nothing here signs or submits a transaction; no key material exists in the browser.
+import {
+  Account,
+  Address,
+  BASE_FEE,
+  Contract,
+  TransactionBuilder,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk/base';
+import deploymentJson from '../../deployments/testnet.json';
+import proofJson from '../../deployments/testnet-proof.json';
+import {
+  CONTRACT_ERROR_NAMES,
+  ML_DSA_65_SIGNATURE_BYTES,
+  bytesToHex,
+  extractContractErrorCode,
+  hexToBytes,
+  type TestnetDeployment,
+  type TestnetProof,
+} from '../../scripts/lib/pq-core';
+
+export const deployment = deploymentJson as TestnetDeployment;
+export const proof = proofJson as TestnetProof;
+
+const REQUEST_TIMEOUT_MS = 15_000;
+export const STROOPS_PER_XLM = 10_000_000n;
+
+/** Raised when Horizon or the RPC cannot be reached or answers with a transport error. */
+export class NetworkError extends Error {}
+
+async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    throw new NetworkError(`${new URL(url).host} unreachable (${reason})`);
+  }
+  if (!response.ok) {
+    throw new NetworkError(`${new URL(url).host} answered HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+// ---------- Horizon ----------
+
+export interface HorizonTx {
+  hash: string;
+  successful: boolean;
+  ledger: number;
+  created_at: string;
+}
+
+export function horizonTransaction(hash: string): Promise<HorizonTx> {
+  return fetchJson(`${deployment.horizonUrl}/transactions/${hash}`) as Promise<HorizonTx>;
+}
+
+interface HorizonEffect {
+  type: string;
+  account?: string;
+  contract?: string;
+  asset_type?: string;
+  amount?: string;
+}
+
+/** Native XLM moved by a transaction, read from its Horizon effects. */
+export interface ReleaseTransfer {
+  contractDebited: bigint;
+  sellerCredited: bigint;
+}
+
+export async function releaseTransfer(hash: string): Promise<ReleaseTransfer> {
+  const body = (await fetchJson(
+    `${deployment.horizonUrl}/transactions/${hash}/effects?limit=50`,
+  )) as { _embedded?: { records?: HorizonEffect[] } };
+  const effects = (body._embedded?.records ?? []).filter((e) => e.asset_type === 'native');
+  const sum = (match: (e: HorizonEffect) => boolean): bigint =>
+    effects.filter(match).reduce((total, e) => total + xlmToStroops(e.amount ?? '0'), 0n);
+  return {
+    contractDebited: sum(
+      (e) => e.type === 'contract_debited' && e.contract === deployment.bellreleaseContractId,
+    ),
+    sellerCredited: sum(
+      (e) => e.type === 'account_credited' && e.account === deployment.sellerPublicKey,
+    ),
+  };
+}
+
+// ---------- Soroban RPC simulation ----------
+
+interface RawSimulation {
+  latestLedger: number;
+  error?: string;
+  results?: { xdr: string }[];
+}
+
+export type Simulation =
+  | { ok: true; latestLedger: number; latencyMs: number; retval: xdr.ScVal }
+  | { ok: false; latestLedger: number; latencyMs: number; error: string };
+
+async function simulate(contractId: string, method: string, ...args: xdr.ScVal[]): Promise<Simulation> {
+  // Sequence "0" is fine: simulation never checks or consumes the source sequence number.
+  const tx = new TransactionBuilder(new Account(deployment.buyerPublicKey, '0'), {
+    fee: BASE_FEE,
+    networkPassphrase: deployment.networkPassphrase,
+  })
+    .addOperation(new Contract(contractId).call(method, ...args))
+    .setTimeout(30)
+    .build();
+
+  const started = performance.now();
+  const body = (await fetchJson(deployment.rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'simulateTransaction',
+      params: { transaction: tx.toXDR() },
+    }),
+  })) as { result?: RawSimulation; error?: { message?: string } };
+  const latencyMs = Math.round(performance.now() - started);
+
+  if (!body.result) {
+    throw new NetworkError(`RPC error: ${body.error?.message ?? 'empty response'}`);
+  }
+  const { latestLedger, error, results } = body.result;
+  if (error) {
+    return { ok: false, latestLedger, latencyMs, error };
+  }
+  const first = results?.[0];
+  if (!first) {
+    throw new NetworkError('RPC simulation returned no result');
+  }
+  return { ok: true, latestLedger, latencyMs, retval: xdr.ScVal.fromXDR(first.xdr, 'base64') };
+}
+
+/** `Error(Crypto, InvalidInput)`, `Error(Contract, #6) InvalidState`, or the first error line. */
+export function describeError(errorText: string): string {
+  const code = extractContractErrorCode(errorText);
+  if (code !== null) {
+    return `Error(Contract, #${code}) ${CONTRACT_ERROR_NAMES[code] ?? 'Unknown'}`;
+  }
+  const host = /Error\(\s*\w+\s*,\s*[\w#]+\s*\)/.exec(errorText);
+  return host?.[0] ?? errorText.split('\n')[0] ?? errorText;
+}
+
+const bytesScVal = (bytes: Uint8Array): xdr.ScVal => xdr.ScVal.scvBytes(bytes);
+const dealIdScVal = (): xdr.ScVal => bytesScVal(hexToBytes(deployment.dealIdHex));
+
+export interface LiveDeal {
+  status: number;
+  amountStroops: bigint;
+  deliveredHashHex: string | null;
+  latestLedger: number;
+}
+
+export async function readDeal(): Promise<LiveDeal> {
+  const sim = await simulate(deployment.bellreleaseContractId, 'get_deal', dealIdScVal());
+  if (!sim.ok) {
+    throw new Error(`get_deal failed: ${describeError(sim.error)}`);
+  }
+  const raw = scValToNative(sim.retval) as {
+    status: number | bigint;
+    amount: bigint | number | string;
+    delivered_hash?: Uint8Array | null;
+  };
+  return {
+    status: Number(raw.status),
+    amountStroops: BigInt(raw.amount),
+    deliveredHashHex: raw.delivered_hash ? bytesToHex(new Uint8Array(raw.delivered_hash)) : null,
+    latestLedger: sim.latestLedger,
+  };
+}
+
+/** Live XLM held by the escrow contract (native SAC `balance(contract)`). */
+export async function readContractBalance(): Promise<bigint> {
+  const sim = await simulate(
+    deployment.tokenContractId,
+    'balance',
+    new Address(deployment.bellreleaseContractId).toScVal(),
+  );
+  if (!sim.ok) {
+    throw new Error(`balance() failed: ${describeError(sim.error)}`);
+  }
+  return BigInt(scValToNative(sim.retval) as bigint);
+}
+
+/** Simulates `verify_delivery(deal_id, file_hash)`: runs CAP-87 `ml_dsa_65_verify` on-chain. */
+export function simulateVerifyDelivery(fileHash: Uint8Array): Promise<Simulation> {
+  return simulate(deployment.bellreleaseContractId, 'verify_delivery', dealIdScVal(), bytesScVal(fileHash));
+}
+
+/** Simulates a second `release` on the already released deal. Never submitted. */
+export function simulateReplayRelease(fileHash: Uint8Array): Promise<Simulation> {
+  return simulate(
+    deployment.bellreleaseContractId,
+    'release',
+    dealIdScVal(),
+    bytesScVal(fileHash),
+    bytesScVal(new Uint8Array(ML_DSA_65_SIGNATURE_BYTES)),
+  );
+}
+
+// ---------- formatting & links ----------
+
+export function xlmToStroops(xlm: string): bigint {
+  const [whole = '0', frac = ''] = xlm.split('.');
+  return BigInt(whole) * STROOPS_PER_XLM + BigInt(frac.padEnd(7, '0').slice(0, 7));
+}
+
+export function formatXlm(stroops: bigint): string {
+  const sign = stroops < 0n ? '-' : '';
+  const abs = stroops < 0n ? -stroops : stroops;
+  const fracDigits = (abs % STROOPS_PER_XLM).toString().padStart(7, '0');
+  const frac = fracDigits.replace(/0+$/, '');
+  return `${sign}${abs / STROOPS_PER_XLM}${frac ? `.${frac}` : ''}`;
+}
+
+const EXPERT = 'https://stellar.expert/explorer/testnet';
+export const explorer = {
+  account: (id: string) => `${EXPERT}/account/${id}`,
+  contract: (id: string) => `${EXPERT}/contract/${id}`,
+  tx: (hash: string) => `${EXPERT}/tx/${hash}`,
+};

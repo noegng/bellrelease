@@ -28,6 +28,22 @@ importers:
         specifier: ^3.0.5
         version: 3.2.7(@types/node@22.20.8)(tsx@4.23.16)
 
+  web:
+    dependencies:
+      '@noble/post-quantum':
+        specifier: ^0.5.4
+        version: 0.5.4
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0(debug@4.4.3)
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.3.0
+        version: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)
+
 packages:
 
   '@esbuild/aix-ppc64@0.28.2':

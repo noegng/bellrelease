@@ -2,7 +2,7 @@
 
 > **Funds release only when both studio delivery and client acceptance pass native ML-DSA-65 (CAP-87) signature verification inside a Soroban smart contract.**
 
-Built for **Stellar Hacks · Full Orbit** (Dec 2026, Protocol 30 "Bell").
+**[Live Testnet Verifier + CAP-87 File Drop (no wallet required)](https://noegng.github.io/bellrelease/)** · Built for **Stellar Hacks · Full Orbit** (Dec 2026, Protocol 30 "Bell").
 
 ---
 
@@ -36,8 +36,8 @@ flowchart LR
 ## Verify Live on Stellar Testnet in 1 Command (Zero Keys Needed)
 
 ```bash
-git clone <repo-url>
-cd <repo-dir>
+git clone https://github.com/noegng/bellrelease.git
+cd bellrelease
 pnpm install
 pnpm verify
 ```
@@ -52,9 +52,10 @@ pnpm verify
 7. Live RPC simulation of replayed `release` fails with `Error(Contract, #6) InvalidState`.
 
 ```bash
-cargo test        # 18 Soroban contract tests (real ML-DSA-65 keys & signatures + Option A claim/refund)
-pnpm test         # 8 TypeScript FIPS 204 / canonical-message / leak-detection tests
-pnpm demo:setup   # Deploy a brand-new BellRelease on Testnet via Friendbot and run all proofs
+cargo test                             # 18 Soroban contract tests (real ML-DSA-65 keys & signatures + Option A claim/refund)
+pnpm test                              # 8 TypeScript FIPS 204 / canonical-message / leak-detection tests
+pnpm --dir web install && pnpm web:dev # Static live browser verifier (auto-runs 7/7 + CAP-87 drag-and-drop)
+pnpm demo:setup                        # Deploy a brand-new BellRelease on Testnet via Friendbot and run all proofs
 ```
 
 ---

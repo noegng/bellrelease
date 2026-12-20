@@ -1,0 +1,3 @@
+# Standalone workspace root so `pnpm --dir web install` (CI, Pages) does not need the parent package.
+allowBuilds:
+  esbuild: true

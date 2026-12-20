@@ -7,7 +7,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "demo:setup": "tsx scripts/setup-and-demo.ts",
-    "verify": "tsx scripts/verify-demo.ts"
+    "verify": "tsx scripts/verify-demo.ts",
+    "web:dev": "pnpm --dir web dev",
+    "web:build": "pnpm --dir web build"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.5.4",
