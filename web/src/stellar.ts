@@ -49,6 +49,7 @@ export async function fetchJson(url: string, init?: RequestInit): Promise<unknow
 export interface HorizonTx {
   hash: string;
   successful: boolean;
+  source_account: string;
   ledger: number;
   created_at: string;
 }
@@ -192,8 +193,27 @@ export function simulateDisputedClaim(disputedDealIdHex: string): Promise<Simula
 }
 
 /** Simulates `verify_delivery(deal_id, file_hash)`: runs CAP-87 `ml_dsa_65_verify` on-chain. */
-export function simulateVerifyDelivery(fileHash: Uint8Array): Promise<Simulation> {
-  return simulate(deployment.bellreleaseContractId, 'verify_delivery', dealIdScVal(), bytesScVal(fileHash));
+export function simulateVerifyDelivery(fileHash: Uint8Array, dealIdHex: string = deployment.dealIdHex): Promise<Simulation> {
+  return simulate(
+    deployment.bellreleaseContractId,
+    'verify_delivery',
+    bytesScVal(hexToBytes(dealIdHex)),
+    bytesScVal(fileHash),
+  );
+}
+
+/**
+ * Simulates a real `deliver(file_hash)` on the deal left Funded at setup, with Amara's public seal of
+ * the original. Any other file fails inside CAP-87. Never submitted.
+ */
+export function simulatePendingDeliver(fileHash: Uint8Array): Promise<Simulation> {
+  return simulate(
+    deployment.bellreleaseContractId,
+    'deliver',
+    bytesScVal(hexToBytes(proof.pendingDealIdHex)),
+    bytesScVal(fileHash),
+    bytesScVal(hexToBytes(proof.pendingDeliverSigHex)),
+  );
 }
 
 /** Simulates a second `release` on the already released deal. Never submitted. */

@@ -25,16 +25,16 @@ const FEE = String(Number(BASE_FEE) * 1000);
 export class FriendbotError extends Error {}
 
 export interface Session {
-  funder: Keypair; // SCF wallet: escrows the milestone
-  studio: Keypair; // team shipping the Wasm
-  funderPq: MlDsa65Keypair;
-  studioPq: MlDsa65Keypair;
+  agency: Keypair; // the agency: escrows the fee
+  photographer: Keypair; // the photographer: delivers the file
+  agencyPq: MlDsa65Keypair;
+  photographerPq: MlDsa65Keypair;
 }
 
 export interface LiveDeal {
   dealId: Uint8Array;
   message: Uint8Array;
-  /** The studio's ML-DSA-65 delivery note: always covers the real Wasm hash. */
+  /** The photographer's ML-DSA-65 delivery seal: always covers the original photo's hash. */
   deliveredSig: Uint8Array;
   createTx: string;
 }
@@ -62,12 +62,12 @@ async function friendbot(publicKey: string): Promise<void> {
 
 export async function startSession(): Promise<Session> {
   const session: Session = {
-    funder: Keypair.random(),
-    studio: Keypair.random(),
-    funderPq: generateMlDsa65Keypair(),
-    studioPq: generateMlDsa65Keypair(),
+    agency: Keypair.random(),
+    photographer: Keypair.random(),
+    agencyPq: generateMlDsa65Keypair(),
+    photographerPq: generateMlDsa65Keypair(),
   };
-  await Promise.all([friendbot(session.funder.publicKey()), friendbot(session.studio.publicKey())]);
+  await Promise.all([friendbot(session.agency.publicKey()), friendbot(session.photographer.publicKey())]);
   return session;
 }
 
@@ -100,20 +100,20 @@ async function submit(signer: Keypair, method: string, ...args: xdr.ScVal[]): Pr
   throw new NetworkError(`${method}: no confirmation after 40 s (${sent.hash})`);
 }
 
-/** create_deal: the funder escrows 100 XLM against sha256(shipped Wasm). */
-export async function fundDeal(session: Session, wasmHash: Uint8Array): Promise<LiveDeal> {
+/** create_deal: the agency escrows 100 XLM against sha256(photo). */
+export async function fundDeal(session: Session, fileHash: Uint8Array): Promise<LiveDeal> {
   const dealId = crypto.getRandomValues(new Uint8Array(32));
   const { sequence } = await server.getLatestLedger();
   const tx = await submit(
-    session.funder,
+    session.agency,
     'create_deal',
     bytesScVal(dealId),
-    new Address(session.funder.publicKey()).toScVal(),
-    new Address(session.studio.publicKey()).toScVal(),
+    new Address(session.agency.publicKey()).toScVal(),
+    new Address(session.photographer.publicKey()).toScVal(),
     new Address(deployment.tokenContractId).toScVal(),
     nativeToScVal(AMOUNT_STROOPS, { type: 'i128' }),
-    bytesScVal(session.studioPq.publicKey),
-    bytesScVal(session.funderPq.publicKey),
+    bytesScVal(session.photographerPq.publicKey),
+    bytesScVal(session.agencyPq.publicKey),
     nativeToScVal(sequence + DELIVERY_DEADLINE_OFFSET, { type: 'u32' }),
     nativeToScVal(REVIEW_WINDOW_LEDGERS, { type: 'u32' }),
   );
@@ -121,13 +121,13 @@ export async function fundDeal(session: Session, wasmHash: Uint8Array): Promise<
     await sha256Utf8(deployment.networkPassphrase),
     StrKey.decodeContract(deployment.bellreleaseContractId),
     dealId,
-    wasmHash,
+    fileHash,
   );
-  const deliveredSig = signMlDsa65(message, session.studioPq.secretKey, CTX_DELIVER);
+  const deliveredSig = signMlDsa65(message, session.photographerPq.secretKey, CTX_DELIVER);
   return { dealId, message, deliveredSig, createTx: tx.hash };
 }
 
-/** Delivers a hash whose 1-byte-altered Wasm the signature does not cover: simulation only. */
+/** Delivers the retouched photo's hash, which the signature does not cover: simulation only. */
 export function simulateTamperedDeliver(deal: LiveDeal, tamperedHash: Uint8Array): Promise<Simulation> {
   return simulate(
     deployment.bellreleaseContractId,
@@ -138,36 +138,36 @@ export function simulateTamperedDeliver(deal: LiveDeal, tamperedHash: Uint8Array
   );
 }
 
-export function deliver(session: Session, deal: LiveDeal, wasmHash: Uint8Array): Promise<TxResult> {
-  return submit(session.studio, 'deliver', bytesScVal(deal.dealId), bytesScVal(wasmHash), bytesScVal(deal.deliveredSig));
+export function deliver(session: Session, deal: LiveDeal, fileHash: Uint8Array): Promise<TxResult> {
+  return submit(session.photographer, 'deliver', bytesScVal(deal.dealId), bytesScVal(fileHash), bytesScVal(deal.deliveredSig));
 }
 
 /**
- * release: the studio submits the funder's ML-DSA-65 acceptance. The funder's Ed25519 key signs
+ * release: the photographer submits the agency's ML-DSA-65 acceptance. The agency's Ed25519 key signs
  * nothing; the contract calls no require_auth on this path.
  */
 export async function release(
   session: Session,
   deal: LiveDeal,
-  wasmHash: Uint8Array,
+  fileHash: Uint8Array,
 ): Promise<{ tx: TxResult; receipt: PortableReceipt }> {
-  const acceptSig = signMlDsa65(deal.message, session.funderPq.secretKey, CTX_ACCEPT);
-  const tx = await submit(session.studio, 'release', bytesScVal(deal.dealId), bytesScVal(wasmHash), bytesScVal(acceptSig));
+  const acceptSig = signMlDsa65(deal.message, session.agencyPq.secretKey, CTX_ACCEPT);
+  const tx = await submit(session.photographer, 'release', bytesScVal(deal.dealId), bytesScVal(fileHash), bytesScVal(acceptSig));
   const receipt = buildPortableReceipt({
     networkPassphrase: deployment.networkPassphrase,
     contractId: deployment.bellreleaseContractId,
     canonicalMessage: deal.message,
-    sellerPqPublicKey: session.studioPq.publicKey,
+    sellerPqPublicKey: session.photographerPq.publicKey,
     deliveredSig: deal.deliveredSig,
-    buyerPqPublicKey: session.funderPq.publicKey,
+    buyerPqPublicKey: session.agencyPq.publicKey,
     acceptSig,
     releaseTxHash: tx.hash,
   });
   return { tx, receipt };
 }
 
-/** contest: the funder's ML-DSA-65 rejection freezes the escrow in Disputed. */
-export function contest(session: Session, deal: LiveDeal, wasmHash: Uint8Array): Promise<TxResult> {
-  const rejectSig = signMlDsa65(deal.message, session.funderPq.secretKey, CTX_REJECT);
-  return submit(session.funder, 'contest', bytesScVal(deal.dealId), bytesScVal(wasmHash), bytesScVal(rejectSig));
+/** contest: the agency's ML-DSA-65 rejection freezes the escrow in Disputed. */
+export function contest(session: Session, deal: LiveDeal, fileHash: Uint8Array): Promise<TxResult> {
+  const rejectSig = signMlDsa65(deal.message, session.agencyPq.secretKey, CTX_REJECT);
+  return submit(session.agency, 'contest', bytesScVal(deal.dealId), bytesScVal(fileHash), bytesScVal(rejectSig));
 }

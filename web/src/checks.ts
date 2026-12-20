@@ -1,6 +1,10 @@
-// The eight checks of `pnpm verify` (scripts/verify-demo.ts), run from the browser.
-import shippedUrl from '../../fixtures/shipped-contract.wasm?url';
-import tamperedUrl from '../../fixtures/shipped-contract-tampered.wasm?url';
+// The ten checks of `pnpm verify` (scripts/verify-demo.ts), run from the browser.
+import originalUrl from '../../fixtures/amara-original.png?url';
+import retouchedUrl from '../../fixtures/amara-retouched.png?url';
+import wasmUrl from '../../fixtures/shipped-contract.wasm?url';
+import wasmTamperedUrl from '../../fixtures/shipped-contract-tampered.wasm?url';
+import { renderPhoto, retouchedPhoto } from '../../scripts/lib/photo';
+import { encodePng } from '../../scripts/lib/png';
 import {
   DEAL_STATUS,
   bytesToHex,
@@ -22,9 +26,9 @@ import {
   readExecutable,
   releaseTransfer,
   simulateDisputedClaim,
+  simulatePendingDeliver,
   simulateReplayRelease,
   simulateVerifyDelivery,
-  xlmToStroops,
   type Simulation,
 } from './stellar';
 
@@ -33,7 +37,7 @@ export interface Fixture {
   bytes: Uint8Array;
 }
 
-export const fixtureUrls = { original: shippedUrl, tampered: tamperedUrl };
+export const fixtureUrls = { original: originalUrl, retouched: retouchedUrl };
 
 async function loadFixture(name: string, url: string): Promise<Fixture> {
   const response = await fetch(url);
@@ -43,24 +47,26 @@ async function loadFixture(name: string, url: string): Promise<Fixture> {
   return { name, bytes: new Uint8Array(await response.arrayBuffer()) };
 }
 
-/** The shipped Wasm (deployed on testnet) and its copy with 1 byte altered. */
-export const fixtures: Promise<{ original: Fixture; tampered: Fixture }> = Promise.all([
-  loadFixture(proof.originalFileName, shippedUrl),
-  loadFixture(proof.tamperedFileName, tamperedUrl),
-]).then(([original, tampered]) => ({ original, tampered }));
+/** Amara's photo (the paid file) and the reference retouch (rescuer erased). */
+export const fixtures: Promise<{ original: Fixture; retouched: Fixture }> = Promise.all([
+  loadFixture(proof.originalFileName, originalUrl),
+  loadFixture(proof.tamperedFileName, retouchedUrl),
+]).then(([original, retouched]) => ({ original, retouched }));
 
 const REPLAY_ERROR_CODE = 6; // InvalidState
 export const AMOUNT_STROOPS = BigInt(deployment.amountStroops);
 
 export const CHECK_NAMES = [
   'Zero secrets in deployment artifacts',
-  'Shipped Wasm vs 1-byte tampered copy, SHA-256 match & offline FIPS 204 receipt',
-  'get_deal live: Released & delivered_hash = deployed contract wasm_hash',
-  'release tx confirmed on Horizon & seller gained +100 XLM',
-  'Live CAP-87 verify_delivery(original) passes ml_dsa_65_verify',
-  'Live CAP-87 verify_delivery(1-byte tampered) rejected (Error(Crypto, InvalidInput))',
+  'Photo rebuilt from code byte for byte, SHA-256 match & offline FIPS 204 receipt',
+  'get_deal live: Released & delivered_hash = sha256(amara-original.png)',
+  'release tx on Horizon: escrow −100 XLM, Amara +100 XLM, submitted by Amara',
+  'Live CAP-87 verify_delivery(original photo) passes ml_dsa_65_verify',
+  'Live CAP-87 verify_delivery(retouched photo) rejected (Error(Crypto, InvalidInput))',
+  'Pending deal: live deliver(retouched, Amara’s seal) rejected in CAP-87; original passes',
   'Live simulation of replayed release rejected (Error(Contract, #6))',
-  'Live disputed deal: buyer contest() (CTX_REJECT) blocks claim() with Error(Contract, #6)',
+  'Disputed deal: agency contest() (reject:v1) blocks claim() with Error(Contract, #6)',
+  'Any file, including a Soroban Wasm: deal pins the deployed contract’s wasm_hash',
 ] as const;
 
 export type CheckOutcome =
@@ -81,13 +87,24 @@ async function outcome(fn: () => Promise<string>): Promise<CheckOutcome> {
 
 const simTail = (sim: Simulation): string => `ledger ${sim.latestLedger} · ${sim.latencyMs} ms`;
 
+/** Throws unless the simulation failed inside CAP-87 (a host error, not a contract error). */
+function expectCap87(sim: Simulation, what: string): string {
+  if (sim.ok) {
+    throw new Error(`${what} was accepted`);
+  }
+  if (extractContractErrorCode(sim.error) !== null) {
+    throw new Error(`Expected a CAP-87 host error, got ${describeError(sim.error)}`);
+  }
+  return describeError(sim.error);
+}
+
 /** Runs every check concurrently; `onResult` fires as soon as each one settles. */
 export async function runChecks(
   onResult: (index: number, result: CheckOutcome) => void,
 ): Promise<void> {
   const loaded = fixtures;
   const originalHash = loaded.then((f) => sha256(f.original.bytes));
-  const tamperedHash = loaded.then((f) => sha256(f.tampered.bytes));
+  const retouchedHash = loaded.then((f) => sha256(f.retouched.bytes));
 
   const tasks: (() => Promise<string>)[] = [
     async () => {
@@ -98,33 +115,30 @@ export async function runChecks(
       return 'testnet.json + testnet-proof.json: 0 secret seeds, 0 ML-DSA secret keys';
     },
     async () => {
-      const { original: o, tampered: t } = await loaded;
-      const diffs = countByteDiffs(o.bytes, t.bytes);
-      if (diffs !== 1) {
-        throw new Error(`Expected exactly 1 differing byte, got ${diffs}`);
+      const { original: o, retouched: r } = await loaded;
+      const rebuilt = [renderPhoto(), retouchedPhoto()].map((p) => bytesToHex(encodePng(p.width, p.height, p.rgb)));
+      if (rebuilt[0] !== bytesToHex(o.bytes) || rebuilt[1] !== bytesToHex(r.bytes)) {
+        throw new Error('The PNG fixtures differ from the photo drawn by scripts/lib/photo.ts');
       }
-      const [original, tampered] = (await Promise.all([originalHash, tamperedHash])).map(bytesToHex);
-      if (original !== proof.originalFileHashHex || tampered !== proof.tamperedFileHashHex) {
-        throw new Error(`SHA-256 mismatch: original ${original}, tampered ${tampered}`);
+      const [original, retouched] = (await Promise.all([originalHash, retouchedHash])).map(bytesToHex);
+      if (original !== proof.originalFileHashHex || retouched !== proof.tamperedFileHashHex) {
+        throw new Error(`SHA-256 mismatch: original ${original}, retouched ${retouched}`);
       }
       const receipt = receiptFromProof(deployment, proof);
-      if (receipt.wasm_hash !== original || !(await verifyPortableReceipt(receipt))) {
+      if (receipt.file_hash !== original || !(await verifyPortableReceipt(receipt))) {
         throw new Error('Portable receipt does not verify offline');
       }
-      return `1 byte differs · ${original.slice(0, 12)}… vs ${tampered.slice(0, 12)}… · receipt: 2 ML-DSA-65 sigs valid`;
+      return `rebuilt in this tab · ${original.slice(0, 12)}… vs ${retouched.slice(0, 12)}… · receipt: 2 ML-DSA-65 sigs valid`;
     },
     async () => {
-      const [deal, executable] = await Promise.all([readDeal(), readExecutable(deployment.bellreleaseContractId)]);
+      const deal = await readDeal();
       if (deal.status !== DEAL_STATUS.Released) {
         throw new Error(`Expected status Released (3), got ${deal.status}`);
       }
       if (deal.deliveredHashHex !== proof.originalFileHashHex) {
-        throw new Error(`delivered_hash ${deal.deliveredHashHex ?? 'missing'} ≠ original`);
+        throw new Error(`delivered_hash ${deal.deliveredHashHex ?? 'missing'} ≠ original photo`);
       }
-      if (executable.kind !== 'wasm' || executable.hashHex !== deal.deliveredHashHex) {
-        throw new Error('Deployed contract wasm_hash differs from the paid hash');
-      }
-      return `Released (3) · delivered_hash = wasm_hash = ${deal.deliveredHashHex.slice(0, 16)}… · ledger ${deal.latestLedger}`;
+      return `Released (3) · delivered_hash = ${deal.deliveredHashHex.slice(0, 16)}… · ledger ${deal.latestLedger}`;
     },
     async () => {
       const [tx, transfer] = await Promise.all([
@@ -134,14 +148,15 @@ export async function runChecks(
       if (!tx.successful) {
         throw new Error(`release tx ${tx.hash} was not successful`);
       }
-      const recordedGain =
-        xlmToStroops(proof.sellerBalanceAfter) - xlmToStroops(proof.sellerBalanceBefore);
-      if (transfer.sellerCredited !== AMOUNT_STROOPS || recordedGain !== AMOUNT_STROOPS) {
+      if (tx.source_account !== deployment.sellerPublicKey) {
+        throw new Error(`release was submitted by ${tx.source_account}, expected Amara`);
+      }
+      if (transfer.sellerCredited !== AMOUNT_STROOPS || transfer.contractDebited !== AMOUNT_STROOPS) {
         throw new Error(
-          `Seller credited ${formatXlm(transfer.sellerCredited)} XLM (recorded ${formatXlm(recordedGain)}), expected ${formatXlm(AMOUNT_STROOPS)}`,
+          `Escrow −${formatXlm(transfer.contractDebited)} XLM, Amara +${formatXlm(transfer.sellerCredited)} XLM, expected ${formatXlm(AMOUNT_STROOPS)}`,
         );
       }
-      return `ledger ${tx.ledger} · contract −${formatXlm(transfer.contractDebited)} XLM · seller +${formatXlm(transfer.sellerCredited)} XLM`;
+      return `ledger ${tx.ledger} · escrow −${formatXlm(transfer.contractDebited)} XLM · Amara +${formatXlm(transfer.sellerCredited)} XLM`;
     },
     async () => {
       const sim = await simulateVerifyDelivery(await originalHash);
@@ -151,14 +166,19 @@ export async function runChecks(
       return `ml_dsa_65_verify PASS · ${simTail(sim)}`;
     },
     async () => {
-      const sim = await simulateVerifyDelivery(await tamperedHash);
-      if (sim.ok) {
-        throw new Error('Tampered hash was accepted');
+      const sim = await simulateVerifyDelivery(await retouchedHash);
+      return `BLOCKED · ${expectCap87(sim, 'Retouched photo')} · ${simTail(sim)}`;
+    },
+    async () => {
+      const [retouched, original] = await Promise.all([
+        simulatePendingDeliver(await retouchedHash),
+        simulatePendingDeliver(await originalHash),
+      ]);
+      const refused = expectCap87(retouched, 'Retouched photo');
+      if (!original.ok) {
+        throw new Error(`deliver(original) should pass on the pending deal: ${describeError(original.error)}`);
       }
-      if (extractContractErrorCode(sim.error) !== null) {
-        throw new Error(`Expected a CAP-87 host error, got ${describeError(sim.error)}`);
-      }
-      return `BLOCKED · ${describeError(sim.error)} · ${simTail(sim)}`;
+      return `retouched BLOCKED (${refused}) · original accepted · ${simTail(original)}`;
     },
     async () => {
       const sim = await simulateReplayRelease(await originalHash);
@@ -180,8 +200,32 @@ export async function runChecks(
       }
       return `status = Disputed (5) · claim() BLOCKED (${describeError(claimSim.error)}) · ${simTail(claimSim)}`;
     },
+    async () => {
+      const [wasm, tampered] = await Promise.all([
+        loadFixture(proof.wasmFileName, wasmUrl),
+        loadFixture(proof.wasmTamperedFileName, wasmTamperedUrl),
+      ]);
+      if (countByteDiffs(wasm.bytes, tampered.bytes) !== 1) {
+        throw new Error('The Wasm fixtures must differ by exactly 1 byte');
+      }
+      const [wasmHash, tamperedHash] = await Promise.all([sha256(wasm.bytes), sha256(tampered.bytes)]);
+      const [deal, executable] = await Promise.all([
+        readDeal(proof.wasmDealIdHex),
+        readExecutable(deployment.bellreleaseContractId),
+      ]);
+      if (executable.kind !== 'wasm' || deal.deliveredHashHex !== executable.hashHex || executable.hashHex !== bytesToHex(wasmHash)) {
+        throw new Error('Wasm deal delivered_hash, the Wasm fixture and the deployed wasm_hash disagree');
+      }
+      const [pass, fail] = await Promise.all([
+        simulateVerifyDelivery(wasmHash, proof.wasmDealIdHex),
+        simulateVerifyDelivery(tamperedHash, proof.wasmDealIdHex),
+      ]);
+      if (!pass.ok) {
+        throw new Error(`verify_delivery(shipped Wasm) failed: ${describeError(pass.error)}`);
+      }
+      return `wasm_hash ${executable.hashHex.slice(0, 12)}… verified · 1-byte tampered Wasm BLOCKED (${expectCap87(fail, 'Tampered Wasm')})`;
+    },
   ];
 
   await Promise.all(tasks.map(async (task, index) => onResult(index, await outcome(task))));
 }
-

@@ -5,173 +5,237 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="BellRelease pays an SCF milestone only when the exact shipped Soroban Wasm passes ML-DSA-65 (CAP-87) on-chain. Live on Stellar testnet."
+      content="A photographer, a press agency, and a strongbox that only opens for the exact original photo. A 60-second pixel-art story, live on Stellar testnet (ML-DSA-65, CAP-87)."
     />
-    <title>BellRelease — shipped Wasm escrow on Stellar testnet</title>
+    <title>BellRelease — paid only for the original photo</title>
   </head>
-  <body>
-    <header class="masthead">
-      <h1>
-        <span class="brand">BellRelease</span> — Pay an SCF milestone only when the exact shipped Soroban Wasm passes
-        ML-DSA-65 (CAP-87) on-chain.
-      </h1>
-      <p class="lede">
-        Zero Ed25519 signature authorizes payout: ML-DSA-65 alone releases <span class="num">100&nbsp;XLM</span>, and
-        <code>contest()</code> freezes funds in Disputed to deter fake deliveries.
-      </p>
-      <div class="action">
-        <button type="button" id="start" class="primary">Start Live Walkthrough</button>
-        <p class="action-note">Real testnet transactions · throwaway keys generated in this tab · no wallet.</p>
-      </div>
-    </header>
-
-    <section class="layout walk" aria-labelledby="walk-title">
-      <div class="panel">
-        <h2 id="walk-title">1 · Live walkthrough, 60 seconds</h2>
-        <p class="panel-sub" id="walk-sub">
-          The milestone deliverable is <a id="wasm-link" download>shipped-contract.wasm</a>, the bytecode of this very
-          escrow contract. Press Start.
-        </p>
-
-        <div class="banner" id="walk-banner" role="alert" hidden>
-          <p id="walk-banner-text"></p>
-          <button type="button" id="walk-retry">Retry</button>
-        </div>
-
-        <div class="counters" aria-live="polite">
-          <div class="counter">
-            <p class="counter-label">Contract (this deal)</p>
-            <p class="counter-figure mono"><span id="w-contract">0</span> XLM</p>
-            <p class="counter-foot" id="w-status">No deal yet</p>
+  <body data-view="story">
+    <div id="story-view" class="story">
+      <h1 class="visually-hidden">BellRelease — Amara’s photo, paid only for the original</h1>
+      <div class="comic" id="comic">
+        <header class="story-bar">
+          <p class="story-brand">BellRelease <span>· a 60-second story, live on Stellar testnet</span></p>
+          <div class="story-actions">
+            <button type="button" class="story-sound" id="sound" aria-pressed="true" aria-label="Music and sound effects" title="Music and sound effects">♪ On</button>
+            <a class="story-skip" href="#proof">Skip to proof →</a>
           </div>
-          <div class="counter">
-            <p class="counter-label">Studio</p>
-            <p class="counter-figure mono"><span id="w-studio">+0</span> XLM</p>
-            <p class="counter-foot" id="w-studio-foot">Throwaway account</p>
-          </div>
+        </header>
+        <div class="stage">
+          <canvas id="comic-canvas" width="480" height="270" role="img" aria-label=""></canvas>
+          <div class="stamp-slot" id="stamp-slot" aria-live="polite"></div>
         </div>
-
-        <ol class="steps">
-          <li class="step" id="step-fund">
-            <h3>Fund 100 XLM <code>create_deal</code></h3>
-            <p class="step-note">The SCF wallet escrows 100 XLM against <code>sha256(shipped-contract.wasm)</code>.</p>
-            <div class="step-controls">
-              <button type="button" id="do-fund" disabled>Fund 100 XLM</button>
+        <section class="caption" aria-live="polite" aria-labelledby="caption-title">
+          <p class="caption-step" id="caption-step">1 / 7</p>
+          <h2 id="caption-title">The shot</h2>
+          <p id="caption-text"></p>
+          <div class="tools" id="retouch" hidden>
+            <div class="tool-row">
+              <button type="button" data-retouch="erase">Erase the rescuer</button>
+              <button type="button" data-retouch="smoke">Add smoke</button>
+              <button type="button" data-retouch="undo">Undo all</button>
             </div>
-            <p class="step-out" id="out-fund" aria-live="polite"></p>
-          </li>
-          <li class="step" id="step-deliver">
-            <h3>Deliver Wasm <code>deliver</code></h3>
-            <p class="step-note">The studio signs the real hash with ML-DSA-65. Altered bytes cannot reuse that signature.</p>
-            <div class="step-controls">
-              <label class="check"><input type="checkbox" id="tamper" checked /> Alter 1 byte of Wasm</label>
-              <button type="button" id="do-deliver" disabled>Deliver Wasm</button>
+            <button type="button" class="primary" id="deliver-attempt" disabled>Try to deliver</button>
+            <p class="caption-note">Paint on the photo with a mouse or a finger, or pick a retouch. Then try the delivery.</p>
+          </div>
+          <div class="tools" id="branch" hidden>
+            <div class="tool-row" role="group" aria-label="The agency’s choice">
+              <button type="button" data-branch="pay" aria-pressed="true">Sign and pay</button>
+              <button type="button" data-branch="contest" aria-pressed="false">Contest instead</button>
             </div>
-            <p class="step-out" id="out-deliver" aria-live="polite"></p>
-          </li>
-          <li class="step" id="step-decide">
-            <h3>Buyer decision <code>release</code> / <code>contest</code></h3>
-            <p class="step-note">The studio submits the payout; the buyer's Ed25519 key signs nothing.</p>
-            <div class="step-controls">
-              <button type="button" id="do-release" class="primary" disabled>Sign ML-DSA-65 Accept &amp; Pay +100 XLM</button>
-              <button type="button" id="do-contest" disabled>Contest (Freeze in Disputed)</button>
+          </div>
+          <div class="ending" id="ending" hidden>
+            <div class="tool-row">
+              <button type="button" id="replay">Replay</button>
+              <a class="story-button primary" href="#proof">See the proof</a>
+              <a class="story-button" href="https://github.com/noegng/bellrelease" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
-            <p class="step-out" id="out-decide" aria-live="polite"></p>
-            <p class="payout" id="payout" hidden>
-              Zero Ed25519 signature authorized this payout — ML-DSA-65 alone released 100 XLM
+            <p class="caption-note">
+              <strong>Honest limit:</strong> BellRelease does not detect deepfakes. It proves which exact file was
+              delivered, sealed and paid for. Amara and the agency are illustrative; the deals and transactions are real,
+              on Stellar testnet.
             </p>
-          </li>
-        </ol>
-        <ul class="links" id="walk-links"></ul>
-      </div>
-    </section>
-
-    <main class="layout">
-      <section class="panel" aria-labelledby="verify-title">
-        <h2 id="verify-title">2 · Contract-ID verifier &amp; portable receipt</h2>
-        <p class="panel-sub">
-          Reads a contract's <code>wasm_hash</code> from Soroban RPC, then asks the paid deal
-          <a class="mono" id="deal-id" target="_blank" rel="noopener"></a> whether that bytecode is what was paid for.
-        </p>
-
-        <form class="contract-form" id="contract-form">
-          <label for="contract-id">Verify any deployed Soroban Contract ID</label>
-          <div class="contract-row">
-            <input id="contract-id" class="mono" spellcheck="false" autocomplete="off" required />
-            <button type="submit" id="verify-contract">Verify</button>
           </div>
-          <button type="button" class="linkish" id="try-sac">Try another contract (Native XLM SAC)</button>
-        </form>
-
-        <table class="facts">
-          <tbody>
-            <tr>
-              <th scope="row">Executable</th>
-              <td class="mono" id="v-exec">—</td>
-            </tr>
-            <tr>
-              <th scope="row">CAP-87 <code>verify_delivery</code></th>
-              <td class="mono" id="v-verdict">—</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <h3>Or hash a file</h3>
-        <div class="sim-controls">
-          <button type="button" id="try-original">shipped-contract.wasm</button>
-          <button type="button" id="try-tampered">shipped-contract-tampered.wasm</button>
-        </div>
-        <label class="drop" id="drop" for="file-input">
-          <input type="file" id="file-input" />
-          <span class="drop-title">Drop any file here, or choose one</span>
-          <span class="drop-note">Hashed in your browser with SHA-256. Never uploaded.</span>
-        </label>
-        <p class="sim-error" id="sim-error" role="alert" hidden></p>
-        <table class="journal">
-          <thead>
-            <tr>
-              <th scope="col">Input</th>
-              <th scope="col">SHA-256</th>
-              <th scope="col">Verdict</th>
-              <th scope="col">Latency</th>
-            </tr>
-          </thead>
-          <tbody id="journal-body">
-            <tr class="empty"><td colspan="4">No attempt yet.</td></tr>
-          </tbody>
-        </table>
-
-        <h3>Portable PQ receipt</h3>
-        <p class="panel-sub" id="receipt-sub">
-          Recorded deal: network, contract, deal, <code>wasm_hash</code>, both public keys and both signatures.
-          Re-check offline with any FIPS 204 library.
+        </section>
+        <nav class="story-nav" aria-label="Story">
+          <button type="button" id="prev">← Back</button>
+          <ol class="dots" id="dots"></ol>
+          <button type="button" id="next">Next →</button>
+        </nav>
+        <p class="story-hint">Click the picture, or use Space, Enter and the arrow keys.</p>
+      </div>
+    </div>
+    <div id="proof-view" class="proof-view" hidden>
+      <nav class="proof-bar" aria-label="Views">
+        <a id="back-to-story" href="#scene-1">← Back to the story</a>
+      </nav>
+      <header class="masthead">
+        <h1>
+          <span class="brand">BellRelease</span> — The agency pays only for Amara’s exact photo: two ML-DSA-65 seals over
+          its SHA-256, checked on-chain by CAP-87.
+        </h1>
+        <p class="lede">
+          Zero Ed25519 signature authorizes payout: ML-DSA-65 alone releases <span class="num">100&nbsp;XLM</span>, and
+          <code>contest()</code> freezes funds in Disputed to deter fake deliveries.
         </p>
-        <button type="button" id="download-receipt">Download Portable PQ Receipt (JSON)</button>
-      </section>
-
-      <section class="panel audit" aria-labelledby="audit-title">
-        <h2 id="audit-title">3 · Audit — 8 checks of <code>pnpm verify</code></h2>
-        <p class="panel-sub" id="audit-summary">Checking…</p>
-        <ol class="checks" id="checks"></ol>
-        <div class="banner" id="banner" role="alert" hidden>
-          <p id="banner-text"></p>
-          <button type="button" id="retry">Retry</button>
+        <div class="action">
+          <button type="button" id="start" class="primary">Start Live Walkthrough</button>
+          <p class="action-note">Real testnet transactions · throwaway keys generated in this tab · no wallet.</p>
         </div>
-        <ul class="links" id="links"></ul>
+      </header>
+
+      <section class="layout walk" aria-labelledby="walk-title">
+        <div class="panel">
+          <h2 id="walk-title">1 · Live walkthrough, 60 seconds</h2>
+          <p class="panel-sub" id="walk-sub">
+            The deliverable is <a id="photo-link" download>amara-original.png</a>, the photo of the story, with fresh
+            keys and accounts made in this tab. Press Start.
+          </p>
+
+          <div class="banner" id="walk-banner" role="alert" hidden>
+            <p id="walk-banner-text"></p>
+            <button type="button" id="walk-retry">Retry</button>
+          </div>
+
+          <div class="counters" aria-live="polite">
+            <div class="counter">
+              <p class="counter-label">Contract (this deal)</p>
+              <p class="counter-figure mono"><span id="w-contract">0</span> XLM</p>
+              <p class="counter-foot" id="w-status">No deal yet</p>
+            </div>
+            <div class="counter">
+              <p class="counter-label">Photographer</p>
+              <p class="counter-figure mono"><span id="w-seller">+0</span> XLM</p>
+              <p class="counter-foot" id="w-seller-foot">Throwaway account</p>
+            </div>
+          </div>
+
+          <ol class="steps">
+            <li class="step" id="step-fund">
+              <h3>Fund 100 XLM <code>create_deal</code></h3>
+              <p class="step-note">The agency escrows 100 XLM against <code>sha256(amara-original.png)</code>.</p>
+              <div class="step-controls">
+                <button type="button" id="do-fund" disabled>Fund 100 XLM</button>
+              </div>
+              <p class="step-out" id="out-fund" aria-live="polite"></p>
+            </li>
+            <li class="step" id="step-deliver">
+              <h3>Deliver the photo <code>deliver</code></h3>
+              <p class="step-note">The photographer seals the original's hash with ML-DSA-65. A retouched file cannot reuse that seal.</p>
+              <div class="step-controls">
+                <label class="check"><input type="checkbox" id="tamper" checked /> Deliver the retouched photo</label>
+                <button type="button" id="do-deliver" disabled>Deliver photo</button>
+              </div>
+              <p class="step-out" id="out-deliver" aria-live="polite"></p>
+            </li>
+            <li class="step" id="step-decide">
+              <h3>Buyer decision <code>release</code> / <code>contest</code></h3>
+              <p class="step-note">The photographer submits the payout; the agency's Ed25519 key signs nothing.</p>
+              <div class="step-controls">
+                <button type="button" id="do-release" class="primary" disabled>Sign ML-DSA-65 Accept &amp; Pay +100 XLM</button>
+                <button type="button" id="do-contest" disabled>Contest (Freeze in Disputed)</button>
+              </div>
+              <p class="step-out" id="out-decide" aria-live="polite"></p>
+              <p class="payout" id="payout" hidden>
+                Zero Ed25519 signature authorized this payout — ML-DSA-65 alone released 100 XLM
+              </p>
+            </li>
+          </ol>
+          <ul class="links" id="walk-links"></ul>
+        </div>
       </section>
-    </main>
 
-    <section class="limits" aria-labelledby="limits-title">
-      <h2 id="limits-title">Honest limits</h2>
-      <p>Every transaction still needs a fee-paying Ed25519 source account; the contract authorizes payout on ML-DSA-65 only.</p>
-      <p>No third-party arbitrator: a Disputed deal stays frozen until the buyer signs <code>release</code>.</p>
-      <p>The hash proves which bytecode was paid for, not that it is bug-free.</p>
-    </section>
+      <main class="layout">
+        <section class="panel" aria-labelledby="verify-title">
+          <h2 id="verify-title">2 · Check a file against the paid deal</h2>
+          <p class="panel-sub">
+            Hashes a file in your browser, then asks the paid deal
+            <a class="mono" id="deal-id" target="_blank" rel="noopener"></a> whether Amara's seal covers it
+            (<code>verify_delivery</code>, CAP-87, simulated live).
+          </p>
+          <div class="sim-controls">
+            <button type="button" id="try-original">amara-original.png</button>
+            <button type="button" id="try-retouched">amara-retouched.png</button>
+          </div>
+          <label class="drop" id="drop" for="file-input">
+            <input type="file" id="file-input" />
+            <span class="drop-title">Drop any file here, or choose one</span>
+            <span class="drop-note">Hashed in your browser with SHA-256. Never uploaded.</span>
+          </label>
+          <p class="sim-error" id="sim-error" role="alert" hidden></p>
+          <table class="journal">
+            <thead>
+              <tr>
+                <th scope="col">Input</th>
+                <th scope="col">SHA-256</th>
+                <th scope="col">Verdict</th>
+                <th scope="col">Latency</th>
+              </tr>
+            </thead>
+            <tbody id="journal-body">
+              <tr class="empty"><td colspan="4">No attempt yet.</td></tr>
+            </tbody>
+          </table>
 
-    <footer class="foot">
-      <p>Recorded deal deployed <span class="mono" id="deployed-at"></span> on Stellar testnet · CLI: <code>pnpm verify</code>.</p>
-    </footer>
+          <h3>Works for any file, including a Soroban Wasm</h3>
+          <p class="panel-sub">
+            A second deal <a class="mono" id="wasm-deal-id" target="_blank" rel="noopener"></a> sealed this escrow's own
+            bytecode. Paste a contract ID: its on-chain <code>wasm_hash</code> is checked against that seal.
+          </p>
 
+          <form class="contract-form" id="contract-form">
+            <label for="contract-id">Verify any deployed Soroban Contract ID</label>
+            <div class="contract-row">
+              <input id="contract-id" class="mono" spellcheck="false" autocomplete="off" required />
+              <button type="submit" id="verify-contract">Verify</button>
+            </div>
+            <button type="button" class="linkish" id="try-sac">Try another contract (Native XLM SAC)</button>
+          </form>
+
+          <table class="facts">
+            <tbody>
+              <tr>
+                <th scope="row">Executable</th>
+                <td class="mono" id="v-exec">—</td>
+              </tr>
+              <tr>
+                <th scope="row">CAP-87 <code>verify_delivery</code></th>
+                <td class="mono" id="v-verdict">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Portable PQ receipt</h3>
+          <p class="panel-sub" id="receipt-sub">
+            Recorded deal: network, contract, deal, <code>file_hash</code>, both public keys and both signatures.
+            Re-check offline with any FIPS 204 library.
+          </p>
+          <button type="button" id="download-receipt">Download Portable PQ Receipt (JSON)</button>
+        </section>
+
+        <section class="panel audit" aria-labelledby="audit-title">
+          <h2 id="audit-title">3 · Audit — 10 checks of <code>pnpm verify</code></h2>
+          <p class="panel-sub" id="audit-summary">Checking…</p>
+          <ol class="checks" id="checks"></ol>
+          <div class="banner" id="banner" role="alert" hidden>
+            <p id="banner-text"></p>
+            <button type="button" id="retry">Retry</button>
+          </div>
+          <ul class="links" id="links"></ul>
+        </section>
+      </main>
+
+      <section class="limits" aria-labelledby="limits-title">
+        <h2 id="limits-title">Honest limits</h2>
+        <p>Every transaction still needs a fee-paying Ed25519 source account; the contract authorizes payout on ML-DSA-65 only.</p>
+        <p>No third-party arbitrator: a Disputed deal stays frozen until the buyer signs <code>release</code>.</p>
+        <p>It does not detect deepfakes. It proves which exact file was delivered, sealed and paid for.</p>
+        <p>A deal left open at setup lets the story simulate <code>deliver</code>; anyone may deliver it, in which case the page falls back to <code>verify_delivery</code> on the paid deal.</p>
+      </section>
+
+      <footer class="foot">
+        <p>Recorded deal deployed <span class="mono" id="deployed-at"></span> on Stellar testnet · CLI: <code>pnpm verify</code>.</p>
+      </footer>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

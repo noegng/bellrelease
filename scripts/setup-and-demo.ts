@@ -103,6 +103,31 @@ async function sendAndConfirm(
   throw new Error(`[${label}] Timed out waiting for confirmation (hash=${hash})`);
 }
 
+
+// Failed simulations contain no footprint. Estimate on a valid sibling call,
+// then assemble and sign the actual rejected operation on testnet only.
+async function recordFailure(server: rpc.Server, signer: Keypair, op: xdr.Operation,
+  budget: rpc.Api.SimulateTransactionSuccessResponse): Promise<string> {
+  if (NETWORK_PASSPHRASE !== Networks.TESTNET) throw new Error('Testnet only');
+  const account = await server.getAccount(signer.publicKey());
+  const raw = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(op).setTimeout(60).build();
+  const tx = rpc.assembleTransaction(raw, budget).build();
+  tx.sign(signer);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status !== 'PENDING') throw new Error('Not admitted: ' + sent.status);
+  for (let i = 0; i < 40; i++) {
+    await sleep(1200);
+    const result = await server.getTransaction(sent.hash);
+    if (result.status === 'FAILED') {
+      console.log('Recorded failure', sent.hash, result.ledger);
+      return sent.hash;
+    }
+    if (result.status === 'SUCCESS') throw new Error('Unexpected success: ' + sent.hash);
+  }
+  throw new Error('Unconfirmed: ' + sent.hash);
+}
+
 async function submitSorobanOperation(
   rpcServer: rpc.Server,
   signer: Keypair,
@@ -322,6 +347,12 @@ async function main(): Promise<void> {
   );
   console.log(`       Rejected as expected: ${rejectTamperedDeliverError}`);
 
+  const budget = await simulateSorobanOperation(rpcServer, seller.publicKey(),
+    deliverOp(dealA.dealId, originalHash, sellerSigOfOriginal));
+  if (!rpc.Api.isSimulationSuccess(budget)) throw new Error('Missing delivery budget');
+  const retouched = await recordFailure(rpcServer, seller,
+    deliverOp(dealA.dealId, tamperedHash, sellerSigOfOriginal), budget);
+
   // 7. Deliver the original, then release with the agency's ML-DSA-65 acceptance.
   console.log('[7/11] Submitting deliver(original) then release(original)...');
   const deliverRes = await submitSorobanOperation(
@@ -434,6 +465,7 @@ async function main(): Promise<void> {
   };
 
   const proof: TestnetProof = {
+    failedTransactions: { retouched },
     dealIdHex: dealA.dealIdHex,
     originalFileName,
     originalFileHashHex: bytesToHex(originalHash),

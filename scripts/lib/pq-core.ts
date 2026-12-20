@@ -61,6 +61,7 @@ export interface TestnetDeployment {
 }
 
 export interface TestnetProof {
+  failedTransactions: Record<'retouched', string>;
   dealIdHex: string;
   originalFileName: string;
   originalFileHashHex: string;
