@@ -72,11 +72,21 @@ export interface TestnetProof {
   releaseTxHash: string;
   releaseLedger: number;
   rejectReplayReleaseError: string;
-  sellerBalanceBefore: string;
-  sellerBalanceAfter: string;
   disputedDealIdHex: string;
   contestTxHash: string;
   rejectDisputedClaimError: string;
+  /** A deal left Funded, so anyone can simulate a real `deliver` against it. */
+  pendingDealIdHex: string;
+  /** The seller's public ML-DSA-65 delivery signature of the original file for the pending deal. */
+  pendingDeliverSigHex: string;
+  rejectPendingTamperedDeliverError: string;
+  /** The same escrow on another kind of file: the deployed contract's own Wasm. */
+  wasmDealIdHex: string;
+  wasmFileName: string;
+  wasmFileHashHex: string;
+  wasmTamperedFileName: string;
+  wasmTamperedFileHashHex: string;
+  wasmDeliverTxHash: string;
   /** Public half of the portable receipt: verifiable offline with any FIPS 204 library. */
   canonicalMessageHex: string;
   sellerPqPublicKeyHex: string;
@@ -272,14 +282,15 @@ export function assertNoSecretLeaks(value: unknown, label = 'payload'): void {
  * offline with any FIPS 204 library. Hex strings, no secret material.
  */
 export interface PortableReceipt {
-  format: 'bellrelease-pq-receipt/v1';
+  format: 'bellrelease-pq-receipt/v2';
   algorithm: 'ML-DSA-65 (FIPS 204)';
   network_passphrase: string;
   network_id: string;
   contract_id: string;
   contract_id_hex: string;
   deal_id: string;
-  wasm_hash: string;
+  /** SHA-256 of the delivered file (a photo, a Wasm, anything). */
+  file_hash: string;
   canonical_message: string;
   context: { deliver: string; accept: string };
   seller_pq_pk: string;
@@ -302,19 +313,19 @@ export interface ReceiptParts {
   releaseTxHash: string;
 }
 
-/** Splits the canonical message back into network_id || contract_id || deal_id || wasm_hash. */
+/** Splits the canonical message back into network_id || contract_id || deal_id || file_hash. */
 export function buildPortableReceipt(parts: ReceiptParts): PortableReceipt {
   const msg = parts.canonicalMessage;
   assertLength('canonicalMessage', msg, CANONICAL_MESSAGE_BYTES);
   return {
-    format: 'bellrelease-pq-receipt/v1',
+    format: 'bellrelease-pq-receipt/v2',
     algorithm: 'ML-DSA-65 (FIPS 204)',
     network_passphrase: parts.networkPassphrase,
     network_id: bytesToHex(msg.slice(0, 32)),
     contract_id: parts.contractId,
     contract_id_hex: bytesToHex(msg.slice(32, 64)),
     deal_id: bytesToHex(msg.slice(64, 96)),
-    wasm_hash: bytesToHex(msg.slice(96, 128)),
+    file_hash: bytesToHex(msg.slice(96, 128)),
     canonical_message: bytesToHex(msg),
     context: { deliver: textDecoder.decode(CTX_DELIVER), accept: textDecoder.decode(CTX_ACCEPT) },
     seller_pq_pk: bytesToHex(parts.sellerPqPublicKey),
@@ -347,7 +358,7 @@ export async function verifyPortableReceipt(receipt: PortableReceipt): Promise<b
     hexToBytes(receipt.network_id),
     hexToBytes(receipt.contract_id_hex),
     hexToBytes(receipt.deal_id),
-    hexToBytes(receipt.wasm_hash),
+    hexToBytes(receipt.file_hash),
   );
   return (
     bytesToHex(await sha256Utf8(receipt.network_passphrase)) === receipt.network_id &&

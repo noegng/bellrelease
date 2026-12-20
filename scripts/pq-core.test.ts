@@ -188,11 +188,11 @@ describe('portable PQ receipt (public fields only)', () => {
       releaseTxHash: 'ab'.repeat(32),
     });
 
-    expect(receipt.wasm_hash).toBe('06'.repeat(32));
+    expect(receipt.file_hash).toBe('06'.repeat(32));
     expect(findSecretLeaks(receipt)).toEqual([]);
     expect(findSecretLeaks({ ...receipt, leaked: bytesToHex(seller.secretKey) }).length).toBeGreaterThan(0);
     expect(await verifyPortableReceipt(receipt)).toBe(true);
-    expect(await verifyPortableReceipt({ ...receipt, wasm_hash: '07'.repeat(32) })).toBe(false);
+    expect(await verifyPortableReceipt({ ...receipt, file_hash: '07'.repeat(32) })).toBe(false);
     expect(await verifyPortableReceipt({ ...receipt, network_passphrase: 'Public Global Stellar Network ; September 2015' })).toBe(false);
     expect(await verifyPortableReceipt({ ...receipt, accept_sig: receipt.delivered_sig })).toBe(false);
   });
