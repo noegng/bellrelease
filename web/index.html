@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A photographer, a press agency, and a strongbox that only opens for the exact original photo. A 60-second pixel-art story, live on Stellar testnet (ML-DSA-65, CAP-87)."
+      content="A photographer and a news agency have never worked together. Who goes first? Try both sides of their deal in a 60-second interactive story on Stellar testnet."
     />
-    <title>BellRelease — paid only for the original photo</title>
+    <title>BellRelease · The price of a single pixel</title>
   </head>
   <body data-view="story">
     <div id="story-view" class="story">
-      <h1 class="visually-hidden">BellRelease — Amara’s photo, paid only for the original</h1>
+      <h1 class="visually-hidden">BellRelease · The price of a single pixel</h1>
       <div class="comic" id="comic">
         <header class="story-bar">
           <p class="story-brand">BellRelease <span>· the price of a single pixel</span></p>
@@ -65,12 +65,12 @@
       </nav>
       <header class="masthead">
         <h1>
-          <span class="brand">BellRelease</span> — The agency pays only for Amara’s exact photo: two ML-DSA-65 seals over
-          its SHA-256, checked on-chain by CAP-87.
+          <span class="brand">BellRelease</span> — Fund the deal, verify the file, release the fee.
         </h1>
         <p class="lede">
-          Zero Ed25519 signature authorizes payout: ML-DSA-65 alone releases <span class="num">100&nbsp;XLM</span>, and
-          <code>contest()</code> freezes funds in Disputed to deter fake deliveries.
+          The agency locks <span class="num">100&nbsp;XLM</span> on testnet. The contract checks Amara’s
+          ML-DSA-65 signature at delivery and the editor’s signature for immediate payment.
+          A dispute freezes the fee. Without a dispute, Amara can claim it after the review window.
         </p>
         <div class="action">
           <button type="button" id="start" class="primary">Start Live Walkthrough</button>
@@ -107,7 +107,7 @@
           <ol class="steps">
             <li class="step" id="step-fund">
               <h3>Fund 100 XLM <code>create_deal</code></h3>
-              <p class="step-note">The agency escrows 100 XLM against <code>sha256(amara-original.png)</code>.</p>
+              <p class="step-note">The agency locks 100 test XLM and registers both parties’ signing keys.</p>
               <div class="step-controls">
                 <button type="button" id="do-fund" disabled>Fund 100 XLM</button>
               </div>

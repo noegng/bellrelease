@@ -71,46 +71,46 @@ export const SIGN_SCENE = 5;
 
 export const SCENES: readonly SceneInfo[] = [
   {
-    title: 'The shot',
+    title: 'The night shift',
     caption:
-      'Midnight, in the storm. Amara, a freelance photographer, catches a rescuer reaching a resident stranded on a flooded quay. One frame. By morning, every newsroom will want it.',
+      'At midnight, Amara photographs a rescue on a flooded pier. A news agency wants the shot for the morning edition. It’s her first job with them.',
     cues: [[1, 'shutter']],
-    alt: 'Through a camera viewfinder: a rescuer in an orange boat reaches up to a resident on a flooded quay at night, in the rain. A flash, then the print develops under the red light of Amara’s darkroom.',
+    alt: 'Through a camera viewfinder: a rescuer in an orange boat reaches up to a resident on a flooded pier at night, in the rain. A flash, then the print develops under the red light of Amara’s darkroom.',
   },
   {
-    title: 'The deal',
+    title: 'Who goes first?',
     caption:
-      'A press agency wants the photo. It locks the fee in a strongbox with two seal slots: nothing comes out until this exact photo has been delivered, then accepted.',
+      'Amara won’t send the full-resolution file on a promise. The editor won’t pay for a preview. So the agency locks the fee in BellRelease, where both can see it.',
     cues: [[1.1, 'coin'], [1.45, 'coin'], [1.8, 'coin'], [2.15, 'coin'], [2.5, 'coin']],
     alt: 'At the agency’s night desk, an editor looks at the photo on a screen. Gold coins drop into a steel strongbox with two empty seal slots, one for Amara, one for the agency.',
     stampAt: 3,
   },
   {
-    title: 'The seal',
+    title: 'Send the original',
     caption:
-      'Amara seals the photo with a new kind of seal, designed to resist the quantum computers of the future. News photos become archives for decades, so the seal has to last as long.',
+      'Amara sees the money is there. She uploads the original to the agency’s portal and digitally signs its fingerprint. Her seal belongs to this file and this deal.',
     cues: [[1.3, 'stamp']],
     alt: 'In the darkroom, a stamp comes down on the corner of the print and leaves an amber seal engraved with a lattice pattern.',
     stampAt: 2.2,
   },
   {
-    title: 'Your turn: retouch it',
+    title: 'Try a file swap',
     caption:
-      'On the way to the agency, someone edits the picture. That someone is you: paint on the photo or pick a retouch, then try to deliver it. Each attempt asks the live contract on Stellar testnet; nothing is signed.',
+      'You control the upload portal. Change a pixel, keep Amara’s seal and try to pass off your edit as her original. Each attempt is a live testnet simulation.',
     alt: 'The sealed photo lies under a lamp next to a brass bell. Paint on it, or use the retouch buttons below, then try the delivery.',
   },
   {
-    title: 'The original',
+    title: 'The bell rings',
     caption:
-      'Amara delivers the real file. Her seal matches every pixel, so the bell rings and the delivery is accepted on-chain. A nod to Stellar’s Protocol 30, “Bell”, which made this seal checkable on-chain.',
+      'The editor checks the original download. Its fingerprint matches Amara’s seal. BellRelease records the signed fingerprint and starts the review clock.',
     cues: [[1.9, 'bell']],
     alt: 'The original print slides into the strongbox. Amara’s amber seal lights up in the first slot and the brass bell rings.',
     stampAt: 2.6,
   },
   {
-    title: 'The agency signs',
+    title: 'You’re the editor',
     caption:
-      'The agency checks the photo and adds its own seal to the same file. The strongbox opens and the fee goes to Amara. Had the agency contested instead, the box would freeze: nobody could take the money alone.',
+      'Approve the file to pay Amara now, or contest it to freeze the fee. If you do nothing, Amara can claim her payment once the review period ends.',
     cues: [[1, 'stamp'], [1.8, 'open'], [2.8, 'coin'], [3.05, 'coin'], [3.3, 'coin'], [3.55, 'coin'], [3.8, 'coin']],
     alt: 'The editor stamps a green seal in the second slot. The strongbox opens and gold coins fly to Amara.',
     stampAt: 4,
@@ -118,7 +118,7 @@ export const SCENES: readonly SceneInfo[] = [
   {
     title: 'Years later',
     caption:
-      'A quantum machine of the future cracks an old-style seal. Not this one. Amara was paid, and the proof that this is the original still holds.',
+      'Which version did Amara sign that night? The archive can still check her seal against the file. It uses a signature designed to resist future quantum computers.',
     cues: [[1.2, 'crack'], [2.5, 'hold'], [3.4, 'win']],
     alt: 'In an archive, a quantum machine fires at an old red wax seal, which shatters, then at the lattice seal on Amara’s framed photo, which holds. The title BellRelease appears.',
     stampAt: 3,

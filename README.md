@@ -1,8 +1,10 @@
 # BellRelease · The price of a single pixel
 
-At midnight, Amara photographs a rescue on a flooded pier. A news agency wants the shot for the morning edition. Her fee is locked in escrow, but someone changes the photo on its way to the editor.
+At midnight, freelance photographer Amara captures a rescue on a flooded pier. A news agency wants the shot for the morning edition. They’ve never worked together.
 
-That someone is you. Can you change a single pixel and still get the agency to pay?
+“Send the original and we’ll pay,” says the editor. Amara has heard that before. But would you pay for a photo you’ve only seen as a preview?
+
+BellRelease lets the agency put the fee in escrow before Amara shares the original. Try swapping a single pixel, then take the editor’s seat and decide whether to pay.
 
 **[Play Amara’s story →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
@@ -10,11 +12,12 @@ That someone is you. Can you change a single pixel and still get the agency to p
 
 ## How it works
 
-The agency puts the fee aside before Amara sends her work. BellRelease ties the payment to the exact file she signed. If the two sides disagree later, they can check which version the agency accepted.
+A signed email can help the editor check a file. It can’t set aside Amara’s fee or give her a way to claim it if the editor stops replying. BellRelease connects those two parts of the deal.
 
-1. **Delivery.** Amara signs a message containing the network, contract, deal ID and SHA-256 digest of the file. The browser computes the digest locally. Changing even one pixel changes the digest, so her original signature fails verification.
-2. **Review.** A valid delivery starts the review window. The agency can sign its acceptance to release payment immediately or sign a dispute to freeze the funds. If the window closes without a dispute, Amara can claim the fee.
-3. **Receipt.** The two signatures use different contexts so a delivery signature cannot double as approval. Anyone with the file and the receipt can check both signatures offline.
+1. **Funding.** The agency locks the fee in a Stellar smart contract. Both parties can check the amount, signing keys and deadlines before Amara sends the full-resolution photo.
+2. **Digital delivery.** Amara shares the file through the agency’s upload portal in the story. The browser computes its SHA-256 digest locally. Amara signs a message binding that digest to the network, contract and deal. The contract records the signed digest and starts the review window. A substituted file won’t match her signature.
+3. **Review.** The editor can approve that exact version for immediate payment or contest it to freeze the funds. If the review period expires without a dispute, Amara can claim the fee herself.
+4. **Receipt.** The two signatures use different contexts so a delivery signature cannot double as approval. Anyone with the file and the receipt can check both signatures offline.
 
 ```mermaid
 flowchart LR
@@ -22,6 +25,7 @@ flowchart LR
   Funded -->|Signed delivery| Delivered
   Delivered -->|Agency accepts| Released
   Delivered -->|Agency contests| Disputed
+  Delivered -->|Amara claims after review| Released
   Disputed -->|Agency accepts| Released
 ```
 
@@ -67,6 +71,7 @@ The checks cover the sample files, signatures, contract state, payment, rejectio
 
 ## Scope and limits
 
+- The upload portal is part of the story. File transfer happens outside Stellar. The contract cannot confirm that the editor received or opened the file.
 - A valid receipt identifies the signed file. It cannot detect deepfakes, establish authorship or judge the quality of the work.
 - There is no independent arbitrator. A disputed deal stays frozen until the agency signs a release.
 - This prototype uses test XLM. No newsroom trial has been documented.

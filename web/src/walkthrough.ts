@@ -100,7 +100,7 @@ async function submit(signer: Keypair, method: string, ...args: xdr.ScVal[]): Pr
   throw new NetworkError(`${method}: no confirmation after 40 s (${sent.hash})`);
 }
 
-/** create_deal: the agency escrows 100 XLM against sha256(photo). */
+/** create_deal: the agency escrows 100 XLM before the photographer signs the file digest. */
 export async function fundDeal(session: Session, fileHash: Uint8Array): Promise<LiveDeal> {
   const dealId = crypto.getRandomValues(new Uint8Array(32));
   const { sequence } = await server.getLatestLedger();
