@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import {
   Contract,
   Horizon,
+  StrKey,
   TransactionBuilder,
   rpc,
   scValToNative,
@@ -19,7 +20,9 @@ import {
   countByteDiffs,
   extractContractErrorCode,
   hexToBytes,
+  receiptFromProof,
   sha256,
+  verifyPortableReceipt,
 } from './lib/pq-core.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -65,7 +68,7 @@ async function main(): Promise<void> {
   const deploymentsDir = resolve(REPO_ROOT, 'deployments');
 
   // 1. Check zero secrets across all deployments/*.json
-  console.log('[1/7] Checking deployments/*.json for secret leaks...');
+  console.log('[1/8] Checking deployments/*.json for secret leaks...');
   const files = (await readdir(deploymentsDir)).filter((f) => f.endsWith('.json'));
   if (!files.includes('testnet.json') || !files.includes('testnet-proof.json')) {
     throw new Error(
@@ -86,7 +89,7 @@ async function main(): Promise<void> {
   console.log(`      PASS — ${files.length} deployment file(s) clean (0 secrets).`);
 
   // 2. Check fixtures differ by 1 byte & SHA-256 hashes match proof
-  console.log('[2/7] Verifying deliverable fixtures (1-byte diff & SHA-256 match)...');
+  console.log('[2/8] Verifying shipped Wasm fixtures (1-byte diff, SHA-256 match, offline FIPS 204 receipt)...');
   const originalBytes = new Uint8Array(
     await readFile(resolve(REPO_ROOT, 'fixtures', proof.originalFileName)),
   );
@@ -111,7 +114,14 @@ async function main(): Promise<void> {
       `Tampered file SHA-256 mismatch: computed=${tamperedHashHex}, proof=${proof.tamperedFileHashHex}`,
     );
   }
-  console.log(`      PASS — 1-byte diff verified; SHA-256 digests match proof.`);
+  const receipt = receiptFromProof(deployment, proof);
+  if (receipt.deal_id !== proof.dealIdHex || receipt.wasm_hash !== originalHashHex) {
+    throw new Error('Receipt canonical message does not bind deal_id || wasm_hash');
+  }
+  if (!(await verifyPortableReceipt(receipt))) {
+    throw new Error('Portable receipt signatures do not verify offline (FIPS 204)');
+  }
+  console.log(`      PASS — 1-byte diff verified; SHA-256 digests match proof; receipt verifies offline.`);
 
   const rpcUrl = process.env.STELLAR_RPC_URL ?? deployment.rpcUrl;
   const horizonUrl = process.env.STELLAR_HORIZON_URL ?? deployment.horizonUrl;
@@ -123,7 +133,7 @@ async function main(): Promise<void> {
   const dealIdBytes = hexToBytes(deployment.dealIdHex);
 
   // 3. Live RPC get_deal(deal_id): status === Released (3) & delivered_hash === originalHash
-  console.log('[3/7] Calling get_deal(deal_id) on Soroban Testnet RPC...');
+  console.log('[3/8] Calling get_deal(deal_id) and reading the deployed contract wasm_hash on Soroban RPC...');
   const getDealSim = await simulateReadOnly(
     rpcServer,
     deployment.buyerPublicKey,
@@ -153,10 +163,19 @@ async function main(): Promise<void> {
       `On-chain delivered_hash mismatch: on-chain=${onChainDeliveredHashHex}, expected=${originalHashHex}`,
     );
   }
-  console.log(`      PASS — status=Released (3), delivered_hash=${onChainDeliveredHashHex.slice(0, 16)}...`);
+  const deployedWasm = await rpcServer.getContractWasmByContractId(deployment.bellreleaseContractId);
+  const deployedWasmHashHex = bytesToHex(await sha256(new Uint8Array(deployedWasm)));
+  if (deployedWasmHashHex !== originalHashHex) {
+    throw new Error(`Deployed wasm_hash ${deployedWasmHashHex} differs from the paid hash ${originalHashHex}`);
+  }
+  const contractIdHex = bytesToHex(StrKey.decodeContract(deployment.bellreleaseContractId));
+  if (receipt.contract_id_hex !== contractIdHex) {
+    throw new Error('Receipt canonical message is bound to another contract');
+  }
+  console.log(`      PASS — status=Released (3), delivered_hash = deployed wasm_hash = ${onChainDeliveredHashHex.slice(0, 16)}...`);
 
   // 4. Confirm releaseTxHash on Horizon & seller gain === 100 XLM
-  console.log('[4/7] Confirming releaseTxHash on Horizon & verifying seller +100 XLM gain...');
+  console.log('[4/8] Confirming releaseTxHash on Horizon & verifying seller +100 XLM gain...');
   const txRecord = await horizon.transactions().transaction(proof.releaseTxHash).call();
   if (!txRecord.successful) {
     throw new Error(`Horizon reports releaseTxHash ${proof.releaseTxHash} was not successful`);
@@ -174,7 +193,7 @@ async function main(): Promise<void> {
   );
 
   // 5. Live simulation verify_delivery(deal_id, originalHash) -> PASS (CAP-87 ml_dsa_65_verify)
-  console.log('[5/7] Simulating verify_delivery(deal_id, originalHash) on-chain (CAP-87 ML-DSA-65)...');
+  console.log('[5/8] Simulating verify_delivery(deal_id, originalHash) on-chain (CAP-87 ML-DSA-65)...');
   const verifyOriginalSim = await simulateReadOnly(
     rpcServer,
     deployment.buyerPublicKey,
@@ -195,7 +214,7 @@ async function main(): Promise<void> {
   console.log('      PASS — CAP-87 ml_dsa_65_verify succeeded natively on-chain for original file.');
 
   // 6. Live simulation verify_delivery(deal_id, tamperedHash) -> REJECTED by CAP-87 ml_dsa_65_verify
-  console.log('[6/7] Simulating verify_delivery(deal_id, tamperedHash) -> expecting CAP-87 rejection...');
+  console.log('[6/8] Simulating verify_delivery(deal_id, tamperedHash) -> expecting CAP-87 rejection...');
   const verifyTamperedSim = await simulateReadOnly(
     rpcServer,
     deployment.buyerPublicKey,
@@ -218,7 +237,7 @@ async function main(): Promise<void> {
   console.log(`      PASS — 1-byte tampered file rejected by CAP-87 host panic: ${verifyTamperedSim.error}`);
 
   // 7. Live simulation replay release -> Error(Contract, #6) (InvalidState)
-  console.log('[7/7] Simulating replay release -> expecting Error(Contract, #6) (InvalidState)...');
+  console.log('[7/8] Simulating replay release -> expecting Error(Contract, #6) (InvalidState)...');
   const dummySig = new Uint8Array(ML_DSA_65_SIGNATURE_BYTES);
   const replaySim = await simulateReadOnly(
     rpcServer,

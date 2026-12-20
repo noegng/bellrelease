@@ -1,83 +1,93 @@
-# BellRelease — Post-Quantum Delivery-Gated Escrow on Stellar (Protocol 30 / CAP-87)
+# BellRelease — pay an SCF milestone only for the exact Soroban Wasm that shipped
 
-> **Funds release only when studio delivery and client acceptance pass native ML-DSA-65 (CAP-87) verification inside a Soroban smart contract — and the client can contest a bad delivery on-chain to freeze auto-release.**
+**Live on Stellar testnet: [noegng.github.io/bellrelease](https://noegng.github.io/bellrelease/)** · Stellar Hacks · Full Orbit (Dec 2026, Protocol 30 "Bell")
 
-**[Live Testnet Verifier + CAP-87 File Drop (no wallet required)](https://noegng.github.io/bellrelease/)** · Built for **Stellar Hacks · Full Orbit** (Dec 2026, Protocol 30 "Bell").
+BellRelease escrows a grant milestone against `sha256(contract.wasm)`. The payout happens only when two ML-DSA-65 signatures over that hash pass the native CAP-87 `ml_dsa_65_verify` host function. No Ed25519 signature authorizes it. In the recorded testnet deal, the deliverable is the BellRelease contract itself: the hash the funder paid for is the `wasm_hash` of the deployed contract.
 
----
+## For judges, 60 seconds
 
-## Why BellRelease
+1. **Open the [live page](https://noegng.github.io/bellrelease/) and press _Start Live Walkthrough_.** The page generates two throwaway accounts and two ML-DSA-65 keypairs in your tab, then sends real testnet transactions. No wallet is needed.
+2. **Fund, then deliver with _Alter 1 byte of Wasm_ ticked.** The transaction fails in simulation inside CAP-87 (`Error(Crypto, InvalidInput)`). Untick the box and deliver the real Wasm.
+3. **Press _Sign ML-DSA-65 Accept & Pay +100 XLM_.** The contract balance goes to 0 and the studio gets +100 XLM. Alternatively, press _Contest_: the deal moves to `Disputed`, and `claim()` stays blocked.
 
-When a security auditor delivers a report, or a team delivers a **Stellar Community Fund (SCF) grant milestone**, payment and cryptographic proof of *which exact version* was delivered are usually disconnected. Off-chain timestamping (e.g., OpenTimestamps) cannot hold or release funds, and pre-Bell contracts cannot verify NIST FIPS 204 post-quantum signatures natively.
+Below the walkthrough, paste any contract ID to check its on-chain `wasm_hash` against the paid deal. You can also download the portable receipt and run the 8 checks of `pnpm verify` live.
 
-**BellRelease** uses Stellar Protocol 30's native **CAP-87 `ml_dsa_65_verify`** host function with **three FIPS 204 domain-separated contexts** (`bellrelease:deliver:v1`, `bellrelease:accept:v1`, `bellrelease:reject:v1`):
+## The problem, as a story
 
-| Action on Stellar Testnet (Protocol 30) | Verified Result |
+An SCF team finishes a milestone and deploys `v1.2` of its Soroban contract. The funder pays the team. Six weeks later, nobody can prove which bytecode the money paid for. The deployed contract may come from another build. The review may also have covered a different file. Off-chain timestamps cannot hold funds. Before Protocol 30, a contract could not check a post-quantum signature.
+
+BellRelease ties the payment to the bytes:
+
+- **ML-DSA-65 alone authorizes payout, without `require_auth`.** `release(deal_id, wasm_hash, sig)` checks the funder's FIPS 204 acceptance (`bellrelease:accept:v1`) over `network_id ‖ contract_id ‖ deal_id ‖ wasm_hash`. In the walkthrough, the studio submits the payout and the funder's Ed25519 key signs nothing.
+- **The receipt can be checked offline with any FIPS 204 library.** The JSON holds the network, contract, deal, `wasm_hash`, 128-byte message, both public keys (1,952 B) and both signatures (3,309 B). `ml_dsa65.verify(sig, message, pk, { context })` checks it without Stellar.
+- **`contest()` deters both sides.** Within the review window, the funder can sign `bellrelease:reject:v1` and freeze the escrow in `Disputed`. After that, `claim()` and `refund()` fail; only the funder's own ML-DSA-65 `release` can unfreeze it. A fake delivery earns nothing, and a bad-faith contest does not return the money.
+
+| Step on testnet (Protocol 30) | Result |
 |---|---|
-| `create_deal` (buyer deposits `100 XLM` + 2 ML-DSA-65 public keys, `1,952 B` each) | Contract holds `100 XLM` (`Funded`) · [`167ae0...e1a1`](https://stellar.expert/explorer/testnet/tx/167ae07b7ea2bf99f97251b7190e981bba64576600c8abee194cc83f2bc2e1a1) |
-| `deliver` with **1-byte tampered file** (`900 XLM` instead of `100 XLM`) | **Blocked in CAP-87** (`HostError: Error(Crypto, InvalidInput)`), funds untouched |
-| `deliver` with **original file** + studio ML-DSA-65 sig (`3,309 B`, `deliver:v1`) | **Verified on-chain** (`Delivered`, funds still locked) · [`d26af7...b935`](https://stellar.expert/explorer/testnet/tx/d26af750179f6d1449b391db3b38c22548359b7487b4124e2eccc91b4fd1b935) |
-| `release` with **original file** + client ML-DSA-65 sig (`3,309 B`, `accept:v1`) | **Atomic payout `+100 XLM`** (`10000 → 10100 XLM`, `Released`) · [`55e98e...ef09`](https://stellar.expert/explorer/testnet/tx/55e98eb63e4ec41797554b48d8a7a9ca7d1420f73a3b9234455bda5cf9bbef09) |
-| Replay `release` / `claim` / `refund` after `Released` | **Blocked** (`Error(Contract, #6) InvalidState`) |
-| **Buyer contests a bad delivery** (`contest` with `reject:v1` inside review window) | Deal enters **`Disputed`** · [`a69a2f...f078`](https://stellar.expert/explorer/testnet/tx/a69a2fb3aaaa15ac102b7599888b32046740371b495719a7cd9e0e431547f078) → **`claim()` permanently blocked (`#6`)** |
-| Buyer ghosts after valid delivery (`now > review_deadline`, not disputed) | Permissionless `claim()` pays studio automatically (proven in `cargo test`) |
-| Studio misses `delivery_deadline` (`Funded`) | Permissionless `refund()` returns funds to buyer (proven in `cargo test`) |
+| `create_deal` (100 XLM + 2 ML-DSA-65 public keys) | `Funded` · [`3ed35e…b2b4`](https://stellar.expert/explorer/testnet/tx/3ed35eaa297ae8ea714150ad06bd2aa22255bb3a990180edd3160685d5f8b2b4) |
+| `deliver` with `shipped-contract-tampered.wasm` (1 byte changed) | **Blocked in CAP-87** (`Error(Crypto, InvalidInput)`); funds untouched |
+| `deliver` with `shipped-contract.wasm` + studio sig (`deliver:v1`) | `Delivered` · [`43037b…365e`](https://stellar.expert/explorer/testnet/tx/43037b8dc6b01210f5767a2c80dc9ec0d6a46a4b006e97551ddfd2f9591b365e) |
+| `release` + funder sig (`accept:v1`) | **+100 XLM to the studio** (10000 → 10100), `Released` · [`39e951…f9ab`](https://stellar.expert/explorer/testnet/tx/39e9512c9f2f4ea0a5867485838184de3be6bcd605bb89887eb461fe9d40f9ab) |
+| Replay `release` | Blocked (`Error(Contract, #6) InvalidState`) |
+| `contest` on a second deal (`reject:v1`) | `Disputed` · [`3ee465…7225`](https://stellar.expert/explorer/testnet/tx/3ee465aee7236521933e96218b4a1a3214f6dcfe191cb0a7e519dd2aea497225); `claim()` blocked (`#6`) |
+| Funder silent after valid delivery | Permissionless `claim()` pays the studio after `review_deadline` (`cargo test`) |
+| Studio misses `delivery_deadline` | Permissionless `refund()` returns the funds (`cargo test`) |
 
 ```mermaid
 flowchart LR
-  Buyer["Buyer"] -->|"create_deal (100 XLM + 2 ML-DSA-65 pks)"| Contract["BellRelease (Soroban P30)"]
-  Tamper["1-Byte Tampered File"] -->|"deliver / verify_delivery"| Reject["BLOCKED in CAP-87 ml_dsa_65_verify"]
-  Studio["Studio (deliver:v1)"] -->|"deliver (original_hash + sig)"| Contract
-  BuyerAccept["Buyer (accept:v1)"] -->|"release (original_hash + sig)"| Payout["Atomic +100 XLM to Studio"]
-  BuyerReject["Buyer (reject:v1)"] -->|"contest (within review window)"| Disputed["Disputed (claim & refund blocked)"]
+  Funder["SCF wallet"] -->|"create_deal: 100 XLM, wasm_hash pinned by 2 ML-DSA-65 pks"| Escrow["BellRelease (Soroban P30)"]
+  Tampered["Wasm with 1 byte altered"] -->|"deliver"| Blocked["BLOCKED in CAP-87"]
+  Studio["Studio (deliver:v1)"] -->|"deliver(wasm_hash, sig)"| Escrow
+  Accept["Funder ML-DSA-65 (accept:v1)"] -->|"release, no require_auth"| Payout["+100 XLM to studio"]
+  Reject["Funder ML-DSA-65 (reject:v1)"] -->|"contest"| Disputed["Disputed: claim and refund blocked"]
+  Escrow -.->|"same bytes"| Deployed["Deployed contract wasm_hash"]
 ```
 
----
-
-## Verify Live on Stellar Testnet in 1 Command (Zero Keys Needed)
+## Verify in one command, without keys
 
 ```bash
-git clone https://github.com/noegng/bellrelease.git
-cd bellrelease
+git clone https://github.com/noegng/bellrelease.git && cd bellrelease
 pnpm install
 pnpm verify
 ```
 
-`pnpm verify` independently verifies **8/8 checks** live on Horizon & Soroban RPC (zero secrets):
-1. Zero Stellar `S...` or ML-DSA secret keys in deployment artifacts.
-2. `fixtures/deliverable-original.txt` and `fixtures/deliverable-tampered.txt` differ by strictly **1 byte** and match recorded SHA-256 digests.
-3. Live `get_deal(deal_id)` shows `status = Released` and `delivered_hash == sha256(original)`.
-4. `releaseTxHash` confirmed on Horizon (`ledger 6352975`) and seller gained `+100 XLM`.
-5. Live RPC simulation `verify_delivery(deal_id, originalHash)` **passes** native CAP-87 `ml_dsa_65_verify`.
-6. Live RPC simulation `verify_delivery(deal_id, tamperedHash)` **fails** inside CAP-87 `ml_dsa_65_verify` (`Error(Crypto, InvalidInput)`).
-7. Live RPC simulation of replayed `release` fails with `Error(Contract, #6) InvalidState`.
-8. Live **disputed deal** (`contest` with `bellrelease:reject:v1`): `status = Disputed (5)` and `claim()` blocked with `Error(Contract, #6)`.
+`pnpm verify` runs 8 checks against Horizon and Soroban RPC:
+
+1. `deployments/*.json` contain no `S…` seed and no ML-DSA secret key.
+2. `fixtures/shipped-contract.wasm` and `shipped-contract-tampered.wasm` differ by exactly 1 byte. Both SHA-256 digests match the proof. The portable receipt verifies offline with both signatures.
+3. `get_deal` returns `Released`. Its `delivered_hash` equals the deployed contract's `wasm_hash`, and the receipt is bound to that contract ID.
+4. The `release` transaction is confirmed on Horizon, and the seller gained exactly +100 XLM.
+5. `verify_delivery(deal_id, sha256(shipped Wasm))` passes CAP-87.
+6. `verify_delivery(deal_id, sha256(tampered Wasm))` fails inside CAP-87 (`Error(Crypto, InvalidInput)`).
+7. A replayed `release` fails with `Error(Contract, #6)`.
+8. The contested deal is `Disputed (5)`, and `claim()` fails with `#6`.
 
 ```bash
-cargo test                             # 20 Soroban contract tests (real ML-DSA-65 keys & sigs + contest/claim/refund)
-pnpm test                              # 8 TypeScript FIPS 204 / canonical-message / leak-detection tests
-pnpm --dir web install && pnpm web:dev # Static live browser verifier (auto-runs 8/8 + CAP-87 drag-and-drop)
-pnpm demo:setup                        # Deploy a brand-new BellRelease on Testnet via Friendbot and run all proofs
+cargo test                              # 20 contract tests with real ML-DSA-65 keys and signatures
+pnpm test                               # 9 TypeScript tests: FIPS 204, canonical message, receipt, leak scan, fixtures
+pnpm --dir web install && pnpm web:dev  # the live page
+pnpm demo:setup                         # redeploy shipped-contract.wasm on testnet and rerun the full scenario
 ```
 
----
+## Testnet evidence (deployed 2026-12-20)
 
-## Live Testnet Evidence (Protocol 30 "Bell")
-
-| Artifact | Value / Link |
+| Artifact | Value |
 |---|---|
-| BellRelease Contract | [`CDXQAL...VTYS`](https://stellar.expert/explorer/testnet/contract/CDXQAL4WFUKJRJLKUV3M3OOVVC353BWD5LNWYW4RD23X3CCVEHUBVTYS) |
-| Native XLM SAC | [`CDLZFC...CYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
-| `create_deal` (`100 XLM`) | [`167ae0...e1a1`](https://stellar.expert/explorer/testnet/tx/167ae07b7ea2bf99f97251b7190e981bba64576600c8abee194cc83f2bc2e1a1) |
-| `deliver` (ML-DSA-65 verified) | [`d26af7...b935`](https://stellar.expert/explorer/testnet/tx/d26af750179f6d1449b391db3b38c22548359b7487b4124e2eccc91b4fd1b935) |
-| `release` (ML-DSA-65 verified, `+100 XLM`) | [`55e98e...ef09`](https://stellar.expert/explorer/testnet/tx/55e98eb63e4ec41797554b48d8a7a9ca7d1420f73a3b9234455bda5cf9bbef09) (ledger `6352975`) |
-| `contest` (`Disputed`, blocks `claim()`) | [`a69a2f...f078`](https://stellar.expert/explorer/testnet/tx/a69a2fb3aaaa15ac102b7599888b32046740371b495719a7cd9e0e431547f078) |
+| BellRelease contract | [`CCA26M…IZ56`](https://stellar.expert/explorer/testnet/contract/CCA26MC4JLDK22266C5EZZTE3QW35CNAZSVWJRYEP2WQPBVUFGJ3IZ56) |
+| Deployed `wasm_hash` = paid `file_hash` | `35ab5a01c04d347962db4ad57c2b87c6bbe0215b946d3412ad79eb31b9cf44cf` |
+| Tampered Wasm hash (rejected) | `bb83022af8e1b5d9472f69b1dbf096912a9fe31c25868c89d2e59b6f03f9ca48` |
+| `deal_id` | `acd8e695ecae99f01b0080dc1dd35f4c8dfb14b4b4fa3edf9c92b34f223cee1d` |
+| `release` (+100 XLM, ledger 6353315) | [`39e951…f9ab`](https://stellar.expert/explorer/testnet/tx/39e9512c9f2f4ea0a5867485838184de3be6bcd605bb89887eb461fe9d40f9ab) |
+| Native XLM SAC | [`CDLZFC…CYSC`](https://stellar.expert/explorer/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
 
-## Honest Limits
+All public values, including receipt keys and signatures, are in [`deployments/testnet-proof.json`](deployments/testnet-proof.json).
 
-- **Payout accounts remain Ed25519**: ML-DSA-65 protects the delivery, acceptance, and dispute proofs on-chain; recipient Stellar accounts still use standard Stellar keys.
-- **Dispute resolution in V1**: `contest()` freezes funds in `Disputed` (blocking `claim()` and `refund()`) until the buyer later signs `release()` upon amicable resolution. A V2 adds a third-party ML-DSA arbitrator (2/3 quorum).
-- **Off-chain file storage**: only the 32-byte SHA-256 hash and the 3,309-byte ML-DSA-65 delivery signature are stored on-chain; the deliverable file stays private between parties.
+## Honest limits
+
+- **Ed25519 still pays the fees.** Every Stellar transaction needs a source account that signs the envelope. The contract never calls `require_auth` on `release`, so the payout decision rests on ML-DSA-65 alone.
+- **No arbitrator in V1.** A `Disputed` deal stays frozen until the funder signs `release`. A third-party ML-DSA arbitrator is future work.
+- **A hash proves identity, not quality.** BellRelease proves which bytecode was paid for and deployed. It does not prove that the code is correct or audited.
+- **Testnet only.** No mainnet deployment and no real funds.
 
 ## License
 

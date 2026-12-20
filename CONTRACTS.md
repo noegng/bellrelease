@@ -134,9 +134,9 @@ pub struct Deal {
 ```json
 {
   "dealIdHex": "...",
-  "originalFileName": "deliverable-original.txt",
+  "originalFileName": "shipped-contract.wasm",
   "originalFileHashHex": "...",
-  "tamperedFileName": "deliverable-tampered.txt",
+  "tamperedFileName": "shipped-contract-tampered.wasm",
   "tamperedFileHashHex": "...",
   "createDealTxHash": "...",
   "rejectTamperedDeliverError": "...",

@@ -170,15 +170,22 @@ async function main(): Promise<void> {
   const tokenContractId = Asset.native().contractId(NETWORK_PASSPHRASE);
   console.log(`       Native XLM SAC: ${tokenContractId}`);
 
-  // 2. Upload & deploy bellrelease.wasm
-  const wasmPath = resolve(REPO_ROOT, 'target/wasm32v1-none/release/bellrelease.wasm');
-  console.log(`[2/10] Reading and deploying ${wasmPath}...`);
-  const wasmBytes = await readFile(wasmPath);
+  // 2. Upload & deploy the shipped Wasm: the milestone deliverable IS this contract's bytecode.
+  const originalFileName = 'shipped-contract.wasm';
+  const tamperedFileName = 'shipped-contract-tampered.wasm';
+  const builtWasm = new Uint8Array(
+    await readFile(resolve(REPO_ROOT, 'target/wasm32v1-none/release/bellrelease.wasm')),
+  );
+  const wasmBytes = new Uint8Array(await readFile(resolve(REPO_ROOT, 'fixtures', originalFileName)));
+  if (countByteDiffs(builtWasm, wasmBytes) !== 0) {
+    throw new Error(`fixtures/${originalFileName} is stale: copy target/wasm32v1-none/release/bellrelease.wasm`);
+  }
+  console.log(`[2/10] Uploading and deploying fixtures/${originalFileName} (${wasmBytes.length} B)...`);
 
   const uploadRes = await submitSorobanOperation(
     rpcServer,
     buyer,
-    Operation.uploadContractWasm({ wasm: wasmBytes }),
+    Operation.uploadContractWasm({ wasm: Buffer.from(wasmBytes) }),
     'uploadContractWasm',
   );
   if (!uploadRes.returnValue) {
@@ -210,13 +217,9 @@ async function main(): Promise<void> {
   }
   console.log(`       Deployed BellRelease contract: ${bellreleaseContractId}`);
 
-  // 3. Hash original and 1-byte tampered deliverable fixtures
-  console.log('[3/10] Hashing deliverable fixtures...');
-  const originalFileName = 'deliverable-original.txt';
-  const tamperedFileName = 'deliverable-tampered.txt';
-  const originalBytes = new Uint8Array(
-    await readFile(resolve(REPO_ROOT, 'fixtures', originalFileName)),
-  );
+  // 3. Hash the shipped Wasm and its 1-byte tampered copy
+  console.log('[3/10] Hashing shipped Wasm fixtures...');
+  const originalBytes = wasmBytes;
   const tamperedBytes = new Uint8Array(
     await readFile(resolve(REPO_ROOT, 'fixtures', tamperedFileName)),
   );
@@ -230,6 +233,10 @@ async function main(): Promise<void> {
   const tamperedHash = await sha256(tamperedBytes);
   console.log(`       originalHash: ${bytesToHex(originalHash)}`);
   console.log(`       tamperedHash: ${bytesToHex(tamperedHash)}`);
+  if (bytesToHex(originalHash) !== bytesToHex(wasmHash)) {
+    throw new Error(`On-chain wasm_hash ${bytesToHex(wasmHash)} differs from sha256(shipped Wasm)`);
+  }
+  console.log('       sha256(shipped-contract.wasm) === on-chain wasm_hash of the deployed contract');
 
   // 4. create_deal: buyer deposits 100 XLM
   const latestLedgerResp = await rpcServer.getLatestLedger();
@@ -469,6 +476,11 @@ async function main(): Promise<void> {
     disputedDealIdHex,
     contestTxHash: contestRes.hash,
     rejectDisputedClaimError,
+    canonicalMessageHex: bytesToHex(canonicalMsg),
+    sellerPqPublicKeyHex: bytesToHex(sellerPq.publicKey),
+    deliveredSigHex: bytesToHex(sellerSigOfOriginal),
+    buyerPqPublicKeyHex: bytesToHex(buyerPq.publicKey),
+    acceptSigHex: bytesToHex(buyerSigOfOriginal),
   };
 
   assertNoSecretLeaks(deployment, 'deployments/testnet.json');

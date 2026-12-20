@@ -77,6 +77,12 @@ export interface TestnetProof {
   disputedDealIdHex: string;
   contestTxHash: string;
   rejectDisputedClaimError: string;
+  /** Public half of the portable receipt: verifiable offline with any FIPS 204 library. */
+  canonicalMessageHex: string;
+  sellerPqPublicKeyHex: string;
+  deliveredSigHex: string;
+  buyerPqPublicKeyHex: string;
+  acceptSigHex: string;
 }
 
 export function bytesToHex(bytes: Uint8Array): string {
@@ -259,4 +265,96 @@ export function assertNoSecretLeaks(value: unknown, label = 'payload'): void {
   if (leaks.length > 0) {
     throw new Error(`Secret leak check failed for ${label}: ${leaks.join('; ')}`);
   }
+}
+
+/**
+ * Portable PQ receipt: every public input needed to re-check both ML-DSA-65 signatures
+ * offline with any FIPS 204 library. Hex strings, no secret material.
+ */
+export interface PortableReceipt {
+  format: 'bellrelease-pq-receipt/v1';
+  algorithm: 'ML-DSA-65 (FIPS 204)';
+  network_passphrase: string;
+  network_id: string;
+  contract_id: string;
+  contract_id_hex: string;
+  deal_id: string;
+  wasm_hash: string;
+  canonical_message: string;
+  context: { deliver: string; accept: string };
+  seller_pq_pk: string;
+  delivered_sig: string;
+  buyer_pq_pk: string;
+  accept_sig: string;
+  release_tx: string;
+}
+
+const textDecoder = new TextDecoder();
+
+export interface ReceiptParts {
+  networkPassphrase: string;
+  contractId: string;
+  canonicalMessage: Uint8Array;
+  sellerPqPublicKey: Uint8Array;
+  deliveredSig: Uint8Array;
+  buyerPqPublicKey: Uint8Array;
+  acceptSig: Uint8Array;
+  releaseTxHash: string;
+}
+
+/** Splits the canonical message back into network_id || contract_id || deal_id || wasm_hash. */
+export function buildPortableReceipt(parts: ReceiptParts): PortableReceipt {
+  const msg = parts.canonicalMessage;
+  assertLength('canonicalMessage', msg, CANONICAL_MESSAGE_BYTES);
+  return {
+    format: 'bellrelease-pq-receipt/v1',
+    algorithm: 'ML-DSA-65 (FIPS 204)',
+    network_passphrase: parts.networkPassphrase,
+    network_id: bytesToHex(msg.slice(0, 32)),
+    contract_id: parts.contractId,
+    contract_id_hex: bytesToHex(msg.slice(32, 64)),
+    deal_id: bytesToHex(msg.slice(64, 96)),
+    wasm_hash: bytesToHex(msg.slice(96, 128)),
+    canonical_message: bytesToHex(msg),
+    context: { deliver: textDecoder.decode(CTX_DELIVER), accept: textDecoder.decode(CTX_ACCEPT) },
+    seller_pq_pk: bytesToHex(parts.sellerPqPublicKey),
+    delivered_sig: bytesToHex(parts.deliveredSig),
+    buyer_pq_pk: bytesToHex(parts.buyerPqPublicKey),
+    accept_sig: bytesToHex(parts.acceptSig),
+    release_tx: parts.releaseTxHash,
+  };
+}
+
+export function receiptFromProof(deployment: TestnetDeployment, proof: TestnetProof): PortableReceipt {
+  return buildPortableReceipt({
+    networkPassphrase: deployment.networkPassphrase,
+    contractId: deployment.bellreleaseContractId,
+    canonicalMessage: hexToBytes(proof.canonicalMessageHex),
+    sellerPqPublicKey: hexToBytes(proof.sellerPqPublicKeyHex),
+    deliveredSig: hexToBytes(proof.deliveredSigHex),
+    buyerPqPublicKey: hexToBytes(proof.buyerPqPublicKeyHex),
+    acceptSig: hexToBytes(proof.acceptSigHex),
+    releaseTxHash: proof.releaseTxHash,
+  });
+}
+
+/**
+ * Re-derives the 128-byte message from its parts (network_id = SHA-256 of the passphrase)
+ * and checks both signatures. The caller still matches contract_id_hex to contract_id.
+ */
+export async function verifyPortableReceipt(receipt: PortableReceipt): Promise<boolean> {
+  const msg = buildCanonicalMessage(
+    hexToBytes(receipt.network_id),
+    hexToBytes(receipt.contract_id_hex),
+    hexToBytes(receipt.deal_id),
+    hexToBytes(receipt.wasm_hash),
+  );
+  return (
+    bytesToHex(await sha256Utf8(receipt.network_passphrase)) === receipt.network_id &&
+    bytesToHex(msg) === receipt.canonical_message &&
+    receipt.context.deliver === textDecoder.decode(CTX_DELIVER) &&
+    receipt.context.accept === textDecoder.decode(CTX_ACCEPT) &&
+    verifyMlDsa65(hexToBytes(receipt.delivered_sig), msg, hexToBytes(receipt.seller_pq_pk), CTX_DELIVER) &&
+    verifyMlDsa65(hexToBytes(receipt.accept_sig), msg, hexToBytes(receipt.buyer_pq_pk), CTX_ACCEPT)
+  );
 }

@@ -1,13 +1,15 @@
 // The eight checks of `pnpm verify` (scripts/verify-demo.ts), run from the browser.
-import originalText from '../../fixtures/deliverable-original.txt?raw';
-import tamperedText from '../../fixtures/deliverable-tampered.txt?raw';
+import shippedUrl from '../../fixtures/shipped-contract.wasm?url';
+import tamperedUrl from '../../fixtures/shipped-contract-tampered.wasm?url';
 import {
   DEAL_STATUS,
   bytesToHex,
   countByteDiffs,
   extractContractErrorCode,
   findSecretLeaks,
+  receiptFromProof,
   sha256,
+  verifyPortableReceipt,
 } from '../../scripts/lib/pq-core';
 import {
   NetworkError,
@@ -16,38 +18,44 @@ import {
   formatXlm,
   horizonTransaction,
   proof,
-  readContractBalance,
   readDeal,
+  readExecutable,
   releaseTransfer,
   simulateDisputedClaim,
   simulateReplayRelease,
   simulateVerifyDelivery,
   xlmToStroops,
-  type HorizonTx,
-  type LiveDeal,
-  type ReleaseTransfer,
   type Simulation,
 } from './stellar';
-
-const encoder = new TextEncoder();
 
 export interface Fixture {
   name: string;
   bytes: Uint8Array;
 }
 
-export const fixtures: { original: Fixture; tampered: Fixture } = {
-  original: { name: proof.originalFileName, bytes: encoder.encode(originalText) },
-  tampered: { name: proof.tamperedFileName, bytes: encoder.encode(tamperedText) },
-};
+export const fixtureUrls = { original: shippedUrl, tampered: tamperedUrl };
+
+async function loadFixture(name: string, url: string): Promise<Fixture> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load ${name} (HTTP ${response.status})`);
+  }
+  return { name, bytes: new Uint8Array(await response.arrayBuffer()) };
+}
+
+/** The shipped Wasm (deployed on testnet) and its copy with 1 byte altered. */
+export const fixtures: Promise<{ original: Fixture; tampered: Fixture }> = Promise.all([
+  loadFixture(proof.originalFileName, shippedUrl),
+  loadFixture(proof.tamperedFileName, tamperedUrl),
+]).then(([original, tampered]) => ({ original, tampered }));
 
 const REPLAY_ERROR_CODE = 6; // InvalidState
 export const AMOUNT_STROOPS = BigInt(deployment.amountStroops);
 
 export const CHECK_NAMES = [
   'Zero secrets in deployment artifacts',
-  'Fixtures differ by strictly 1 byte & SHA-256 match',
-  'get_deal(deal_id) live: status = Released & delivered_hash matches original',
+  'Shipped Wasm vs 1-byte tampered copy, SHA-256 match & offline FIPS 204 receipt',
+  'get_deal live: Released & delivered_hash = deployed contract wasm_hash',
   'release tx confirmed on Horizon & seller gained +100 XLM',
   'Live CAP-87 verify_delivery(original) passes ml_dsa_65_verify',
   'Live CAP-87 verify_delivery(1-byte tampered) rejected (Error(Crypto, InvalidInput))',
@@ -58,16 +66,6 @@ export const CHECK_NAMES = [
 export type CheckOutcome =
   | { status: 'pass'; detail: string }
   | { status: 'fail'; detail: string; network: boolean };
-
-/** Live facts gathered along the way, shown in the escrow panel. */
-export interface LiveFacts {
-  deal?: LiveDeal;
-  contractBalance?: bigint;
-  releaseTx?: HorizonTx;
-  transfer?: ReleaseTransfer;
-  verifyOriginal?: Simulation;
-  verifyTampered?: Simulation;
-}
 
 async function outcome(fn: () => Promise<string>): Promise<CheckOutcome> {
   try {
@@ -85,11 +83,11 @@ const simTail = (sim: Simulation): string => `ledger ${sim.latestLedger} · ${si
 
 /** Runs every check concurrently; `onResult` fires as soon as each one settles. */
 export async function runChecks(
-  facts: LiveFacts,
   onResult: (index: number, result: CheckOutcome) => void,
 ): Promise<void> {
-  const originalHash = sha256(fixtures.original.bytes);
-  const tamperedHash = sha256(fixtures.tampered.bytes);
+  const loaded = fixtures;
+  const originalHash = loaded.then((f) => sha256(f.original.bytes));
+  const tamperedHash = loaded.then((f) => sha256(f.tampered.bytes));
 
   const tasks: (() => Promise<string>)[] = [
     async () => {
@@ -100,7 +98,8 @@ export async function runChecks(
       return 'testnet.json + testnet-proof.json: 0 secret seeds, 0 ML-DSA secret keys';
     },
     async () => {
-      const diffs = countByteDiffs(fixtures.original.bytes, fixtures.tampered.bytes);
+      const { original: o, tampered: t } = await loaded;
+      const diffs = countByteDiffs(o.bytes, t.bytes);
       if (diffs !== 1) {
         throw new Error(`Expected exactly 1 differing byte, got ${diffs}`);
       }
@@ -108,26 +107,30 @@ export async function runChecks(
       if (original !== proof.originalFileHashHex || tampered !== proof.tamperedFileHashHex) {
         throw new Error(`SHA-256 mismatch: original ${original}, tampered ${tampered}`);
       }
-      return `1 byte differs · ${original.slice(0, 12)}… vs ${tampered.slice(0, 12)}…`;
+      const receipt = receiptFromProof(deployment, proof);
+      if (receipt.wasm_hash !== original || !(await verifyPortableReceipt(receipt))) {
+        throw new Error('Portable receipt does not verify offline');
+      }
+      return `1 byte differs · ${original.slice(0, 12)}… vs ${tampered.slice(0, 12)}… · receipt: 2 ML-DSA-65 sigs valid`;
     },
     async () => {
-      const deal = await readDeal();
-      facts.deal = deal;
+      const [deal, executable] = await Promise.all([readDeal(), readExecutable(deployment.bellreleaseContractId)]);
       if (deal.status !== DEAL_STATUS.Released) {
         throw new Error(`Expected status Released (3), got ${deal.status}`);
       }
       if (deal.deliveredHashHex !== proof.originalFileHashHex) {
         throw new Error(`delivered_hash ${deal.deliveredHashHex ?? 'missing'} ≠ original`);
       }
-      return `status = Released (3) · delivered_hash = ${deal.deliveredHashHex.slice(0, 16)}… · ledger ${deal.latestLedger}`;
+      if (executable.kind !== 'wasm' || executable.hashHex !== deal.deliveredHashHex) {
+        throw new Error('Deployed contract wasm_hash differs from the paid hash');
+      }
+      return `Released (3) · delivered_hash = wasm_hash = ${deal.deliveredHashHex.slice(0, 16)}… · ledger ${deal.latestLedger}`;
     },
     async () => {
-      const [tx, transfer, balance] = await Promise.all([
+      const [tx, transfer] = await Promise.all([
         horizonTransaction(proof.releaseTxHash),
         releaseTransfer(proof.releaseTxHash),
-        readContractBalance(),
       ]);
-      Object.assign(facts, { releaseTx: tx, transfer, contractBalance: balance });
       if (!tx.successful) {
         throw new Error(`release tx ${tx.hash} was not successful`);
       }
@@ -142,7 +145,6 @@ export async function runChecks(
     },
     async () => {
       const sim = await simulateVerifyDelivery(await originalHash);
-      facts.verifyOriginal = sim;
       if (!sim.ok) {
         throw new Error(`Expected PASS, got ${describeError(sim.error)}`);
       }
@@ -150,7 +152,6 @@ export async function runChecks(
     },
     async () => {
       const sim = await simulateVerifyDelivery(await tamperedHash);
-      facts.verifyTampered = sim;
       if (sim.ok) {
         throw new Error('Tampered hash was accepted');
       }

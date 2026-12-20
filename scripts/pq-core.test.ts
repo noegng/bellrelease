@@ -19,9 +19,12 @@ import {
   findSecretLeaks,
   generateMlDsa65Keypair,
   hexToBytes,
+  buildPortableReceipt,
   sha256,
+  sha256Utf8,
   signMlDsa65,
   verifyMlDsa65,
+  verifyPortableReceipt,
 } from './lib/pq-core.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -149,23 +152,48 @@ describe('pq-core: ML-DSA-65 (FIPS 204) & BellRelease primitives', () => {
   });
 });
 
-describe('fixtures: deliverable-original.txt vs deliverable-tampered.txt', () => {
-  it('differ by strictly 1 byte and produce different SHA-256 hashes', async () => {
-    const original = new Uint8Array(
-      await readFile(resolve(REPO_ROOT, 'fixtures/deliverable-original.txt')),
-    );
+describe('fixtures: shipped-contract.wasm vs shipped-contract-tampered.wasm', () => {
+  it('is a real Wasm module, differs from its tampered copy by strictly 1 byte, and hashes differently', async () => {
+    const original = new Uint8Array(await readFile(resolve(REPO_ROOT, 'fixtures/shipped-contract.wasm')));
     const tampered = new Uint8Array(
-      await readFile(resolve(REPO_ROOT, 'fixtures/deliverable-tampered.txt')),
+      await readFile(resolve(REPO_ROOT, 'fixtures/shipped-contract-tampered.wasm')),
     );
 
-    expect(original.length).toBeGreaterThan(100);
+    expect(Array.from(original.slice(0, 4))).toEqual([0x00, 0x61, 0x73, 0x6d]); // "\0asm"
     expect(original.length).toBe(tampered.length);
     expect(countByteDiffs(original, tampered)).toBe(1);
+    expect(bytesToHex(await sha256(original))).not.toBe(bytesToHex(await sha256(tampered)));
+  });
+});
 
-    const originalHash = await sha256(original);
-    const tamperedHash = await sha256(tampered);
-    expect(originalHash.length).toBe(32);
-    expect(tamperedHash.length).toBe(32);
-    expect(bytesToHex(originalHash)).not.toBe(bytesToHex(tamperedHash));
+describe('portable PQ receipt (public fields only)', () => {
+  it('passes the secret scan, verifies offline, and rejects any altered field', async () => {
+    const seller = generateMlDsa65Keypair(filledBytes(32, 1));
+    const buyer = generateMlDsa65Keypair(filledBytes(32, 2));
+    const passphrase = 'Test SDF Network ; September 2015';
+    const msg = buildCanonicalMessage(
+      await sha256Utf8(passphrase),
+      filledBytes(32, 4),
+      filledBytes(32, 5),
+      filledBytes(32, 6),
+    );
+    const receipt = buildPortableReceipt({
+      networkPassphrase: passphrase,
+      contractId: 'CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABSC4',
+      canonicalMessage: msg,
+      sellerPqPublicKey: seller.publicKey,
+      deliveredSig: signMlDsa65(msg, seller.secretKey, CTX_DELIVER),
+      buyerPqPublicKey: buyer.publicKey,
+      acceptSig: signMlDsa65(msg, buyer.secretKey, CTX_ACCEPT),
+      releaseTxHash: 'ab'.repeat(32),
+    });
+
+    expect(receipt.wasm_hash).toBe('06'.repeat(32));
+    expect(findSecretLeaks(receipt)).toEqual([]);
+    expect(findSecretLeaks({ ...receipt, leaked: bytesToHex(seller.secretKey) }).length).toBeGreaterThan(0);
+    expect(await verifyPortableReceipt(receipt)).toBe(true);
+    expect(await verifyPortableReceipt({ ...receipt, wasm_hash: '07'.repeat(32) })).toBe(false);
+    expect(await verifyPortableReceipt({ ...receipt, network_passphrase: 'Public Global Stellar Network ; September 2015' })).toBe(false);
+    expect(await verifyPortableReceipt({ ...receipt, accept_sig: receipt.delivered_sig })).toBe(false);
   });
 });

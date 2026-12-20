@@ -1,14 +1,14 @@
-// Read-only access to Stellar testnet: Horizon REST + Soroban RPC `simulateTransaction`.
-// Nothing here signs or submits a transaction; no key material exists in the browser.
+// Read-only access to Stellar testnet: Horizon REST + Soroban RPC `simulateTransaction`
+// and `getLedgerEntries`. Nothing here signs or submits a transaction.
 import {
   Account,
-  Address,
   BASE_FEE,
   Contract,
   TransactionBuilder,
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk/base';
+import { Server } from '@stellar/stellar-sdk/rpc';
 import deploymentJson from '../../deployments/testnet.json';
 import proofJson from '../../deployments/testnet-proof.json';
 import {
@@ -30,7 +30,7 @@ export const STROOPS_PER_XLM = 10_000_000n;
 /** Raised when Horizon or the RPC cannot be reached or answers with a transport error. */
 export class NetworkError extends Error {}
 
-async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
+export async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
   let response: Response;
   try {
     response = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
@@ -71,7 +71,10 @@ export interface ReleaseTransfer {
   sellerCredited: bigint;
 }
 
-export async function releaseTransfer(hash: string): Promise<ReleaseTransfer> {
+export async function releaseTransfer(
+  hash: string,
+  seller: string = deployment.sellerPublicKey,
+): Promise<ReleaseTransfer> {
   const body = (await fetchJson(
     `${deployment.horizonUrl}/transactions/${hash}/effects?limit=50`,
   )) as { _embedded?: { records?: HorizonEffect[] } };
@@ -83,7 +86,7 @@ export async function releaseTransfer(hash: string): Promise<ReleaseTransfer> {
       (e) => e.type === 'contract_debited' && e.contract === deployment.bellreleaseContractId,
     ),
     sellerCredited: sum(
-      (e) => e.type === 'account_credited' && e.account === deployment.sellerPublicKey,
+      (e) => e.type === 'account_credited' && e.account === seller,
     ),
   };
 }
@@ -100,7 +103,19 @@ export type Simulation =
   | { ok: true; latestLedger: number; latencyMs: number; retval: xdr.ScVal }
   | { ok: false; latestLedger: number; latencyMs: number; error: string };
 
-async function simulate(contractId: string, method: string, ...args: xdr.ScVal[]): Promise<Simulation> {
+async function rpcCall<T>(method: string, params: unknown): Promise<T> {
+  const body = (await fetchJson(deployment.rpcUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })) as { result?: T; error?: { message?: string } };
+  if (!body.result) {
+    throw new NetworkError(`RPC error: ${body.error?.message ?? 'empty response'}`);
+  }
+  return body.result;
+}
+
+export async function simulate(contractId: string, method: string, ...args: xdr.ScVal[]): Promise<Simulation> {
   // Sequence "0" is fine: simulation never checks or consumes the source sequence number.
   const tx = new TransactionBuilder(new Account(deployment.buyerPublicKey, '0'), {
     fee: BASE_FEE,
@@ -111,22 +126,10 @@ async function simulate(contractId: string, method: string, ...args: xdr.ScVal[]
     .build();
 
   const started = performance.now();
-  const body = (await fetchJson(deployment.rpcUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'simulateTransaction',
-      params: { transaction: tx.toXDR() },
-    }),
-  })) as { result?: RawSimulation; error?: { message?: string } };
+  const result = await rpcCall<RawSimulation>('simulateTransaction', { transaction: tx.toXDR() });
   const latencyMs = Math.round(performance.now() - started);
 
-  if (!body.result) {
-    throw new NetworkError(`RPC error: ${body.error?.message ?? 'empty response'}`);
-  }
-  const { latestLedger, error, results } = body.result;
+  const { latestLedger, error, results } = result;
   if (error) {
     return { ok: false, latestLedger, latencyMs, error };
   }
@@ -147,7 +150,7 @@ export function describeError(errorText: string): string {
   return host?.[0] ?? errorText.split('\n')[0] ?? errorText;
 }
 
-const bytesScVal = (bytes: Uint8Array): xdr.ScVal => xdr.ScVal.scvBytes(bytes);
+export const bytesScVal = (bytes: Uint8Array): xdr.ScVal => xdr.ScVal.scvBytes(bytes);
 const dealIdScVal = (): xdr.ScVal => bytesScVal(hexToBytes(deployment.dealIdHex));
 
 export interface LiveDeal {
@@ -188,19 +191,6 @@ export function simulateDisputedClaim(disputedDealIdHex: string): Promise<Simula
   );
 }
 
-/** Live XLM held by the escrow contract (native SAC `balance(contract)`). */
-export async function readContractBalance(): Promise<bigint> {
-  const sim = await simulate(
-    deployment.tokenContractId,
-    'balance',
-    new Address(deployment.bellreleaseContractId).toScVal(),
-  );
-  if (!sim.ok) {
-    throw new Error(`balance() failed: ${describeError(sim.error)}`);
-  }
-  return BigInt(scValToNative(sim.retval) as bigint);
-}
-
 /** Simulates `verify_delivery(deal_id, file_hash)`: runs CAP-87 `ml_dsa_65_verify` on-chain. */
 export function simulateVerifyDelivery(fileHash: Uint8Array): Promise<Simulation> {
   return simulate(deployment.bellreleaseContractId, 'verify_delivery', dealIdScVal(), bytesScVal(fileHash));
@@ -215,6 +205,30 @@ export function simulateReplayRelease(fileHash: Uint8Array): Promise<Simulation>
     bytesScVal(fileHash),
     bytesScVal(new Uint8Array(ML_DSA_65_SIGNATURE_BYTES)),
   );
+}
+
+export const rpcServer = new Server(deployment.rpcUrl);
+
+/** What a contract instance runs: a Wasm blob (by SHA-256) or something else (built-in asset contract). */
+export type Executable = { kind: 'wasm'; hashHex: string } | { kind: 'asset' } | { kind: 'other'; type: string };
+
+/** Reads the contract instance ledger entry (`getLedgerEntries`) and returns its executable. */
+export async function readExecutable(contractId: string): Promise<Executable> {
+  let instance: Awaited<ReturnType<Server['getContractInstance']>>;
+  try {
+    instance = await rpcServer.getContractInstance(contractId);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : (err as { message?: string }).message;
+    throw new Error(`No contract instance for ${contractId} on testnet (${message ?? 'unknown error'})`);
+  }
+  const { executable } = instance;
+  if (executable.type === 'contractExecutableWasm') {
+    return { kind: 'wasm', hashHex: bytesToHex(new Uint8Array(executable.value.value)) };
+  }
+  if (executable.type === 'contractExecutableStellarAsset') {
+    return { kind: 'asset' };
+  }
+  return { kind: 'other', type: executable.type };
 }
 
 // ---------- formatting & links ----------

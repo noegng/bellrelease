@@ -1,5 +1,5 @@
 #![no_std]
-//! BellRelease — post-quantum (ML-DSA-65, CAP-87) escrow for creative deliverables.
+//! BellRelease — shipped Wasm escrow for Soroban contracts & SCF milestones (ML-DSA-65, CAP-87).
 //! Frozen interface: see `CONTRACTS.md` v1.1 at the repository root.
 
 use soroban_sdk::{
