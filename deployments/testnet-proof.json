@@ -1,0 +1,15 @@
+{
+  "dealIdHex": "e31d4d5570951f806ea70396c427eaf64cffba6bcd75b6bcd0e7dd84e1ed5877",
+  "originalFileName": "deliverable-original.txt",
+  "originalFileHashHex": "c8d22f5533b6bef24e0b37561d10d0ab58232d0e6c7353029eb6f0c227568524",
+  "tamperedFileName": "deliverable-tampered.txt",
+  "tamperedFileHashHex": "f4abc1931c5b53e0efa4c7c0fa0d4b7c8e0c66fa61e4443d28840b5b6981a4c1",
+  "createDealTxHash": "ad671ad8a91805d4c301cdda7a7fdb4501405eeaa81b33886b531b0ec0e4903b",
+  "rejectTamperedDeliverError": "HostError: Error(Crypto, InvalidInput)",
+  "deliverTxHash": "cd20d695e3add8820b32f381f183af68c611e629db037e1e38daf9e718d8ffc5",
+  "releaseTxHash": "50c9cd66392b6f16ba87bc1ee12e44b29c9ac52d907a534efb3b43ab095567bf",
+  "releaseLedger": 6351199,
+  "rejectReplayReleaseError": "HostError: Error(Contract, #6)",
+  "sellerBalanceBefore": "10000.0000000",
+  "sellerBalanceAfter": "10100.0000000"
+}

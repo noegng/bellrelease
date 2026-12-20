@@ -1,0 +1,16 @@
+{
+  "network": "testnet",
+  "horizonUrl": "https://horizon-testnet.stellar.org",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "assetCode": "XLM",
+  "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "bellreleaseContractId": "CA35JTT4RBFX4WINENKLKNPIPS4YFNFQ3MXS6B5FVJLFHGXHAC4BF2GA",
+  "buyerPublicKey": "GB2X6KHCESEQNAR5DGDZP2WVDP4HSUDTHURPT74N3WZK62T3EHMIL64V",
+  "sellerPublicKey": "GDDHHHHFT3MZJXRL2XNZWI3YHKMW5YT3WQFZGJRW4QRCDSIYHPUARB6Q",
+  "dealIdHex": "e31d4d5570951f806ea70396c427eaf64cffba6bcd75b6bcd0e7dd84e1ed5877",
+  "amountStroops": "1000000000",
+  "deliveryDeadline": 6951196,
+  "reviewWindowLedgers": 17280,
+  "deployedAt": "2026-12-20T15:14:14.069Z"
+}
