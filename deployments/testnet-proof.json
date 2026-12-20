@@ -1,15 +1,18 @@
 {
-  "dealIdHex": "e31d4d5570951f806ea70396c427eaf64cffba6bcd75b6bcd0e7dd84e1ed5877",
+  "dealIdHex": "0b0d79c988fd056075768825d05d1456e7e0c12b863ef337c83d08d8ac8ac7ad",
   "originalFileName": "deliverable-original.txt",
   "originalFileHashHex": "c8d22f5533b6bef24e0b37561d10d0ab58232d0e6c7353029eb6f0c227568524",
   "tamperedFileName": "deliverable-tampered.txt",
   "tamperedFileHashHex": "f4abc1931c5b53e0efa4c7c0fa0d4b7c8e0c66fa61e4443d28840b5b6981a4c1",
-  "createDealTxHash": "ad671ad8a91805d4c301cdda7a7fdb4501405eeaa81b33886b531b0ec0e4903b",
+  "createDealTxHash": "167ae07b7ea2bf99f97251b7190e981bba64576600c8abee194cc83f2bc2e1a1",
   "rejectTamperedDeliverError": "HostError: Error(Crypto, InvalidInput)",
-  "deliverTxHash": "cd20d695e3add8820b32f381f183af68c611e629db037e1e38daf9e718d8ffc5",
-  "releaseTxHash": "50c9cd66392b6f16ba87bc1ee12e44b29c9ac52d907a534efb3b43ab095567bf",
-  "releaseLedger": 6351199,
+  "deliverTxHash": "d26af750179f6d1449b391db3b38c22548359b7487b4124e2eccc91b4fd1b935",
+  "releaseTxHash": "55e98eb63e4ec41797554b48d8a7a9ca7d1420f73a3b9234455bda5cf9bbef09",
+  "releaseLedger": 6352975,
   "rejectReplayReleaseError": "HostError: Error(Contract, #6)",
   "sellerBalanceBefore": "10000.0000000",
-  "sellerBalanceAfter": "10100.0000000"
+  "sellerBalanceAfter": "10100.0000000",
+  "disputedDealIdHex": "e3b341b6bc7315a049224fcb80b736da2652950bdb732cdc7e5c5cc5c6c06c2f",
+  "contestTxHash": "a69a2fb3aaaa15ac102b7599888b32046740371b495719a7cd9e0e431547f078",
+  "rejectDisputedClaimError": "HostError: Error(Contract, #6)"
 }

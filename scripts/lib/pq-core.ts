@@ -13,11 +13,15 @@ export const CTX_DELIVER: Uint8Array = textEncoder.encode('bellrelease:deliver:v
 /** NIST FIPS 204 context string for client acceptance receipt (21 bytes, ASCII, no null terminator). */
 export const CTX_ACCEPT: Uint8Array = textEncoder.encode('bellrelease:accept:v1');
 
+/** NIST FIPS 204 context string for client dispute notice (21 bytes, ASCII, no null terminator). */
+export const CTX_REJECT: Uint8Array = textEncoder.encode('bellrelease:reject:v1');
+
 export const DEAL_STATUS = {
   Funded: 1,
   Delivered: 2,
   Released: 3,
   Refunded: 4,
+  Disputed: 5,
 } as const;
 
 export type DealStatusCode = (typeof DEAL_STATUS)[keyof typeof DEAL_STATUS];
@@ -70,6 +74,9 @@ export interface TestnetProof {
   rejectReplayReleaseError: string;
   sellerBalanceBefore: string;
   sellerBalanceAfter: string;
+  disputedDealIdHex: string;
+  contestTxHash: string;
+  rejectDisputedClaimError: string;
 }
 
 export function bytesToHex(bytes: Uint8Array): string {

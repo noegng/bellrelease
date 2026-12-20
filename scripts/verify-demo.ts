@@ -240,7 +240,34 @@ async function main(): Promise<void> {
   }
   console.log(`      PASS — Replay rejected with Error(Contract, #6) (InvalidState).`);
 
-  console.log('=== ALL 7 CHECKS PASSED ===');
+  // 8. Disputed deal: get_deal() === Disputed (5) & claim() blocked with Error(Contract, #6)
+  console.log('[8/8] Verifying disputed deal (contest CTX_REJECT -> Disputed blocks claim)...');
+  const disputedDealIdBytes = hexToBytes(proof.disputedDealIdHex);
+  const disputedDealSim = await simulateReadOnly(
+    rpcServer,
+    deployment.buyerPublicKey,
+    networkPassphrase,
+    contract.call('get_deal', xdr.ScVal.scvBytes(Buffer.from(disputedDealIdBytes))),
+  );
+  if (!rpc.Api.isSimulationSuccess(disputedDealSim) || !disputedDealSim.result) {
+    throw new Error('get_deal(disputedDealId) simulation failed');
+  }
+  const disputedDeal = scValToNative(disputedDealSim.result.retval) as { status: number };
+  if (Number(disputedDeal.status) !== DEAL_STATUS.Disputed) {
+    throw new Error(`Expected Disputed (5), got status=${String(disputedDeal.status)}`);
+  }
+  const disputedClaimSim = await simulateReadOnly(
+    rpcServer,
+    deployment.buyerPublicKey,
+    networkPassphrase,
+    contract.call('claim', xdr.ScVal.scvBytes(Buffer.from(disputedDealIdBytes))),
+  );
+  if (!rpc.Api.isSimulationError(disputedClaimSim) || extractContractErrorCode(disputedClaimSim.error) !== 6) {
+    throw new Error(`Expected claim on Disputed deal to fail with #6`);
+  }
+  console.log(`      PASS — Disputed (5) verified on-chain (tx ${proof.contestTxHash.slice(0, 16)}...) & claim() blocked (#6).`);
+
+  console.log('=== ALL 8 CHECKS PASSED ===');
 }
 
 main().catch((err) => {

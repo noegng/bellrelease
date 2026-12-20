@@ -157,8 +157,12 @@ export interface LiveDeal {
   latestLedger: number;
 }
 
-export async function readDeal(): Promise<LiveDeal> {
-  const sim = await simulate(deployment.bellreleaseContractId, 'get_deal', dealIdScVal());
+export async function readDeal(dealIdHex: string = deployment.dealIdHex): Promise<LiveDeal> {
+  const sim = await simulate(
+    deployment.bellreleaseContractId,
+    'get_deal',
+    bytesScVal(hexToBytes(dealIdHex)),
+  );
   if (!sim.ok) {
     throw new Error(`get_deal failed: ${describeError(sim.error)}`);
   }
@@ -173,6 +177,15 @@ export async function readDeal(): Promise<LiveDeal> {
     deliveredHashHex: raw.delivered_hash ? bytesToHex(new Uint8Array(raw.delivered_hash)) : null,
     latestLedger: sim.latestLedger,
   };
+}
+
+/** Simulates `claim(disputedDealId)` on a buyer-contested deal. Never submitted. */
+export function simulateDisputedClaim(disputedDealIdHex: string): Promise<Simulation> {
+  return simulate(
+    deployment.bellreleaseContractId,
+    'claim',
+    bytesScVal(hexToBytes(disputedDealIdHex)),
+  );
 }
 
 /** Live XLM held by the escrow contract (native SAC `balance(contract)`). */

@@ -567,3 +567,63 @@ fn create_deal_requires_buyer_auth() {
     assert!(matches!(r, Err(Err(_))), "{r:?}");
     assert_eq!(balances(&s), (0, 0, 100));
 }
+
+// ---------- contest (Disputed) ----------
+
+#[test]
+fn contest_blocks_claim_and_refund_but_allows_eventual_release() {
+    let s = setup();
+    create(&s, DEAL, AMOUNT);
+    let deal = id(&s.env, DEAL);
+    let deliver_sig = sign(&s, SELLER_SEED, &deal, &s.original_hash, CTX_DELIVER);
+    s.client.deliver(&deal, &s.original_hash, &deliver_sig);
+
+    // Buyer contests with ML-DSA-65 (CTX_REJECT) inside review window.
+    let reject_sig = sign(&s, BUYER_SEED, &deal, &s.original_hash, CTX_REJECT);
+    let disputed = s.client.contest(&deal, &s.original_hash, &reject_sig);
+    assert_eq!(disputed.status, DealStatus::Disputed);
+    assert_eq!(balances(&s), (100, 0, 0));
+
+    // Past review_deadline and delivery_deadline: claim and refund are both blocked.
+    s.env.ledger().set_sequence_number(DELIVERY_DEADLINE + 10);
+    assert_eq!(
+        s.client.try_claim(&deal),
+        Err(Ok(BellReleaseError::InvalidState))
+    );
+    assert_eq!(
+        s.client.try_refund(&deal),
+        Err(Ok(BellReleaseError::InvalidState))
+    );
+    assert_eq!(balances(&s), (100, 0, 0));
+
+    // Amicable resolution: buyer signs CTX_ACCEPT and releases funds to seller.
+    let accept_sig = sign(&s, BUYER_SEED, &deal, &s.original_hash, CTX_ACCEPT);
+    let released = s.client.release(&deal, &s.original_hash, &accept_sig);
+    assert_eq!(released.status, DealStatus::Released);
+    assert_eq!(balances(&s), (0, 100, 0));
+}
+
+#[test]
+fn contest_rejects_wrong_context_and_after_review_deadline() {
+    let s = setup();
+    create(&s, DEAL, AMOUNT);
+    let deal = id(&s.env, DEAL);
+    let deliver_sig = sign(&s, SELLER_SEED, &deal, &s.original_hash, CTX_DELIVER);
+    s.client.deliver(&deal, &s.original_hash, &deliver_sig);
+
+    // Wrong domain context (CTX_ACCEPT instead of CTX_REJECT) fails in ml_dsa_65_verify.
+    let accept_sig = sign(&s, BUYER_SEED, &deal, &s.original_hash, CTX_ACCEPT);
+    let wrong_ctx = s.client.try_contest(&deal, &s.original_hash, &accept_sig);
+    assert!(matches!(wrong_ctx, Err(Err(_))), "{wrong_ctx:?}");
+
+    // Past review_deadline -> DeadlinePassed.
+    s.env
+        .ledger()
+        .set_sequence_number(START + REVIEW_WINDOW + 1);
+    let reject_sig = sign(&s, BUYER_SEED, &deal, &s.original_hash, CTX_REJECT);
+    assert_eq!(
+        s.client.try_contest(&deal, &s.original_hash, &reject_sig),
+        Err(Ok(BellReleaseError::DeadlinePassed))
+    );
+    assert_eq!(balances(&s), (100, 0, 0));
+}

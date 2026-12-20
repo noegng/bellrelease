@@ -11,6 +11,8 @@ use soroban_sdk::{
 pub const CTX_DELIVER: &[u8] = b"bellrelease:deliver:v1";
 /// FIPS 204 context of the client acceptance receipt (*PV de recette*).
 pub const CTX_ACCEPT: &[u8] = b"bellrelease:accept:v1";
+/// FIPS 204 context of the client dispute notice (*contestation*).
+pub const CTX_REJECT: &[u8] = b"bellrelease:reject:v1";
 
 pub const MAX_DEADLINE_LEDGERS: u32 = 650_000;
 pub const MAX_REVIEW_LEDGERS: u32 = 172_800;
@@ -24,6 +26,7 @@ pub enum DealStatus {
     Delivered = 2,
     Released = 3,
     Refunded = 4,
+    Disputed = 5,
 }
 
 #[contracttype]
@@ -105,6 +108,13 @@ pub struct DealRefunded {
     pub deal_id: BytesN<32>,
     pub buyer: Address,
     pub amount: i128,
+}
+
+#[contractevent(data_format = "vec")]
+pub struct DealDisputed {
+    #[topic]
+    pub deal_id: BytesN<32>,
+    pub file_hash: BytesN<32>,
 }
 
 /// `network_id || contract_id || deal_id || file_hash` (128 bytes).
@@ -279,7 +289,7 @@ impl BellRelease {
         buyer_pq_sig: BytesN<3309>,
     ) -> Result<Deal, BellReleaseError> {
         let mut deal = load(&env, &deal_id)?;
-        if deal.status != DealStatus::Delivered {
+        if deal.status != DealStatus::Delivered && deal.status != DealStatus::Disputed {
             return Err(BellReleaseError::InvalidState);
         }
         if deal.delivered_hash.as_ref() != Some(&file_hash) {
@@ -303,6 +313,38 @@ impl BellRelease {
             amount: deal.amount,
         }
         .publish(&env);
+        Ok(deal)
+    }
+
+    pub fn contest(
+        env: Env,
+        deal_id: BytesN<32>,
+        file_hash: BytesN<32>,
+        buyer_pq_sig: BytesN<3309>,
+    ) -> Result<Deal, BellReleaseError> {
+        let mut deal = load(&env, &deal_id)?;
+        let review_deadline = match (deal.status, deal.review_deadline) {
+            (DealStatus::Delivered, Some(d)) => d,
+            _ => return Err(BellReleaseError::InvalidState),
+        };
+        if env.ledger().sequence() > review_deadline {
+            return Err(BellReleaseError::DeadlinePassed);
+        }
+        if deal.delivered_hash.as_ref() != Some(&file_hash) {
+            return Err(BellReleaseError::HashMismatch);
+        }
+        verify(
+            &env,
+            &deal.buyer_pq_pk,
+            &deal_id,
+            &file_hash,
+            &buyer_pq_sig,
+            CTX_REJECT,
+        );
+
+        deal.status = DealStatus::Disputed;
+        save(&env, &deal);
+        DealDisputed { deal_id, file_hash }.publish(&env);
         Ok(deal)
     }
 

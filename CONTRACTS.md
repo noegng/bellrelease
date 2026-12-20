@@ -7,6 +7,7 @@
 ### Domain Separation (NIST FIPS 204 `context`, ASCII, no null terminator)
 - `CTX_DELIVER = b"bellrelease:deliver:v1"` (22 bytes — studio delivery note / *bon de livraison*)
 - `CTX_ACCEPT  = b"bellrelease:accept:v1"`  (21 bytes — client acceptance receipt / *PV de recette*)
+- `CTX_REJECT  = b"bellrelease:reject:v1"`  (21 bytes — client dispute notice / *contestation*)
 
 ### Canonical Signed Message (`Bytes`, exact 128 bytes)
 ```text
@@ -35,6 +36,7 @@ pub enum DealStatus {
     Delivered = 2,
     Released = 3,
     Refunded = 4,
+    Disputed = 5,
 }
 
 #[contracttype]
@@ -84,10 +86,15 @@ pub struct Deal {
    - Sets `status = Delivered`, `delivered_hash = Some(file_hash)`, `delivered_sig = Some(seller_pq_sig)`, `review_deadline = Some(now.saturating_add(deal.review_window_ledgers))`. Extends TTL, emits `DealDelivered`.
 3. `release(env, deal_id: BytesN<32>, file_hash: BytesN<32>, buyer_pq_sig: BytesN<3309>) -> Result<Deal, BellReleaseError>`
    - Permissionless (authorized by `buyer_pq_pk`).
-   - Checks `status == Delivered` and `delivered_hash == Some(file_hash)` (else `HashMismatch`).
+   - Checks `status == Delivered || status == Disputed` and `delivered_hash == Some(file_hash)` (else `HashMismatch`).
    - Verifies `env.crypto().ml_dsa_65_verify(&deal.buyer_pq_pk, &canonical_msg(deal_id, file_hash), &buyer_pq_sig, &CTX_ACCEPT)`.
    - Sets `status = Released` **before** `token.transfer(&contract, &deal.seller, &deal.amount)`. Emits `DealReleased`.
-4. `claim(env, deal_id: BytesN<32>) -> Result<Deal, BellReleaseError>`
+4. `contest(env, deal_id: BytesN<32>, file_hash: BytesN<32>, buyer_pq_sig: BytesN<3309>) -> Result<Deal, BellReleaseError>`
+   - Permissionless (authorized by `buyer_pq_pk` with `CTX_REJECT`).
+   - Checks `status == Delivered`, `now <= review_deadline` (else `DeadlinePassed`), and `delivered_hash == Some(file_hash)` (else `HashMismatch`).
+   - Verifies `env.crypto().ml_dsa_65_verify(&deal.buyer_pq_pk, &canonical_msg(deal_id, file_hash), &buyer_pq_sig, &CTX_REJECT)`.
+   - Sets `status = Disputed`, permanently blocking `claim()` and `refund()`. Funds can only move if the buyer later signs `release()`. Emits `DealDisputed`.
+5. `claim(env, deal_id: BytesN<32>) -> Result<Deal, BellReleaseError>`
    - Permissionless auto-release (Upwork-style review window).
    - Checks `status == Delivered` and `now > review_deadline` (else `DeadlineNotReached`).
    - Sets `status = Released` **before** `token.transfer(&contract, &deal.seller, &deal.amount)`. Emits `DealClaimed`.

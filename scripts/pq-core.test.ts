@@ -7,6 +7,7 @@ import {
   CANONICAL_MESSAGE_BYTES,
   CTX_ACCEPT,
   CTX_DELIVER,
+  CTX_REJECT,
   ML_DSA_65_PUBLIC_KEY_BYTES,
   ML_DSA_65_SECRET_KEY_BYTES,
   ML_DSA_65_SIGNATURE_BYTES,
@@ -34,8 +35,10 @@ describe('pq-core: ML-DSA-65 (FIPS 204) & BellRelease primitives', () => {
   it('defines exact FIPS 204 context tags', () => {
     expect(CTX_DELIVER.length).toBe(22);
     expect(CTX_ACCEPT.length).toBe(21);
+    expect(CTX_REJECT.length).toBe(21);
     expect(new TextDecoder().decode(CTX_DELIVER)).toBe('bellrelease:deliver:v1');
     expect(new TextDecoder().decode(CTX_ACCEPT)).toBe('bellrelease:accept:v1');
+    expect(new TextDecoder().decode(CTX_REJECT)).toBe('bellrelease:reject:v1');
   });
 
   it('builds a 128-byte canonical message in exact concatenation order', () => {

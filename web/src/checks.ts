@@ -1,4 +1,4 @@
-// The seven checks of `pnpm verify` (scripts/verify-demo.ts), run from the browser.
+// The eight checks of `pnpm verify` (scripts/verify-demo.ts), run from the browser.
 import originalText from '../../fixtures/deliverable-original.txt?raw';
 import tamperedText from '../../fixtures/deliverable-tampered.txt?raw';
 import {
@@ -19,6 +19,7 @@ import {
   readContractBalance,
   readDeal,
   releaseTransfer,
+  simulateDisputedClaim,
   simulateReplayRelease,
   simulateVerifyDelivery,
   xlmToStroops,
@@ -51,6 +52,7 @@ export const CHECK_NAMES = [
   'Live CAP-87 verify_delivery(original) passes ml_dsa_65_verify',
   'Live CAP-87 verify_delivery(1-byte tampered) rejected (Error(Crypto, InvalidInput))',
   'Live simulation of replayed release rejected (Error(Contract, #6))',
+  'Live disputed deal: buyer contest() (CTX_REJECT) blocks claim() with Error(Contract, #6)',
 ] as const;
 
 export type CheckOutcome =
@@ -163,6 +165,19 @@ export async function runChecks(
         throw new Error(`Expected Error(Contract, #6), got ${sim.ok ? 'success' : describeError(sim.error)}`);
       }
       return `BLOCKED · ${describeError(sim.error)} · ${simTail(sim)}`;
+    },
+    async () => {
+      const [disputed, claimSim] = await Promise.all([
+        readDeal(proof.disputedDealIdHex),
+        simulateDisputedClaim(proof.disputedDealIdHex),
+      ]);
+      if (disputed.status !== DEAL_STATUS.Disputed) {
+        throw new Error(`Expected Disputed (5), got ${disputed.status}`);
+      }
+      if (claimSim.ok || extractContractErrorCode(claimSim.error) !== REPLAY_ERROR_CODE) {
+        throw new Error(`Expected claim() blocked with #6, got ${claimSim.ok ? 'success' : describeError(claimSim.error)}`);
+      }
+      return `status = Disputed (5) · claim() BLOCKED (${describeError(claimSim.error)}) · ${simTail(claimSim)}`;
     },
   ];
 

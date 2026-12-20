@@ -20,6 +20,7 @@ import {
 import {
   CTX_ACCEPT,
   CTX_DELIVER,
+  CTX_REJECT,
   DEAL_STATUS,
   type TestnetDeployment,
   type TestnetProof,
@@ -368,6 +369,70 @@ async function main(): Promise<void> {
   const rejectReplayReleaseError = replaySim.error;
   console.log(`       Replay rejected as expected: ${rejectReplayReleaseError}`);
 
+  // 9b. Second deal (10 XLM): deliver -> contest(CTX_REJECT) -> Disputed, claim blocked (#6)
+  console.log('[9b/10] Creating 2nd deal (10 XLM) to prove contest() -> Disputed blocks claim()...');
+  const disputedDealId = randomBytes(32);
+  const disputedDealIdHex = bytesToHex(disputedDealId);
+  const disputedAmount = 100_000_000n; // 10 XLM
+  await submitSorobanOperation(
+    rpcServer,
+    buyer,
+    contract.call(
+      'create_deal',
+      xdr.ScVal.scvBytes(Buffer.from(disputedDealId)),
+      new Address(buyer.publicKey()).toScVal(),
+      new Address(seller.publicKey()).toScVal(),
+      new Address(tokenContractId).toScVal(),
+      nativeToScVal(disputedAmount, { type: 'i128' }),
+      xdr.ScVal.scvBytes(Buffer.from(sellerPq.publicKey)),
+      xdr.ScVal.scvBytes(Buffer.from(buyerPq.publicKey)),
+      nativeToScVal(deliveryDeadline, { type: 'u32' }),
+      nativeToScVal(REVIEW_WINDOW_LEDGERS, { type: 'u32' }),
+    ),
+    'create_deal (disputed)',
+  );
+  const disputedMsg = buildCanonicalMessage(
+    networkId32,
+    contractId32,
+    disputedDealId,
+    originalHash,
+  );
+  const disputedDeliverSig = signMlDsa65(disputedMsg, sellerPq.secretKey, CTX_DELIVER);
+  const disputedRejectSig = signMlDsa65(disputedMsg, buyerPq.secretKey, CTX_REJECT);
+  await submitSorobanOperation(
+    rpcServer,
+    buyer,
+    contract.call(
+      'deliver',
+      xdr.ScVal.scvBytes(Buffer.from(disputedDealId)),
+      xdr.ScVal.scvBytes(Buffer.from(originalHash)),
+      xdr.ScVal.scvBytes(Buffer.from(disputedDeliverSig)),
+    ),
+    'deliver (disputed)',
+  );
+  const contestRes = await submitSorobanOperation(
+    rpcServer,
+    buyer,
+    contract.call(
+      'contest',
+      xdr.ScVal.scvBytes(Buffer.from(disputedDealId)),
+      xdr.ScVal.scvBytes(Buffer.from(originalHash)),
+      xdr.ScVal.scvBytes(Buffer.from(disputedRejectSig)),
+    ),
+    'contest',
+  );
+  console.log(`       contest tx: ${contestRes.hash}`);
+  const disputedClaimSim = await simulateSorobanOperation(
+    rpcServer,
+    buyer.publicKey(),
+    contract.call('claim', xdr.ScVal.scvBytes(Buffer.from(disputedDealId))),
+  );
+  if (!rpc.Api.isSimulationError(disputedClaimSim) || extractContractErrorCode(disputedClaimSim.error) !== 6) {
+    throw new Error(`Expected claim on Disputed deal to fail with #6, got: ${JSON.stringify(disputedClaimSim)}`);
+  }
+  const rejectDisputedClaimError = disputedClaimSim.error;
+  console.log(`       claim() on Disputed deal blocked as expected: ${rejectDisputedClaimError}`);
+
   // 10. Write public deployment & proof JSON artifacts (zero secrets)
   console.log('[10/10] Writing deployments/testnet.json and deployments/testnet-proof.json...');
   const deployment: TestnetDeployment = {
@@ -401,6 +466,9 @@ async function main(): Promise<void> {
     rejectReplayReleaseError,
     sellerBalanceBefore,
     sellerBalanceAfter,
+    disputedDealIdHex,
+    contestTxHash: contestRes.hash,
+    rejectDisputedClaimError,
   };
 
   assertNoSecretLeaks(deployment, 'deployments/testnet.json');
