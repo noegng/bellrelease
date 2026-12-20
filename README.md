@@ -1,55 +1,76 @@
-# BellRelease — pay for the exact photo delivered
+# BellRelease · The price of a single pixel
 
-Amara is a freelance photographer. A news agency has reserved her fee. What happens if an editor changes the file before delivery? BellRelease checks the photographer’s signature on the submitted bytes before accepting delivery. The agency can approve the same file or dispute it.
+At midnight, Amara photographs a rescue on a flooded quay. A news agency wants the shot for the morning edition. Her fee is locked in escrow, but someone changes the photo on its way to the editor.
 
-**[Retouch the photo](https://noegng.github.io/bellrelease/#scene-4)** and try to deliver it. Expect **Delivery refused**. [See the failed transaction](https://stellar.expert/explorer/testnet/tx/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) and [Amara’s payout](https://stellar.expert/explorer/testnet/tx/1943f4aba77f83e9bc70bc4d00aebf8610f5e4203fbd084b8e2747051db1dd27). No wallet required. The story is fictional and the funds are test XLM. No newsroom trial has been documented.
+That someone is you. Can you change a single pixel and still get the agency to pay?
 
-## Testnet evidence
+**[Play Amara’s story →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
-The comic simulates your edit live. **Recorded refusal** links to a separate signed transaction for [this retouched PNG](fixtures/amara-retouched.png). Compare it with [the original](fixtures/amara-original.png). Only the recorded example has a transaction hash.
-
-| Action | Result | Verify |
-|---|---|---|
-| Agency funds deal A | 100 test XLM reserved | [Explorer](https://stellar.expert/explorer/testnet/tx/ab3a055728b890532e4f2eb599d8e35d34816175ee907babced47e920f86dffc) · [Horizon](https://horizon-testnet.stellar.org/transactions/ab3a055728b890532e4f2eb599d8e35d34816175ee907babced47e920f86dffc) |
-| Deliver edited PNG using the original signature | Failed · ledger 6356806 | [Explorer](https://stellar.expert/explorer/testnet/tx/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) · [Horizon](https://horizon-testnet.stellar.org/transactions/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) |
-| Deliver the original | Accepted · ledger 6356807 | [Explorer](https://stellar.expert/explorer/testnet/tx/ea861fe1807f3b04a98a9d73420d9868af6a01dc8a8e73e87ed28202fa810823) · [Horizon](https://horizon-testnet.stellar.org/transactions/ea861fe1807f3b04a98a9d73420d9868af6a01dc8a8e73e87ed28202fa810823) |
-| Agency approves | Payment released · ledger 6356808 | [Explorer](https://stellar.expert/explorer/testnet/tx/1943f4aba77f83e9bc70bc4d00aebf8610f5e4203fbd084b8e2747051db1dd27) · [Horizon](https://horizon-testnet.stellar.org/transactions/1943f4aba77f83e9bc70bc4d00aebf8610f5e4203fbd084b8e2747051db1dd27) |
-| Contest a separate deal B | Disputed, claim blocked | [Explorer](https://stellar.expert/explorer/testnet/tx/2266c7b5cd9a5c16b123b9f4b5fb1b24374b135af6e1ca8d8243aa0d5d59bc69) · [Horizon](https://horizon-testnet.stellar.org/transactions/2266c7b5cd9a5c16b123b9f4b5fb1b24374b135af6e1ca8d8243aa0d5d59bc69) |
-| Deliver the deployed Wasm on deal D | Contract file matched | [Explorer](https://stellar.expert/explorer/testnet/tx/7b7dc9eec48a00d604a40fcf9b4a490e7bf96b893c3d97f0f190eb37d7cbde05) · [Horizon](https://horizon-testnet.stellar.org/transactions/7b7dc9eec48a00d604a40fcf9b4a490e7bf96b893c3d97f0f190eb37d7cbde05) |
-
-Horizon reports `successful: false` for the retouch. On 2026-12-20 UTC, RPC `getTransaction` diagnostics showed `Error(Crypto, InvalidInput)`. An explorer may show only the status. RPC diagnostics expire. [Deployment](deployments/testnet.json) · [Full proof](deployments/testnet-proof.json) · [Contract](https://stellar.expert/explorer/testnet/contract/CDB32GNHCKZSO5RXDJ3LWI4O7E5SXVSMCOQF5G4QHRLMAZVGUF5LBEQO) · [Live verifier](https://noegng.github.io/bellrelease/#proof).
+---
 
 ## How it works
 
+The agency puts the fee aside before Amara sends her work. BellRelease ties the payment to the exact file she signed. If the two sides disagree later, they can check which version the agency accepted.
+
+1. **Delivery.** Amara signs a message containing the network, contract, deal ID and SHA-256 digest of the file. The browser computes the digest locally. Changing even one pixel changes the digest, so her original signature fails verification.
+2. **Review.** A valid delivery starts the review window. The agency can sign its acceptance to release payment immediately or sign a dispute to freeze the funds. If the window closes without a dispute, Amara can claim the fee.
+3. **Receipt.** The two signatures use different contexts so a delivery signature cannot double as approval. Anyone with the file and the receipt can check both signatures offline.
+
 ```mermaid
 flowchart LR
-  Funded -->|invalid signature| Funded
-  Funded -->|signed delivery| Delivered
-  Delivered -->|agency accepts| Released
-  Delivered -->|agency contests| Disputed
+  Funded -->|Invalid signature| Funded
+  Funded -->|Signed delivery| Delivered
+  Delivered -->|Agency accepts| Released
+  Delivered -->|Agency contests| Disputed
+  Disputed -->|Agency accepts| Released
 ```
 
-- [Soroban escrow](contracts/bellrelease/src/lib.rs) uses Protocol 30 CAP-87 to check ML-DSA-65 signatures. Delivery and acceptance use separate contexts. The agency’s signature lets a relayer submit release. The contract also supports a claim after the review window.
-- [Receipt verification](scripts/lib/pq-core.ts) binds the file digest to a deal and contract. The [setup script](scripts/setup-and-demo.ts) also leaves deal C funded for simulations. If it has been delivered, the comic can fall back to signature verification.
-- A match proves which bytes were signed. It cannot establish authorship, detect deepfakes or assess editorial quality.
+Stellar Protocol 30 introduced native ML-DSA-65 verification through CAP-87. The [Soroban contract](contracts/bellrelease/src/lib.rs) checks these post-quantum signatures directly. A relayer can sign the transaction envelope with Ed25519 and pay the network fee, but cannot approve a delivery on the agency’s behalf. The [receipt verifier](scripts/lib/pq-core.ts) reconstructs the same signed message.
+
+## Testnet evidence
+
+Amara’s story is fictional. **Every transaction below was signed and recorded on Stellar testnet**, including the failed delivery. The first four rows follow the same deal. The last two show a dispute and a software delivery on separate deals.
+
+| Event | Stellar Expert |
+|---|---|
+| Agency locks 100 test XLM | [`ab3a0557…86dffc`](https://stellar.expert/explorer/testnet/tx/ab3a055728b890532e4f2eb599d8e35d34816175ee907babced47e920f86dffc) |
+| Retouched photo rejected | [`faba7603…420dfe`](https://stellar.expert/explorer/testnet/tx/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) |
+| Original accepted | [`ea861fe1…810823`](https://stellar.expert/explorer/testnet/tx/ea861fe1807f3b04a98a9d73420d9868af6a01dc8a8e73e87ed28202fa810823) |
+| Amara receives 100 test XLM | [`1943f4ab…b1dd27`](https://stellar.expert/explorer/testnet/tx/1943f4aba77f83e9bc70bc4d00aebf8610f5e4203fbd084b8e2747051db1dd27) |
+| Agency contests a separate delivery | [`2266c7b5…59bc69`](https://stellar.expert/explorer/testnet/tx/2266c7b5cd9a5c16b123b9f4b5fb1b24374b135af6e1ca8d8243aa0d5d59bc69) |
+| Developer delivers the deployed Wasm file | [`7b7dc9ee…cbde05`](https://stellar.expert/explorer/testnet/tx/7b7dc9eec48a00d604a40fcf9b4a490e7bf96b893c3d97f0f190eb37d7cbde05) |
+
+**Check the refusal.** [Horizon’s transaction record](https://horizon-testnet.stellar.org/transactions/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) shows `successful: false` at ledger 6356806. RPC diagnostics returned `Error(Crypto, InvalidInput)` on 20 December 2026 UTC. The original passed in the next ledger and payment followed at ledger 6356808.
+
+**What happens when you click?** The comic sends your edit’s digest to a live, read-only simulation. It creates no transaction. The “Recorded refusal” button opens the signed example above. The [setup script](scripts/setup-and-demo.ts) creates a separate funded deal for these simulations. If that deal has already been delivered, the comic checks the signature against the paid deal instead.
+
+[Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CDB32GNHCKZSO5RXDJ3LWI4O7E5SXVSMCOQF5G4QHRLMAZVGUF5LBEQO) · [Deployment details](deployments/testnet.json) · [Transaction hashes and signatures](deployments/testnet-proof.json)
 
 ## How to run
 
+With Node.js 22.12+ and pnpm, run the ten verification checks without a wallet, secrets or environment variables.
+
 ```bash
-git clone https://github.com/noegng/bellrelease.git && cd bellrelease
+git clone https://github.com/noegng/bellrelease.git
+cd bellrelease
 pnpm install --frozen-lockfile
 pnpm verify
 ```
 
-Use Node 22.12+ and pnpm. No secrets or environment variables required. The ten checks cover fixtures, signatures, contract state, payment, rejection paths, dispute and Wasm delivery. For the comic run `pnpm --dir web install && pnpm web:dev`. Run `pnpm test` and `cargo test` for the TypeScript and Rust suites. Testnet resets can invalidate these links.
+The checks cover the sample files, signatures, contract state, payment, rejection paths, dispute and Wasm delivery. Testnet resets can invalidate these records, and RPC diagnostics expire.
 
-## Honest limits
+| Task | Command |
+|---|---|
+| Start the comic locally | `pnpm --dir web install && pnpm web:dev` |
+| Run TypeScript tests | `pnpm test` |
+| Run contract tests | `cargo test` |
 
-- **Ed25519 still pays the fees.** Every Stellar transaction needs a source account that signs the envelope. The contract never calls `require_auth` on `release`, so the payout decision rests on ML-DSA-65 alone.
-- **No arbitrator in V1.** A `Disputed` deal stays frozen until the funder signs `release`. A third-party ML-DSA arbitrator is future work.
-- **File integrity.** BellRelease proves which bytecode was paid for and deployed. It does not prove that the code is correct or audited.
-- **Testnet only.** No mainnet deployment and no real funds.
+## Scope and limits
+
+- A valid receipt identifies the signed file. It cannot detect deepfakes, establish authorship or judge the quality of the work.
+- There is no independent arbitrator. A disputed deal stays frozen until the agency signs a release.
+- This prototype uses test XLM. No newsroom trial has been documented.
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+[MIT](LICENSE)
