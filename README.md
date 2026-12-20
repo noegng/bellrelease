@@ -1,6 +1,6 @@
 # BellRelease · The price of a single pixel
 
-At midnight, Amara photographs a rescue on a flooded quay. A news agency wants the shot for the morning edition. Her fee is locked in escrow, but someone changes the photo on its way to the editor.
+At midnight, Amara photographs a rescue on a flooded pier. A news agency wants the shot for the morning edition. Her fee is locked in escrow, but someone changes the photo on its way to the editor.
 
 That someone is you. Can you change a single pixel and still get the agency to pay?
 
