@@ -43,7 +43,7 @@ export interface SceneInfo {
 export const SCENES: readonly SceneInfo[] = [
   {
     title: 'Hold the front page',
-    caption: 'Dawn edition. The page is set and the presses are warming up. One thing is missing: Amara’s photo of the night’s rescue.',
+    caption: 'Amara has the only photo of tonight’s rescue. The paper wants the original before it pays. Would you send it?',
     alt: 'Close on a newspaper layout table at the agency’s night desk, under an amber lamp. The front page is ready to print, except for a big blank hole where the photo should be. The camera pulls back: the editor stands by the desk, the wall clock nears press time. Editor: “Hold the front page!”',
     bubbles: [{ who: 'editor', text: 'Hold the front page!', at: 2.4 }],
     cues: [[0.4, 'tick'], [1.4, 'tick'], [2.4, 'thud']],
@@ -97,19 +97,19 @@ export const SCENES: readonly SceneInfo[] = [
     length: 8,
   },
   {
-    title: 'Your move: Amara',
-    caption: 'Now you are Amara. The deadline is coming. Reserve the payment without revealing the key: refunds pause for a fixed window.',
-    alt: 'In the red darkroom, the wall timer sweeps toward its red deadline mark. Amara holds the glowing key in her hand. When you reserve, a padlock snaps onto her side of the strongbox, and the key stays in her hand. Amara: “Reserved. Key stays here.”',
-    bubbles: [{ who: 'amara', text: 'Reserved. Key stays here.', at: 1, act: 'reserve' }],
-    actions: [{ key: 'reserve', label: 'Reserve the payment', done: 'Payment reserved', hint: 'Signed by Amara. Carries no secret.' }],
+    title: 'A little more time',
+    caption: 'You’re Amara. In a moment, the agency can ask for its money back. Pause refunds now without giving away the key.',
+    alt: 'In the red darkroom, the wall timer sweeps toward its red deadline mark. Amara holds the glowing key in her hand. When you reserve, a padlock snaps onto her side of the strongbox, and the key stays in her hand. Amara: “I still have the key.”',
+    bubbles: [{ who: 'amara', text: 'I still have the key.', at: 1, act: 'reserve' }],
+    actions: [{ key: 'reserve', label: 'Pause refunds', done: 'Refunds paused', hint: 'This gives you extra time to collect your fee.' }],
     stamp: { id: 'lock', at: 1.2, act: 'reserve' },
     cues: [[0.5, 'tick'], [1.5, 'tick'], [2.5, 'tick'], [3.5, 'tick']],
     actCues: { reserve: [[0, 'lock']] },
     length: 7,
   },
   {
-    title: 'The clock runs out',
-    caption: 'The original deadline passes. A refund is tried and refused: the payment is reserved. The window will not stay open for long. Release the key.',
+    title: 'Time’s up. Is the money gone?',
+    caption: 'The deadline has passed, but the money is still there. Release the key before the pause ends to get paid and let the agency open the photo.',
     alt: 'Both clocks pass the deadline mark. On the agency’s side, a refund lever is pulled and bounces back: the padlock holds. Editor: “Refund?” The strongbox answers with a red light. Amara: “Now.” When you release, the key flies from Amara’s hand into the strongbox.',
     bubbles: [
       { who: 'editor', text: 'Refund?', at: 1.4 },
@@ -134,8 +134,8 @@ export const SCENES: readonly SceneInfo[] = [
     length: 7,
   },
   {
-    title: 'Page one',
-    caption: 'The same front page, printed at last. The rescue fills the hole, credited to Amara. Every move above replays a real Stellar testnet sale.',
+    title: 'Front page. Photo by Amara.',
+    caption: 'How did the editor know what was inside? A ZK proof showed that the encrypted photo matched the preview. Stellar verified it before the agency locked in the payment.',
     alt: 'The same front page on the same table, framed exactly as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
     bubbles: [{ who: 'editor', text: 'Print it.', at: 1.2 }],
     stamp: { id: 'proof', at: 2.6 },

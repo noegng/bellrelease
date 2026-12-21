@@ -33,10 +33,10 @@ const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)
 
 const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string }> = {
   fund: { title: 'Proof checked, price locked', detail: 'The contract verified the proof before accepting the agency’s money.', step: 'fund' },
-  lock: { title: 'Reserved, no secret sent', detail: 'Amara’s reservation carries no key. Refunds pause for a fixed window.', step: 'lock' },
+  lock: { title: 'Refunds paused, key still private', detail: 'Amara bought time to collect her fee without sharing the key.', step: 'lock' },
   refused: { title: 'Refund refused', detail: 'After the original deadline, a refund simulation was refused while the payment was reserved.' },
   claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency rebuilt the exact original file.', step: 'claim' },
-  proof: { title: 'Replay of a real sale', detail: 'Every move replays sale A on Stellar testnet. Numbers, links and limits are in the proof.' },
+  proof: { title: 'Real sale on Stellar testnet', detail: 'See Amara’s payment, then try a separate demo of post-quantum signatures (ML-DSA).' },
 };
 
 async function loadStamp(id: StampId): Promise<Stamp> {
