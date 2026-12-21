@@ -6,6 +6,12 @@ BellRelease lets editors verify that an encrypted photo matches its preview befo
 
 **[Play both sides of the sale →](https://noegng.github.io/bellrelease/)** · No wallet required
 
+![Amara and the editor face the same dilemma. Who sends first?](docs/who-sends-first.png)
+
+| Verify | Lock | Deliver |
+|---|---|---|
+| The editor checks the encrypted photo against its preview. | Stellar holds the agreed fee. | Amara claims the fee and the editor can decrypt the photo. |
+
 Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction. In scene 5, compare the original preview with a copy changed by one pixel. Your browser checks one tile. For all 225 proofs, run the verifier below.
 
 ## Who it’s for
@@ -19,6 +25,8 @@ BellRelease adapts zero-knowledge contingent payments (ZKCP) to tiled photos. Th
 A watermark discourages reuse of a preview. It gives the editor no way to check which image is inside an encrypted download. BellRelease lets the editor check that link locally, then ties the payment on Stellar to the verified offer.
 
 ## How it works
+
+The [Full HD escrow](CONTRACTS.md) lives in `prototype-c/contract-hd`. The [buyer](prototype-c/src/hd/buyer.ts) checks the proofs before authorizing payment.
 
 ```mermaid
 sequenceDiagram
@@ -63,7 +71,7 @@ The refused refund shown during sale A was a read-only simulation. The refund in
 | Buyer verification | 225 tile proofs checked locally |
 | Buyer’s reconstruction | All 6,220,800 RGB bytes matched. File encoding can differ. |
 | NASA photo · 225 proofs | 12 min 41 s with the native prover, down from 28 min 34 s |
-| Second Full HD image · 225 proofs | 6 min 11 s with the same native prover under lighter load |
+| Generated Full HD texture · 225 proofs | 6 min 11 s with the same native prover under lighter load |
 
 These are two individual runs on different images. The second timing is not a typical wait time.
 
@@ -91,9 +99,19 @@ pnpm hd:verify
 
 Look for `local build of contract-hd has the deployed hash`. Without the local Wasm the verifier only compares the deployed code with the recorded hash.
 
+### Integrate the buyer check
+
+From the repository root after `pnpm hd:install`, run the [offline editor example](prototype-c/examples/check-offer.ts).
+
+```sh
+node prototype-c/examples/check-offer.ts
+```
+
+It verifies the archived offer against the published preview and expected sale terms without contacting Stellar. In your app, use the editor’s own public key and independently agreed terms. Run `pnpm verify` for the separate ledger comparison.
+
 ## Try it with your own photo
 
-For a fresh clone, install the HD dependencies above and use Circom 2.2.3 and Rust. The [public testnet proving key](https://github.com/noegng/bellrelease/releases/tag/hd-proving-key-v1) (307 MiB) lets you skip generating a new key. See the [setup instructions](prototype-c/README.md#essayer-avec-votre-propre-photo-local-hors-ligne) for the download, checksum and alternative local setup. You do not need this file to verify the recorded sale.
+For a fresh clone, install the HD dependencies above and use Circom 2.2.3 and Rust. The [public testnet proving key](https://github.com/noegng/bellrelease/releases/tag/hd-proving-key-v1) (307 MiB) lets you skip generating a new key. See the [setup instructions](prototype-c/README.md#try-your-own-photo) for the download, checksum and alternative local setup. You do not need this file to verify the recorded sale.
 
 After setup, run these commands from the repository root with an absolute photo path:
 
@@ -118,11 +136,11 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 - [Soroban escrow](prototype-c/contract-hd/src/lib.rs) and [native prover](prototype-c/prover)
 - [Interactive comic](web/) and [pixel comparison](web/src/tile.ts)
 
-The root contracts, delivery and zk directories hold earlier experiments. Use the HD commands above for this sale.
+The root `contracts/` and `delivery/` directories contain earlier experiments. The HD circuit still imports shared components from `zk/`. Keep the full checkout.
 
 </details>
 
-## Next steps
+## Design choices and next steps
 
 - **Shorten preparation time.** Measure preparation time on a photographer’s laptop before a deadline.
 - **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
