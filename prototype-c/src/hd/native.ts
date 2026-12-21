@@ -1,11 +1,12 @@
-// Client of the native Groth16 prover (prover/, arkworks). Circom witnesses are computed with snarkjs (same
-// wasm as the snarkjs prover) in worker threads, then sent over the child's stdin; each proof comes back as
-// one JSON line in snarkjs format, in the order the witnesses were written. Witnesses never touch the disk.
+// Client of the native Groth16 prover (prover/, arkworks). The circom witness is computed here with
+// snarkjs (same wasm as the snarkjs prover), then sent over the child's stdin; each proof comes back as one
+// JSON line in snarkjs format, in request order. Witnesses never touch the disk. The next witness is
+// computed while the child proves the previous one.
 import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
-import { Worker } from 'node:worker_threads';
-import type { Groth16ProofJson } from 'snarkjs';
+import { wtns, type Groth16ProofJson } from 'snarkjs';
 import { PROTO_ROOT } from '../paths.ts';
 
 export const NATIVE_PROVER = join(PROTO_ROOT, 'prover/target/release/tile-prover');
@@ -23,17 +24,15 @@ export function buildNativeProver(): string {
   return NATIVE_PROVER;
 }
 
-type Pending = { resolve(v: Proof): void; reject(e: Error): void };
-
-export async function startNativeProver(o: { wasm: string; zkey: string; threads?: number; witnessWorkers?: number }): Promise<NativeProver> {
+export async function startNativeProver(o: { wasm: string; zkey: string; threads?: number }): Promise<NativeProver> {
   const child = spawn(buildNativeProver(), [o.zkey], {
     stdio: ['pipe', 'pipe', 'inherit'],
     env: { ...process.env, ...(o.threads ? { RAYON_NUM_THREADS: String(o.threads) } : {}) },
   });
   const lines = createInterface({ input: child.stdout });
-  const proving: Pending[] = [];
+  const proving: { resolve(v: Proof): void; reject(e: Error): void }[] = [];
   let first = true;
-  const started = new Promise((ready, failed) => {
+  await new Promise((ready, failed) => {
     lines.on('line', (line) => {
       const m = JSON.parse(line);
       if (first) return (first = false), ready(m);
@@ -47,36 +46,25 @@ export async function startNativeProver(o: { wasm: string; zkey: string; threads
       for (const p of proving.splice(0)) p.reject(e);
     });
   });
-  await started;
 
-  const workers = Array.from({ length: o.witnessWorkers ?? 1 }, () => new Worker(new URL('./witness-worker.ts', import.meta.url), { workerData: { wasm: o.wasm } }));
-  const busy = new Map(workers.map((w) => [w, 0]));
-  const witnessing = new Map<number, Pending>();
-  let nextId = 0;
-  for (const w of workers) {
-    w.on('message', (m: { id: number; wtns?: Uint8Array; error?: string }) => {
-      busy.set(w, busy.get(w)! - 1);
-      const p = witnessing.get(m.id)!;
-      witnessing.delete(m.id);
-      if (m.error) return p.reject(new Error(m.error));
-      const len = Buffer.alloc(4);
-      len.writeUInt32LE(m.wtns!.length);
-      proving.push(p); // answers come back in write order
-      child.stdin.write(len);
-      child.stdin.write(m.wtns!);
-    });
-  }
+  const wasm = { type: 'mem' as const, data: readFileSync(o.wasm) };
+  // Witnesses are computed one at a time, in request order, so the child's answers match the requests.
+  let queue: Promise<unknown> = Promise.resolve();
   const prove = (input: Record<string, unknown>) =>
     new Promise<Proof>((resolve, reject) => {
-      const w = workers.reduce((a, b) => (busy.get(b)! < busy.get(a)! ? b : a));
-      busy.set(w, busy.get(w)! + 1);
-      const id = nextId++;
-      witnessing.set(id, { resolve, reject });
-      w.postMessage({ id, input });
+      queue = queue.then(async () => {
+        const out: { type: 'mem'; data?: Uint8Array } = { type: 'mem' };
+        try {
+          await wtns.calculate(input, wasm, out);
+        } catch (e) {
+          return reject(e as Error);
+        }
+        const len = Buffer.alloc(4);
+        len.writeUInt32LE(out.data!.length);
+        proving.push({ resolve, reject });
+        child.stdin.write(len);
+        child.stdin.write(out.data!);
+      });
     });
-  const close = () => {
-    child.stdin.end();
-    for (const w of workers) void w.terminate();
-  };
-  return { prove, close, pid: child.pid! };
+  return { prove, close: () => child.stdin.end(), pid: child.pid! };
 }

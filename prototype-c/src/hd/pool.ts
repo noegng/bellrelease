@@ -1,6 +1,5 @@
 // Tile provers for `hd:run`, `hd:bench` and the testnet HD sale, with time and memory measured the same way.
-//   native: one persistent Rust prover (prover/, arkworks, all cores) fed with circom witnesses computed by
-//           worker threads here.
+//   native: one persistent Rust prover (prover/, arkworks, all cores) fed with circom witnesses computed here.
 //   cached: persistent snarkjs children that keep the zkey and the witness program in memory.
 //   legacy: `groth16.fullProve` from files on every tile, as measured on 21 Dec. (reference 1 713.78 s).
 // Every child keeps public parameters only; witnesses travel over IPC or pipes, never to disk. The resident
@@ -18,12 +17,10 @@ export interface PoolOptions {
   mode: 'native' | 'cached' | 'legacy';
   /** snarkjs child processes (cached, legacy). */
   processes: number;
-  /** Proofs in flight per child; for native, tiles whose witness is computed ahead of the prover. */
+  /** Proofs in flight per child; for native, tiles queued (witness computed while the previous one proves). */
   inFlight: number;
   /** Threads per prover process (ffjavascript or rayon); default one per core. */
   threads?: number;
-  /** native: worker threads computing circom witnesses. */
-  witnessWorkers: number;
 }
 
 export interface PoolStats {
@@ -49,7 +46,7 @@ function sampleRss(pids: number[], stats: PoolStats): NodeJS.Timeout {
 }
 
 async function nativePool(o: PoolOptions): Promise<Pool> {
-  const native = await startNativeProver({ wasm: o.wasm, zkey: o.zkey, witnessWorkers: o.witnessWorkers, ...(o.threads ? { threads: o.threads } : {}) });
+  const native = await startNativeProver({ wasm: o.wasm, zkey: o.zkey, ...(o.threads ? { threads: o.threads } : {}) });
   const stats: PoolStats = { tileMs: [], poolPeakRssMiB: 0 };
   const sampler = sampleRss([native.pid], stats);
   const prove: TileProver = async (input) => {
@@ -112,8 +109,7 @@ export function poolFromEnv(wasm: string, zkey: string, env = process.env): Pool
     zkey,
     mode,
     processes: Number(env.HD_CONCURRENCY ?? (mode === 'legacy' ? 3 : 1)),
-    inFlight: Number(env.HD_IN_FLIGHT ?? (mode === 'native' ? 4 : mode === 'legacy' ? 1 : 2)),
-    witnessWorkers: Number(env.HD_WITNESS_WORKERS ?? 1),
+    inFlight: Number(env.HD_IN_FLIGHT ?? (mode === 'legacy' ? 1 : 2)),
     ...(env.HD_THREADS ? { threads: Number(env.HD_THREADS) } : {}),
   };
 }
