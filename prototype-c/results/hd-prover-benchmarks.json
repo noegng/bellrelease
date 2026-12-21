@@ -1,0 +1,30 @@
+{
+ "note": "Raw outputs of `pnpm hd:bench` (scripts/hd-bench.ts) and `pnpm hd:profile`, 21 Dec. 2026, Apple M5 10 cores 24 GB. Real Aldrin tiles (first row of the 1920x1080 photo), fresh secrets, every proof checked with fixtures/hd-vkey.json (allValid). secondsPerTile = wall time / tiles, sealing included, prover start excluded. Another application (a game under Wine, about 1.4 cores) ran during all measurements; load averages are given where they were read.",
+ "profileSnarkjsOneTile": {
+  "command": "first version of scripts/hd-profile.ts (snarkjs groth16.prove with a logger), one tile alone, 10 ffjavascript threads",
+  "seconds": { "witness": 0.67, "buildAbcSingleThreaded": 2.1, "fftsTotal": 1.0, "msmA": 0.56, "msmB1": 0.41, "msmB2G2": 1.35, "msmC": 0.63, "msmH": 1.76 },
+  "rssMiB": "4 673 to 5 307 during the proof"
+ },
+ "profileNative": {
+  "command": "TILE_PROVER_TIMING=1 pnpm hd:bench (4 tiles), then pnpm hd:profile 6 with RAYON_NUM_THREADS=10/9/8",
+  "rustProofSecondsLightLoad": { "quotientFfts": 0.2, "total": 1.27 },
+  "rustProofSecondsUnderLoad": { "threads10": 3.17, "threads9": 2.63, "threads8": 2.27 },
+  "circomWitnessSecondsAlone": [0.67, 1.1],
+  "loadAverage": "7 to 11"
+ },
+ "bench": [
+  { "config": { "mode": "cached", "processes": 1, "inFlight": 1 }, "tiles": 15, "allValid": true, "secondsPerTile": 9.34, "tileSeconds": { "min": 8.79, "median": 9.07, "max": 10.1 }, "poolPeakRssMiB": 6158 },
+  { "config": { "mode": "cached", "processes": 1, "inFlight": 2 }, "tiles": 6, "allValid": true, "secondsPerTile": 12.25, "poolPeakRssMiB": 6042 },
+  { "config": { "mode": "native", "processes": 1, "inFlight": 2, "witness": "main thread" }, "tiles": 10, "allValid": true, "secondsPerTile": 2.37, "poolPeakRssMiB": 1495 },
+  { "config": { "mode": "native", "processes": 1, "inFlight": 2, "witness": "main thread" }, "tiles": 4, "allValid": true, "secondsPerTile": 2.25, "poolPeakRssMiB": 1578 },
+  { "config": { "mode": "native", "inFlight": 4, "witnessWorkers": 2 }, "tiles": 12, "allValid": true, "secondsPerTile": 2.58, "poolPeakRssMiB": 1473, "loadAverage1m": 11.1 },
+  { "config": { "mode": "native", "inFlight": 4, "witnessWorkers": 1 }, "tiles": 12, "allValid": true, "secondsPerTile": 2.78, "poolPeakRssMiB": 1615 },
+  { "config": { "mode": "native", "inFlight": 4, "witnessWorkers": 2 }, "tiles": 12, "allValid": true, "secondsPerTile": 2.81, "poolPeakRssMiB": 1477 },
+  { "config": { "mode": "native", "inFlight": 4, "witnessWorkers": 3 }, "tiles": 12, "allValid": true, "secondsPerTile": 2.91, "poolPeakRssMiB": 1570, "loadAverage1mAfter": 14.2 }
+ ],
+ "sameConditionsBackToBack": {
+  "note": "Same 9 tiles, run one after the other at 18:38-18:40 CET; load average 15.9 before, 32.6 after legacy (its 3 x 10 threads), 27.9 after native.",
+  "legacy": { "config": { "mode": "legacy", "processes": 3, "inFlight": 1 }, "tiles": 9, "allValid": true, "wallSecondsIncludingSeal": 105.61, "secondsPerTile": 11.73, "tileSeconds": { "min": 32.52, "median": 34.06, "max": 36.64 }, "poolPeakRssMiB": 10091 },
+  "native": { "config": { "mode": "native", "processes": 1, "inFlight": 4, "witnessWorkers": 1 }, "tiles": 9, "allValid": true, "wallSecondsIncludingSeal": 21.64, "secondsPerTile": 2.4, "tileSeconds": { "min": 3.05, "median": 8.53, "max": 9.88 }, "poolPeakRssMiB": 1557 }
+ }
+}

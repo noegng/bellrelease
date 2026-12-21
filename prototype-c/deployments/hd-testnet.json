@@ -1,0 +1,474 @@
+{
+ "note": "Stellar TESTNET only, ephemeral Friendbot accounts, public-domain photo (NASA AS11-40-5903). No private key is stored here.",
+ "date": "2026-12-21T18:13:30.212Z",
+ "network": {
+  "rpc": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "networkId": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
+  "protocolVersion": 30,
+  "rpcVersion": "30.0.1-6b6ec60c8bde5a93984b6290065d3882d384b25d"
+ },
+ "contract": {
+  "id": "CCJ55VOIBLJ5SBNGNFNWVSTD3IYXNUNSLRS4QLTCFW5EP7NVBQWFIUTQ",
+  "explorer": "https://stellar.expert/explorer/testnet/contract/CCJ55VOIBLJ5SBNGNFNWVSTD3IYXNUNSLRS4QLTCFW5EP7NVBQWFIUTQ",
+  "wasmSha256": "2b4da77faa88cfef1e28495dd71e93932f53a3cf7b175376cd9a668a30a64760",
+  "wasmBytes": 15535,
+  "upload": {
+   "label": "upload HD wasm",
+   "hash": "a236f88d3d64710198b666b9895cbd3417ee0e87fe39bea5d60ae860c84c1adc",
+   "source": "GCOKFLIRBNNVHYQO7H4YKSJHSDPZ2KYRHYKQ4L7TEHA7ONREAXQQEGDR",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/a236f88d3d64710198b666b9895cbd3417ee0e87fe39bea5d60ae860c84c1adc",
+   "status": "SUCCESS",
+   "ledger": 6370296,
+   "feeChargedStroops": "83674561",
+   "returnValue": "2b4da77faa88cfef1e28495dd71e93932f53a3cf7b175376cd9a668a30a64760"
+  },
+  "create": {
+   "label": "create HD contract",
+   "hash": "db0d9514cc487f798b07129879915569f0abff4aac7fa7da9950b44f31b37794",
+   "source": "GCOKFLIRBNNVHYQO7H4YKSJHSDPZ2KYRHYKQ4L7TEHA7ONREAXQQEGDR",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/db0d9514cc487f798b07129879915569f0abff4aac7fa7da9950b44f31b37794",
+   "status": "SUCCESS",
+   "ledger": 6370297,
+   "feeChargedStroops": "95631",
+   "returnValue": "CCJ55VOIBLJ5SBNGNFNWVSTD3IYXNUNSLRS4QLTCFW5EP7NVBQWFIUTQ"
+  },
+  "revealWindowLedgers": 720,
+  "hdVkSha256": "69f65845616cb9aff6f4199e3bdaf14d0103049243597d137cbc2b1cc456635c"
+ },
+ "photo": {
+  "pngSha256": "4ca7da51e183a4aecab4bbffabb869984884e6d077d70e7a4e9b2832d0b712d3",
+  "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+  "width": 1920,
+  "height": 1080,
+  "geometry": {
+   "width": 1920,
+   "height": 1080,
+   "tileW": 128,
+   "tileH": 72,
+   "logBlock": 3
+  }
+ },
+ "prover": {
+  "mode": "native",
+  "processes": 1,
+  "inFlight": 4,
+  "witnessWorkers": 1
+ },
+ "token": {
+  "nativeSac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+ },
+ "accounts": {
+  "deployer": "GCOKFLIRBNNVHYQO7H4YKSJHSDPZ2KYRHYKQ4L7TEHA7ONREAXQQEGDR",
+  "amara": "GCPEB4JEFBKYPIVBBSOVFD2PSDFZZTYWRFF2KVV5CIEIG2LOQLZSXMBH",
+  "agency": "GCBOWY2J4LA7E4IE5KS62YVT64GN3CBILUOQ44XDKNJLTQRWRH74VSMS",
+  "thirdParty": "GDIC3GDC4S3WWTYUNA3RUG6CKMHSO26ZWYU4ETFAAXEOSX2DCJAAPYRL"
+ },
+ "deals": {
+  "A": {
+   "dealId": 1,
+   "amountStroops": "250000000",
+   "claimDeadlineLedger": 6370951,
+   "keyLock": "20801557478440340324130898482686604886072875748093393240691500561180672786329",
+   "manifestRoot": "02a382ba66fc8bb76077c6dd06400859158ed0738ab0a323689b13ad74b0c4a6",
+   "saleBinding": "432907735050242672368526492657197327032753492487408937312211363830084390383",
+   "offerBinding": "318669939227842441718932220062778012576618317465948501911300159110134897126",
+   "agencyBabyJubjubPk": [
+    "21229857929897708309372279815300704655524343509840126809846616811685049409213",
+    "11632750547705888998868732635050885216546482885284300847276870307566547808410"
+   ],
+   "previewSha256": "59e8ed220890dbfa05d3fe0b64c5e67accd9c4d9063cf643e4263edd62d8f398",
+   "prove": {
+    "wallSeconds": 651.8,
+    "proverPeakRssMiB": 1460,
+    "tileSecondsMedian": 11.13
+   },
+   "agencyVerifySeconds": 9.66,
+   "fund": {
+    "label": "agency funds HD deal A",
+    "hash": "f49f1ea43098f44ff1d05c224799a97e2847a8d88cef5b1ff3c25d17821171db",
+    "source": "GCBOWY2J4LA7E4IE5KS62YVT64GN3CBILUOQ44XDKNJLTQRWRH74VSMS",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/f49f1ea43098f44ff1d05c224799a97e2847a8d88cef5b1ff3c25d17821171db",
+    "status": "SUCCESS",
+    "ledger": 6370570,
+    "feeChargedStroops": "731055",
+    "returnValue": "00f5046055d5405784d103037b0fd4ae4dea0b819457d4829ab5a72b640bcdef"
+   },
+   "fundSimulation": {
+    "instructions": 1102285,
+    "minResourceFee": "843785"
+   },
+   "role": "HD sale: 225 proofs verified by the agency, funded, locked, revealed without simulation, decrypted",
+   "offerFile": "deployments/hd-offer-deal-1.json.gz",
+   "previewFile": "deployments/hd-preview-deal-1.png",
+   "offerRefusals": {
+    "offerAForDealBTerms": "tile 0: sale binding differs",
+    "offerBForDealATerms": "sealed for another recipient",
+    "otherNetwork": "tile 0: sale binding differs",
+    "otherContract": "tile 0: sale binding differs",
+    "swappedTiles17and18": "tile 17: out of place",
+    "previewOnePixelChanged": "tile 97: preview differs from the one shown",
+    "otherAgency": "sealed for another recipient"
+   },
+   "wrongPriceFunding": {
+    "simulated": true,
+    "agencyDecision": {
+     "sign": false,
+     "reason": "sale binding returned by the contract differs from the proofs"
+    }
+   },
+   "lock": {
+    "label": "seller locks deal A (no secret)",
+    "hash": "75666f52d3e340f395d5fd5eae9b018c0b5275c5d43d6a71d3a3cb455c155851",
+    "source": "GCPEB4JEFBKYPIVBBSOVFD2PSDFZZTYWRFF2KVV5CIEIG2LOQLZSXMBH",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/75666f52d3e340f395d5fd5eae9b018c0b5275c5d43d6a71d3a3cb455c155851",
+    "status": "SUCCESS",
+    "ledger": 6370573,
+    "feeChargedStroops": "10874",
+    "returnValue": 6371293
+   },
+   "revealDeadlineLedger": 6371293,
+   "preReveal": {
+    "ledger": 6370573,
+    "sellerStep": {
+     "step": "reveal"
+    },
+    "lockFinal": true,
+    "revealDeadline": 6371293,
+    "ledgersOfMargin": 720,
+    "onChainSaleBindingIsTheProofs": true,
+    "deployedWasmIsLocalBuild": true,
+    "escrowHoldsPrice": true,
+    "footprintMatchesCanarySimulation": true,
+    "resourcesCover2xCanary": true,
+    "secretAInAnyRequestSoFar": 0
+   },
+   "claim": {
+    "label": "claim A (hand-built footprint, no simulation)",
+    "hash": "93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe",
+    "source": "GCPEB4JEFBKYPIVBBSOVFD2PSDFZZTYWRFF2KVV5CIEIG2LOQLZSXMBH",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe",
+    "status": "SUCCESS",
+    "ledger": 6370574,
+    "feeChargedStroops": "45095",
+    "returnValue": null
+   },
+   "keySecretPublishedOnChain": "3922028783160620257927488323795811337409355306543236586591169557194727813201",
+   "decryption": {
+    "keySecretSource": "getLedgerEntries(deal A).key_secret",
+    "decryptSeconds": 23.04,
+    "bytes": 6220800,
+    "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+    "originalRgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+    "identicalRgb": true,
+    "otherAgencyKeyFails": true
+   }
+  },
+  "B": {
+   "dealId": 2,
+   "amountStroops": "100000000",
+   "claimDeadlineLedger": 6370627,
+   "keyLock": "5018537879837794691928552988328017779756191231307857706438189276704196012343",
+   "manifestRoot": "802243e8dc4eade024546978e034b5224a6f24f417dadaf5044ffc8d7841da0a",
+   "saleBinding": "227664454608080227333071957468295067091283627536072103788595239377642306423",
+   "offerBinding": "26940838499479372613078538241067255015013556636786713065036939778117992330",
+   "agencyBabyJubjubPk": [
+    "7146057639821380257900171517224315269329476087205567790378693106142448652415",
+    "718989178838525483589148829246343058223391574381786896174414836096441870975"
+   ],
+   "previewSha256": "59e8ed220890dbfa05d3fe0b64c5e67accd9c4d9063cf643e4263edd62d8f398",
+   "prove": {
+    "wallSeconds": 653.2,
+    "proverPeakRssMiB": 1491,
+    "tileSecondsMedian": 11.18
+   },
+   "agencyVerifySeconds": 10.05,
+   "fund": {
+    "label": "agency funds HD deal B",
+    "hash": "38385d1fee63e71457bc07d7906ea964dabbfa62e0d35be2e759cd714f3298ff",
+    "source": "GCBOWY2J4LA7E4IE5KS62YVT64GN3CBILUOQ44XDKNJLTQRWRH74VSMS",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/38385d1fee63e71457bc07d7906ea964dabbfa62e0d35be2e759cd714f3298ff",
+    "status": "SUCCESS",
+    "ledger": 6370431,
+    "feeChargedStroops": "1569891",
+    "returnValue": "0080da7ff40850c414db74ef7243607cd406d5179a16d674a450e7ff06e1bb77"
+   },
+   "fundSimulation": {
+    "instructions": 1079174,
+    "minResourceFee": "1808448"
+   },
+   "role": "distinct HD sale of the same photo, fresh secrets: verified and funded, never locked nor revealed, refunded",
+   "refund": {
+    "label": "anyone refunds deal B to the agency",
+    "hash": "96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086",
+    "source": "GDIC3GDC4S3WWTYUNA3RUG6CKMHSO26ZWYU4ETFAAXEOSX2DCJAAPYRL",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086",
+    "status": "SUCCESS",
+    "ledger": 6370630,
+    "feeChargedStroops": "8087",
+    "returnValue": null
+   },
+   "finalState": "Refunded"
+  },
+  "C": {
+   "dealId": 3,
+   "role": "canary: secret public by design, checks the hand-built claim footprint and resources",
+   "fund": {
+    "label": "fund canary C (no photo, secret public by design)",
+    "hash": "3add4b3b1ff603d08497148c3eab345bec9c891af7d94381d19a5a1e6c5601b3",
+    "source": "GCBOWY2J4LA7E4IE5KS62YVT64GN3CBILUOQ44XDKNJLTQRWRH74VSMS",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/3add4b3b1ff603d08497148c3eab345bec9c891af7d94381d19a5a1e6c5601b3",
+    "status": "SUCCESS",
+    "ledger": 6370571,
+    "feeChargedStroops": "731055",
+    "returnValue": "00d8c63931d0ebda8dc60085f61b80c01495742428e20141537ba268a57de876"
+   },
+   "claimSimulation": {
+    "label": "canary claim C (secret public by design)",
+    "ok": true,
+    "instructions": 3033721,
+    "diskReadBytes": 144,
+    "writeBytes": 1084,
+    "minResourceFee": "50051",
+    "latestLedger": 6370571,
+    "footprintMatchesBuilder": true
+   },
+   "claim": {
+    "label": "canary claim C",
+    "hash": "df39b0e5939b2cf8e2ff3424ed9b39834c95960ba6775c8ee733ceb67f4c9c52",
+    "source": "GCPEB4JEFBKYPIVBBSOVFD2PSDFZZTYWRFF2KVV5CIEIG2LOQLZSXMBH",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/df39b0e5939b2cf8e2ff3424ed9b39834c95960ba6775c8ee733ceb67f4c9c52",
+    "status": "SUCCESS",
+    "ledger": 6370572,
+    "feeChargedStroops": "40491",
+    "returnValue": null
+   }
+  }
+ },
+ "refusals": [
+  {
+   "label": "fund deal A again (same id)",
+   "ok": false,
+   "contractError": 3,
+   "error": "HostError: Error(Contract, #3)",
+   "latestLedger": 6370572,
+   "kind": "simulation",
+   "expected": "3"
+  },
+  {
+   "label": "fund another deal with A’s release lock",
+   "ok": false,
+   "contractError": 4,
+   "error": "HostError: Error(Contract, #4)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "4"
+  },
+  {
+   "label": "fund another deal with B’s release lock",
+   "ok": false,
+   "contractError": 4,
+   "error": "HostError: Error(Contract, #4)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "4"
+  },
+  {
+   "label": "agency refunds A before the deadline",
+   "ok": false,
+   "contractError": 13,
+   "error": "HostError: Error(Contract, #13)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "13"
+  },
+  {
+   "label": "seller locks A a second time",
+   "ok": false,
+   "contractError": 10,
+   "error": "HostError: Error(Contract, #10)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "10"
+  },
+  {
+   "label": "agency locks B without the seller signature",
+   "ok": false,
+   "error": "HostError: Error(Auth, InvalidAction)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "auth"
+  },
+  {
+   "label": "claim A with a wrong key",
+   "ok": false,
+   "contractError": 12,
+   "error": "HostError: Error(Contract, #12)",
+   "latestLedger": 6370573,
+   "kind": "simulation",
+   "expected": "12"
+  },
+  {
+   "label": "replay claim A after payment (key public)",
+   "ok": false,
+   "contractError": 10,
+   "error": "HostError: Error(Contract, #10)",
+   "latestLedger": 6370578,
+   "kind": "simulation",
+   "expected": "10"
+  },
+  {
+   "label": "refund A after payment",
+   "ok": false,
+   "contractError": 10,
+   "error": "HostError: Error(Contract, #10)",
+   "latestLedger": 6370579,
+   "kind": "simulation",
+   "expected": "10"
+  },
+  {
+   "label": "seller locks B after its claim deadline",
+   "ok": false,
+   "contractError": 11,
+   "error": "HostError: Error(Contract, #11)",
+   "latestLedger": 6370629,
+   "kind": "simulation",
+   "expected": "11"
+  },
+  {
+   "label": "refund B twice",
+   "ok": false,
+   "contractError": 10,
+   "error": "HostError: Error(Contract, #10)",
+   "latestLedger": 6370630,
+   "kind": "simulation",
+   "expected": "10"
+  }
+ ],
+ "disclosure": {
+  "dealB": {
+   "requestsContainingKey": 0,
+   "includedTxContainingKey": [],
+   "eventsContainingKey": [],
+   "scannedRequests": 30,
+   "scannedIncludedTx": 9,
+   "scannedEvents": 7
+  },
+  "dealA": {
+   "requestsContainingKeyBeforeRevealDecision": 0,
+   "firstRequestContainingKey": "claim A (hand-built footprint, no simulation)",
+   "includedTxContainingKey": [
+    "93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe"
+   ]
+  }
+ },
+ "balances": {
+  "start": {
+   "amara": "100000000000",
+   "agency": "100000000000",
+   "thirdParty": "100000000000",
+   "escrow": "0",
+   "ledger": 6370295
+  },
+  "end": {
+   "amara": "100259903540",
+   "agency": "99736967999",
+   "thirdParty": "99999991913",
+   "escrow": "0",
+   "ledger": 6370630
+  }
+ },
+ "accounting": {
+  "amara": {
+   "delta": "259903540",
+   "expected": "259903540"
+  },
+  "agency": {
+   "delta": "-263032001",
+   "expected": "-263032001"
+  },
+  "thirdParty": {
+   "delta": "-8087",
+   "expected": "-8087"
+  },
+  "escrowEnd": "0"
+ },
+ "includedTransactions": [
+  {
+   "label": "upload HD wasm",
+   "hash": "a236f88d3d64710198b666b9895cbd3417ee0e87fe39bea5d60ae860c84c1adc",
+   "status": "SUCCESS",
+   "ledger": 6370296,
+   "feeChargedStroops": "83674561",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/a236f88d3d64710198b666b9895cbd3417ee0e87fe39bea5d60ae860c84c1adc"
+  },
+  {
+   "label": "create HD contract",
+   "hash": "db0d9514cc487f798b07129879915569f0abff4aac7fa7da9950b44f31b37794",
+   "status": "SUCCESS",
+   "ledger": 6370297,
+   "feeChargedStroops": "95631",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/db0d9514cc487f798b07129879915569f0abff4aac7fa7da9950b44f31b37794"
+  },
+  {
+   "label": "agency funds HD deal B",
+   "hash": "38385d1fee63e71457bc07d7906ea964dabbfa62e0d35be2e759cd714f3298ff",
+   "status": "SUCCESS",
+   "ledger": 6370431,
+   "feeChargedStroops": "1569891",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/38385d1fee63e71457bc07d7906ea964dabbfa62e0d35be2e759cd714f3298ff"
+  },
+  {
+   "label": "agency funds HD deal A",
+   "hash": "f49f1ea43098f44ff1d05c224799a97e2847a8d88cef5b1ff3c25d17821171db",
+   "status": "SUCCESS",
+   "ledger": 6370570,
+   "feeChargedStroops": "731055",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/f49f1ea43098f44ff1d05c224799a97e2847a8d88cef5b1ff3c25d17821171db"
+  },
+  {
+   "label": "fund canary C (no photo, secret public by design)",
+   "hash": "3add4b3b1ff603d08497148c3eab345bec9c891af7d94381d19a5a1e6c5601b3",
+   "status": "SUCCESS",
+   "ledger": 6370571,
+   "feeChargedStroops": "731055",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/3add4b3b1ff603d08497148c3eab345bec9c891af7d94381d19a5a1e6c5601b3"
+  },
+  {
+   "label": "canary claim C",
+   "hash": "df39b0e5939b2cf8e2ff3424ed9b39834c95960ba6775c8ee733ceb67f4c9c52",
+   "status": "SUCCESS",
+   "ledger": 6370572,
+   "feeChargedStroops": "40491",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/df39b0e5939b2cf8e2ff3424ed9b39834c95960ba6775c8ee733ceb67f4c9c52"
+  },
+  {
+   "label": "seller locks deal A (no secret)",
+   "hash": "75666f52d3e340f395d5fd5eae9b018c0b5275c5d43d6a71d3a3cb455c155851",
+   "status": "SUCCESS",
+   "ledger": 6370573,
+   "feeChargedStroops": "10874",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/75666f52d3e340f395d5fd5eae9b018c0b5275c5d43d6a71d3a3cb455c155851"
+  },
+  {
+   "label": "claim A (hand-built footprint, no simulation)",
+   "hash": "93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe",
+   "status": "SUCCESS",
+   "ledger": 6370574,
+   "feeChargedStroops": "45095",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe"
+  },
+  {
+   "label": "anyone refunds deal B to the agency",
+   "hash": "96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086",
+   "status": "SUCCESS",
+   "ledger": 6370630,
+   "feeChargedStroops": "8087",
+   "explorer": "https://stellar.expert/explorer/testnet/tx/96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086"
+  }
+ ],
+ "rpcRequests": {
+  "simulations": 21,
+  "submissions": 9
+ }
+}

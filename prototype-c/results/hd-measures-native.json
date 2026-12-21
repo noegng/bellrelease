@@ -1,0 +1,71 @@
+{
+ "date": "2026-12-21T17:18:32.879Z",
+ "photo": {
+  "pngSha256": "4ca7da51e183a4aecab4bbffabb869984884e6d077d70e7a4e9b2832d0b712d3",
+  "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+  "width": 1920,
+  "height": 1080
+ },
+ "geometry": {
+  "width": 1920,
+  "height": 1080,
+  "tileW": 128,
+  "tileH": 72,
+  "logBlock": 3
+ },
+ "prover": {
+  "mode": "native",
+  "processes": 1,
+  "inFlight": 2
+ },
+ "machine": {
+  "cpus": 10,
+  "cpuModel": "Apple M5",
+  "memGiB": 24,
+  "loadAverageAtStart": [
+   7.171875,
+   7.55126953125,
+   9.9921875
+  ]
+ },
+ "prove": {
+  "wallSeconds": 761.38,
+  "tileSeconds": {
+   "min": 3.88,
+   "median": 6.62,
+   "max": 7.76
+  },
+  "proverPeakRssMiB": 1535,
+  "parentPeakRssMiB": 484,
+  "loadAverageAtEnd": [
+   13.1201171875,
+   13.525390625,
+   12.31201171875
+  ]
+ },
+ "offer": {
+  "bytes": 16342085,
+  "manifestRoot": "8504ad6bf64e611bc109299836e8138df0dd2369237407aa3fffaf3bdd7b1bba",
+  "keyLock": "15853185458305547192778089293089782349059872492894168198060892482122481492489",
+  "previewSha256": "59e8ed220890dbfa05d3fe0b64c5e67accd9c4d9063cf643e4263edd62d8f398"
+ },
+ "verifySeconds": 10.8,
+ "refusals": {
+  "swappedTiles17and18": "tile 17: out of place",
+  "omittedLastTile": "tile count differs",
+  "duplicatedTile": "tile 200: out of place",
+  "alteredCiphertextTile100": "tile 100: ciphertext does not match its commitment",
+  "previewOnePixelChanged": "tile 97: preview differs from the one shown",
+  "otherAgency": "sealed for another recipient",
+  "otherTerms": "tile 0: sale binding differs",
+  "otherNetwork": "tile 0: sale binding differs"
+ },
+ "decryptSeconds": 24.09,
+ "recovered": {
+  "bytes": 6220800,
+  "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+  "identicalRgb": true,
+  "otherAgencyKeyRefused": true
+ },
+ "parentPeakRssMiB": 934
+}

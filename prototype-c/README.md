@@ -13,7 +13,7 @@
 
 **Ce qui reste à faire** : cérémonie de phase 2 à une seule contribution, aucune protection post-quantique de la confidentialité. La sécurité de l’échéance repose sur une hypothèse de disponibilité : une transaction `claim` doit être incluse dans la fenêtre de révélation. C’est une forte atténuation, pas une garantie absolue. Voir [RAPPORT.md](RAPPORT.md) §3 et §4.
 
-**Extension HD (locale, 21 déc.)** : photo réelle 1920×1080 découpée en 225 tuiles 128×72, une preuve Groth16 par tuile, toutes liées au même secret de libération, à la même agence et à la même vente. L’agence vérifie l’ensemble avant de financer, puis déchiffre les 6 220 800 octets exacts. Pas encore intégrée au séquestre Soroban. Voir [RAPPORT-HD.md](RAPPORT-HD.md).
+**Extension HD (Stellar testnet, 21 déc.)** : photo réelle 1920×1080 découpée en 225 tuiles 128×72, une preuve Groth16 par tuile. Toutes sont liées au même secret de libération, à la même agence et à la vente exacte : réseau, contrat, numéro, prix et manifeste. L’agence vérifie les 225 preuves hors chaîne avant de financer un séquestre Soroban dédié (`contract-hd/`), puis déchiffre les 6 220 800 octets exacts à partir de la clé publiée par `claim`. Un prouveur natif (Rust) ramène la génération de 28,6 à 12,7 min. Vérification publique : `pnpm hd:verify`. Voir [RAPPORT-HD.md](RAPPORT-HD.md).
 
 Ce dossier est isolé : il ne modifie ni la démo, ni les contrats, ni les tests existants du dépôt. Il réutilise en lecture seule `zk/circuits/resize_2x2_bound_lib.circom`, `fixtures/amara-*.png` et `scripts/lib/png.ts`.
 
@@ -61,6 +61,12 @@ stellar contract build --manifest-path contract/Cargo.toml       # bellrelease_z
 
 # Nouvelle instance testnet (environ 15 min, dont 12 d’attente d’échéances ; Friendbot, comptes jetables en mémoire)
 pnpm testnet:run                  # réécrit deployments/testnet.json et deployments/offer-deal-*.json
+
+# Extension HD 1920×1080 (RAPPORT-HD.md §4 bis, §5 et §7)
+cargo test --offline --manifest-path contract-hd/Cargo.toml       # 15 tests du séquestre HD isolé
+pnpm hd:verify                    # sans clé : relit la vente HD testnet, revérifie les 225 preuves publiques
+pnpm hd:run                       # 225 preuves fraîches en local, prouveur natif (prover/, build cargo hors ligne)
+pnpm hd:testnet                   # nouvelle instance HD testnet : vente A, remboursement B, canari C
 ```
 
 `pnpm testnet:verify` s’appuie sur `deployments/testnet.json`. Il vérifie notamment :
