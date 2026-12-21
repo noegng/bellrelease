@@ -8,6 +8,8 @@ BellRelease lets a photo editor verify what’s inside an encrypted file before 
 
 Choose **Deliver & get paid**. Watch Amara receive 25 test XLM and see her photo on the front page. The rescue illustrates a Full HD testnet sale using NASA’s photograph of Buzz Aldrin (AS11-40-5903). Your clicks never send a transaction.
 
+**On the buyer’s device**, the buyer software checks 225 proofs linking the preview to the encrypted photo. **On Stellar testnet**, Soroban holds the fee against the offer digest and pays when the seller reveals the release secret. Only the buyer can decrypt the photo. The story replays the sale.
+
 ## Check the sale
 
 [Open the proof page](https://noegng.github.io/bellrelease/#proof) and select **Verify the 25 test XLM payment**, then **Compare with Sale B’s refund**. Compare two outcomes on the [same Soroban contract](https://stellar.expert/explorer/testnet/contract/CCJ55VOIBLJ5SBNGNFNWVSTD3IYXNUNSLRS4QLTCFW5EP7NVBQWFIUTQ).
@@ -38,9 +40,11 @@ pnpm install --frozen-lockfile
 pnpm hd:verify
 ```
 
-Expected result on the recorded deployment: **29/29 checks pass**. Testnet resets can invalidate the records. See the [reproduction guide](prototype-c/README.md) for local tests and proof generation.
+Expected result on the recorded deployment: **28/28 checks pass** from a fresh clone. A local HD contract Wasm adds a 29th check comparing its hash with the deployed code. Testnet resets can invalidate the records. See the [reproduction guide](prototype-c/README.md) for local tests and proof generation.
 
 ## Full HD on Stellar testnet
+
+The current implementation lives in [prototype-c](prototype-c/README.md) · [buyer verification](prototype-c/src/hd/buyer.ts) · [escrow](prototype-c/contract-hd/src/lib.rs) · [sale records](prototype-c/deployments/hd-testnet.json). The [128 × 72 prototype](prototype-c/RAPPORT.md) used a separate contract and verified a single proof on chain.
 
 The [Soroban escrow](prototype-c/contract-hd) settled a 1920 × 1080 sale. The buyer checked 225 proofs locally before signing. Soroban binds the payment to the offer digest and release secret. The buyer used the published secret and its private key to recover all 6,220,800 RGB bytes exactly.
 
@@ -52,6 +56,6 @@ Run `pnpm hd:verify` from `prototype-c` to check the published offer, [payment](
 - **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
 - **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution.
 
-The proof checks that the preview matches the image. Authorship and the events pictured require separate verification. [Technical report](prototype-c/RAPPORT.md)
+The proof checks that the preview matches the image. Authorship and the events pictured require separate verification. [Full HD report](prototype-c/RAPPORT-HD.md)
 
 [MIT license](LICENSE)

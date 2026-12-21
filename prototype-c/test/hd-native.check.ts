@@ -22,7 +22,7 @@ before(async () => {
   prover = await startNativeProver({ wasm: setup.wasm, zkey: setup.zkey });
 });
 after(async () => {
-  prover.close();
+  prover?.close();
   await (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate();
 });
 

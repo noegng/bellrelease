@@ -40,6 +40,7 @@ const code = await contractCode(S, contract);
 check('deployed wasm hash = recorded hash', code.wasmHash === report.contract.wasmSha256 && code.codeLive, code.wasmHash);
 const localWasm = join(PROTO_ROOT, 'contract-hd/target/wasm32v1-none/release/bellrelease_zkcp_hd.wasm');
 if (existsSync(localWasm)) check('local build of contract-hd has the deployed hash', sha256(readFileSync(localWasm)) === code.wasmHash);
+else console.log('Optional local Wasm comparison requires pnpm contract-hd:build.');
 const vkeyBytes = readFileSync(join(FIXTURES_DIR, 'hd-vkey.json'));
 const vkSim = await net.simulate(await net.build(report.accounts.thirdParty, net.call(contract, 'hd_vk_sha256')), 'hd_vk_sha256');
 const onChainVk = vkSim.rec.ok ? Buffer.from(scValToNative((vkSim.sim as rpc.Api.SimulateTransactionSuccessResponse).result!.retval) as Buffer).toString('hex') : 'simulation failed';

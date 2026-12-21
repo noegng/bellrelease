@@ -41,6 +41,7 @@ export async function smallTileSetup(): Promise<{ wasm: string; zkey: string; vk
   mkdirSync(BUILD_DIR, { recursive: true });
   await withLock(join(BUILD_DIR, `${name}.lock`), async () => {
     if (existsSync(vkeyPath)) return;
+    console.log("Preparing HD test keys (first run can take several minutes)…");
     const { r1cs } = compileTileCircuit({ name, geometry: SMALL, r1cs: true });
     const curve = await curves.getCurveFromName('bn128');
     const p0 = join(dir, 'pot0.ptau');
@@ -48,7 +49,9 @@ export async function smallTileSetup(): Promise<{ wasm: string; zkey: string; vk
     const ptau = join(dir, 'pot_final.ptau');
     await powersOfTau.newAccumulator(curve, 14, p0);
     await powersOfTau.contribute(p0, p1, 'test', randomBytes(32).toString('hex'));
+    console.log("HD tests: preparing phase 2 (power 14)…");
     await powersOfTau.preparePhase2(p1, ptau);
+    console.log("HD tests: generating the small tile proving key…");
     await zKey.newZKey(r1cs, ptau, join(dir, 'z0.zkey'));
     await zKey.contribute(join(dir, 'z0.zkey'), `${zkey}.tmp`, 'test', randomBytes(32).toString('hex'));
     renameSync(`${zkey}.tmp`, zkey);

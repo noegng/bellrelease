@@ -1,5 +1,21 @@
 # BellRelease · Prototype C — vente privée de la photo d’Amara, sans dépositaire
 
+**Extension HD (Stellar testnet, 21 déc.)** : photo réelle 1920×1080 découpée en 225 tuiles 128×72, une preuve Groth16 par tuile. Toutes sont liées au même secret de libération, à la même agence et à la vente exacte : réseau, contrat, numéro, prix et manifeste. L’agence vérifie les 225 preuves hors chaîne avant de financer un séquestre Soroban dédié (`contract-hd/`), puis déchiffre les 6 220 800 octets exacts à partir de la clé publiée par `claim`. Un prouveur natif (Rust) ramène la génération de 28,6 à 12,7 min. Vérification publique : `pnpm hd:verify`. Voir [RAPPORT-HD.md](RAPPORT-HD.md).
+
+## Vérifier la vente HD
+
+Depuis ce dossier, avec Node.js 24 et pnpm, exécuter `pnpm install --frozen-lockfile`, puis `pnpm hd:verify`. Internet suffit après installation. Aucun portefeuille, compilateur ni fichier privé requis. Résultat attendu sur le déploiement enregistré **28/28**, ou **29/29** si le Wasm local produit par `pnpm contract-hd:build` est présent. Son empreinte doit alors correspondre au code déployé. Les 225 preuves sont toujours vérifiées localement.
+
+Pour la suite complète `pnpm test`, prévoir Circom 2.2.3 dans le PATH et Rust avec Cargo. Alimenter le cache avec `cargo fetch --locked --manifest-path prover/Cargo.toml` avant la compilation hors ligne du prouveur natif. Au premier lancement, la préparation Groth16 de test (puissance 14) prend plusieurs minutes. Sur un clone vierge, la suite initiale a pris 4 min 59 s sur un Mac Apple Silicon, contre 18 à 23 s avec les caches. Les deux suites HD réutilisent ensuite les mêmes clés dans `build/`. Aucun build du contrat requis.
+
+### Maintenir la démo
+
+`node scripts/hd-ttl.ts` lit les quatre expirations par RPC sans transaction. Au ledger 6 371 112 le 21 décembre 2026 à 18 h 53 UTC, le code restait actif jusqu’à 6 491 255, l’instance jusqu’à 6 491 256, A jusqu’à 6 491 529 et B jusqu’à 6 491 390. À 5 s par ledger (4 085 s entre les ledgers 6 370 295 et 6 371 112), la première expiration tomberait le **28 décembre vers 17 h 46 UTC**, avant la clôture du 29 à 20 h UTC. La cadence peut varier.
+
+Contrôler chaque jour et avant chaque démo. Dès maintenant, prévoir une extension des quatre entrées par transaction testnet autorisée avant expiration, avec une marge de sept jours au-delà de la dernière évaluation prévue. Relever les nouvelles bornes et relancer `pnpm hd:verify`. Renouveler si nécessaire jusqu’à la fin du jury. Une lecture ne prolonge rien. En cas d’archivage, restaurer les entrées avant extension. Une réinitialisation du testnet impose un nouveau déploiement et de nouvelles preuves de vente.
+
+## Historique · prototype 128 × 72
+
 **Ce qui fonctionne (local puis Stellar testnet, 21 déc. 2026)** : Amara chiffre l’original 128×72 pour une seule agence, prouve en Groth16 que ce chiffré contient exactement l’original dont l’aperçu 2×2 a déjà été prouvé, et l’agence préfinance un séquestre Soroban qui vérifie cette preuve. Amara est payée en révélant un secret de libération. Ce secret devient public, mais seule la clé privée de l’agence permet de l’utiliser pour déchiffrer. Après paiement, l’agence récupère les 27 648 octets RGB exacts et reconstruit le fichier PNG d’origine à l’octet près (SHA-256 `4a581477…a15c`).
 
 **Correctif d’expiration** : Amara verrouille d’abord la réclamation (`lock_claim`, signé, **sans secret**), ce qui gèle le remboursement pendant 720 ledgers. Elle ne révèle le secret qu’une fois ce verrou final, sans le faire simuler par un RPC. Une révélation retardée paie donc encore, au lieu de laisser l’agence déchiffrer et se faire rembourser.
@@ -13,7 +29,7 @@
 
 **Ce qui reste à faire** : cérémonie de phase 2 à une seule contribution, aucune protection post-quantique de la confidentialité. La sécurité de l’échéance repose sur une hypothèse de disponibilité : une transaction `claim` doit être incluse dans la fenêtre de révélation. C’est une forte atténuation, pas une garantie absolue. Voir [RAPPORT.md](RAPPORT.md) §3 et §4.
 
-**Extension HD (Stellar testnet, 21 déc.)** : photo réelle 1920×1080 découpée en 225 tuiles 128×72, une preuve Groth16 par tuile. Toutes sont liées au même secret de libération, à la même agence et à la vente exacte : réseau, contrat, numéro, prix et manifeste. L’agence vérifie les 225 preuves hors chaîne avant de financer un séquestre Soroban dédié (`contract-hd/`), puis déchiffre les 6 220 800 octets exacts à partir de la clé publiée par `claim`. Un prouveur natif (Rust) ramène la génération de 28,6 à 12,7 min. Vérification publique : `pnpm hd:verify`. Voir [RAPPORT-HD.md](RAPPORT-HD.md).
+
 
 Ce dossier est isolé : il ne modifie ni la démo, ni les contrats, ni les tests existants du dépôt. Il réutilise en lecture seule `zk/circuits/resize_2x2_bound_lib.circom`, `fixtures/amara-*.png` et `scripts/lib/png.ts`.
 
@@ -43,11 +59,11 @@ Prérequis déjà présents sur la machine : Node 24 (exécution directe des fic
 
 ```bash
 cd prototype-c
-pnpm install                      # bibliothèques publiées : snarkjs 0.7.6, circomlib 2.0.5, circomlibjs 0.1.7, @zk-kit/poseidon-cipher 0.3.2
+pnpm install --frozen-lockfile    # bibliothèques publiées : snarkjs 0.7.6, circomlib 2.0.5, circomlibjs 0.1.7, @zk-kit/poseidon-cipher 0.3.2
 
 # Vérifications rapides, sans artefact lourd (fixture publique versionnée)
 pnpm typecheck
-pnpm test                         # 34 tests node:test (petit circuit compilé à la volée, preuve réelle 128×72 versionnée)
+pnpm test                         # suite complète de tests node:test (petit circuit compilé à la volée, preuve réelle 128×72 versionnée)
 cargo test --offline --manifest-path contract/Cargo.toml   # 23 tests Soroban + 1 test e2e ignoré hors pnpm e2e
 pnpm testnet:verify               # sans clé, 4 s mesurées : relit le testnet (RPC, Horizon en secours) et refait 43 contrôles
 
