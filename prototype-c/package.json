@@ -16,7 +16,13 @@
     "hd:photo": "node scripts/hd-photo.ts",
     "hd:build": "node scripts/hd-build.ts",
     "hd:setup": "CIRCUIT=zkcp_tile_128x72 VKEY=hd-vkey.json node scripts/setup-groth16.ts",
-    "hd:run": "node scripts/hd-run.ts"
+    "hd:run": "node scripts/hd-run.ts",
+    "hd:bench": "node scripts/hd-bench.ts",
+    "hd:profile": "node scripts/hd-profile.ts",
+    "hd:testnet": "node scripts/hd-testnet-run.ts",
+    "hd:verify": "node scripts/hd-verify-testnet.ts",
+    "contract-hd:test": "cargo test --manifest-path contract-hd/Cargo.toml",
+    "contract-hd:build": "stellar contract build --manifest-path contract-hd/Cargo.toml"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
