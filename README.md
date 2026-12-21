@@ -2,7 +2,7 @@
 
 Dawn edition. The front page of the *Harbour Post* is set, except for a blank hole where the photo should be. Freelance photographer Amara has the only shot of the night’s pier rescue. The agency has the money. Neither wants to send first.
 
-In this 60-second comic you play both sides: as the agency, check that Amara’s encrypted file holds the photo behind her preview, then lock the price; as Amara, reserve the payment before the deadline without giving away the key, then release it. Payment and photo cross in one Stellar transaction.
+In this 60-second comic you play both sides: as the agency, check that Amara’s encrypted file holds the photo behind her preview, then lock the price; as Amara, reserve the payment before the deadline without giving away the key, then release it. The Stellar transaction pays Amara and reveals the secret the agency needs to unlock the photo locally.
 
 **[Play “Hold the front page” →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
