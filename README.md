@@ -8,6 +8,8 @@ BellRelease lets the agency put the fee in escrow before Amara shares the origin
 
 **[Play Amara’s story →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
+[![Scene 4 of the comic: the judge erased the rescuer, the live testnet simulation refused the delivery and the bell stayed silent](docs/story-file-swap-refused.png)](https://noegng.github.io/bellrelease/#scene-4)
+
 ---
 
 ## How it works
