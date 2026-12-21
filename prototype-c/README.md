@@ -10,9 +10,9 @@ Pour la suite complète `pnpm test`, prévoir Circom 2.2.3 dans le PATH et Rust 
 
 ### Maintenir la démo
 
-`node scripts/hd-ttl.ts` lit les quatre expirations par RPC sans transaction. Au ledger 6 371 112 le 21 décembre 2026 à 18 h 53 UTC, le code restait actif jusqu’à 6 491 255, l’instance jusqu’à 6 491 256, A jusqu’à 6 491 529 et B jusqu’à 6 491 390. À 5 s par ledger (4 085 s entre les ledgers 6 370 295 et 6 371 112), la première expiration tomberait le **28 décembre vers 17 h 46 UTC**, avant la clôture du 29 à 20 h UTC. La cadence peut varier.
+`node scripts/hd-ttl.ts` lit les quatre expirations par RPC sans transaction. Le 21 décembre 2026 à 19 h 02 UTC, [une extension sur testnet](https://stellar.expert/explorer/testnet/tx/ad2db38ac6113cc016d86dc2bb9000cb79ad2cc42f18d861ef4f76f0832571f2) a porté les quatre échéances au ledger 7 071 224. Le RPC a confirmé 700 000 ledgers restants au ledger 6 371 224, soit environ 40 jours à 5 secondes par ledger. La cadence peut varier.
 
-Contrôler chaque jour et avant chaque démo. Dès maintenant, prévoir une extension des quatre entrées par transaction testnet autorisée avant expiration, avec une marge de sept jours au-delà de la dernière évaluation prévue. Relever les nouvelles bornes et relancer `pnpm hd:verify`. Renouveler si nécessaire jusqu’à la fin du jury. Une lecture ne prolonge rien. En cas d’archivage, restaurer les entrées avant extension. Une réinitialisation du testnet impose un nouveau déploiement et de nouvelles preuves de vente.
+Contrôler avant chaque démo et prévoir une nouvelle extension si la marge avant la fin des évaluations tombe sous sept jours. Relever les nouvelles bornes et relancer `pnpm hd:verify`. Renouveler si nécessaire jusqu’à la fin du jury. Une lecture ne prolonge rien. En cas d’archivage, restaurer les entrées avant extension. Une réinitialisation du testnet impose un nouveau déploiement et de nouvelles preuves de vente.
 
 ## Historique · prototype 128 × 72
 
