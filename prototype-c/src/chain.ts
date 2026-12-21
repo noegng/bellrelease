@@ -60,10 +60,12 @@ export interface ClaimResources {
 }
 
 /**
- * Default limits, about 4x the local measure (1.53 M instructions) and well above the testnet canary claim.
- * A limit that is too low would fail AFTER the key is visible, so the limits are generous by design.
+ * Generous limits: a limit that is too low would fail AFTER the key is visible. The testnet canary claim
+ * simulated 3.13 M instructions, 144 disk-read bytes, 1 360 write bytes, 48 153 stroops (21 Dec. 2026);
+ * the local testutils figure (1.53 M) runs the contract natively, without the Wasm VM, and underestimates.
+ * The run script refuses to reveal unless these limits cover twice the canary.
  */
-export const CLAIM_RESOURCES: ClaimResources = { instructions: 6_000_000, diskReadBytes: 10_000, writeBytes: 10_000, resourceFee: 2_000_000 };
+export const CLAIM_RESOURCES: ClaimResources = { instructions: 10_000_000, diskReadBytes: 10_000, writeBytes: 10_000, resourceFee: 2_000_000 };
 
 export interface ClaimTxInput extends ClaimTarget {
   source: Account;

@@ -10,7 +10,9 @@
     "circuit:build": "node scripts/build-circuit.ts",
     "circuit:setup": "node scripts/setup-groth16.ts",
     "offer": "node scripts/make-offer.ts",
-    "e2e": "node scripts/e2e.ts"
+    "e2e": "node scripts/e2e.ts",
+    "testnet:run": "node scripts/testnet-run.ts",
+    "testnet:verify": "node scripts/verify-testnet.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
