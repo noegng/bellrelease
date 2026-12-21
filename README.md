@@ -42,12 +42,14 @@ Expected result on the recorded deployment: **43/43 checks pass**. Testnet reset
 
 ## Full HD · local benchmark
 
-On a 1920 × 1080 photo, the seller generated 225 proofs in 28 min 34 s. The buyer checked them locally in 7.1 s and recovered identical RGB pixels in 15.4 s. The PNG encoding can differ. This benchmark uses a local release secret. The deployed contract does not accept HD offers yet. [Measurements](prototype-c/results/hd-measures.json) · [Reproduction and limits](prototype-c/RAPPORT-HD.md)
+On a 1920 × 1080 photo, the seller generated 225 proofs in 28 min 34 s. The buyer checked them locally in 7.1 s and recovered identical RGB pixels in 15.4 s. The PNG encoding can differ. This benchmark uses a local release secret. The deployed contract does not accept HD offers yet. [Measurements](prototype-c/results/hd-measures.json) · [Reproduce the benchmark](prototype-c/RAPPORT-HD.md)
 
-## Limits
+## Next steps
 
-The testnet sale covers all pixels of a **128 × 72** image. A matching preview establishes neither authorship nor the truth of the scene. Amara is fictional and no newsroom trial has been documented.
+- **Bring Full HD to Stellar.** The current testnet sale covers every pixel of a 128 × 72 image. The next step is to tie payment to the exact Full HD offer the buyer verified locally.
+- **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
+- **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution.
 
-The claim window is finite. If the secret becomes visible but payment cannot settle before the window closes, the buyer could obtain both the image and a refund. The Groth16 setup used a single local contribution. See the [technical report](prototype-c/RAPPORT.md) for assumptions and measurements.
+The proof checks that the preview matches the image. Authorship and the events pictured require separate verification. [Technical report](prototype-c/RAPPORT.md)
 
 [MIT license](LICENSE)

@@ -133,25 +133,13 @@
           </div>
 
           <div class="panel limits" id="c-limits">
-            <p class="panel-kicker">Transparency</p>
-            <h2>Honest limits</h2>
+            <p class="panel-kicker">Roadmap</p>
+            <h2>Next steps</h2>
             <ul class="limits-list">
-              <li>
-                <strong>Finite window (<span class="num" id="c-window"></span> ledgers, ~1&nbsp;h).</strong>
-                Not absolute atomicity: if no payout lands before the pause ends, the key is public and refunds reopen (<span class="num" id="c-margin"></span> ledgers left in Sale&nbsp;A).
-              </li>
-              <li>
-                <strong>Trusted setup.</strong>
-                Groth16 phase&nbsp;2 used one local contribution; production needs a multi-party ceremony including the agency.
-              </li>
-              <li>
-                <strong>Classical privacy.</strong>
-                Groth16 (BN254) and Baby Jubjub are classical, not post-quantum. For post-quantum signatures, see the separate ML-DSA-65 escrow below.
-              </li>
-              <li>
-                <strong>Testnet &amp; scope.</strong>
-                The agency sees the preview before paying and can reshare after. A testnet reset erases live state; records stay in <code>prototype-c/deployments/</code>.
-              </li>
+              <li><strong>Protect payment during outages.</strong> Test recovery if payment stalls after the secret becomes visible. After <span class="num" id="c-window"></span> ledgers, refunds reopen and the buyer could get both the photo and a refund. Sale A settled with <span class="num" id="c-margin"></span> ledgers to spare.</li>
+              <li><strong>Bring Full HD to Stellar.</strong> Link payment to the 225 proofs the buyer checks locally. This testnet sale uses classical encryption for a 128 × 72 image. The buyer can share it after decryption.</li>
+              <li><strong>Share the setup.</strong> Invite independent contributors to a Groth16 ceremony. The current setup used one local contribution.</li>
+              <li><strong>Plan for network resets.</strong> Keep receipts available when testnet history expires. The records are in <code>prototype-c/deployments/</code>.</li>
             </ul>
           </div>
         </section>
@@ -312,7 +300,7 @@
               </div>
 
               <p class="drawer-note">
-                <strong>Limits of this earlier escrow:</strong> Ed25519 still pays network fees (payout authorization is ML-DSA-65 only); no arbitrator; proves exact file identity, not camera provenance.
+                <strong>How this escrow works.</strong> Ed25519 still pays network fees (payout authorization is ML-DSA-65 only); no arbitrator; proves exact file identity, not camera provenance.
               </p>
             </div>
           </details>
@@ -331,7 +319,7 @@
               </p>
               <div class="action">
                 <button type="button" class="primary" id="resize-check">Check original and three changes</button>
-                <a href="https://github.com/noegng/bellrelease#preview-proof" target="_blank" rel="noopener">Recorded txs &amp; limits ↗</a>
+                <a href="https://github.com/noegng/bellrelease/tree/main/zk" target="_blank" rel="noopener">Proof files ↗</a>
               </div>
               <div class="sim-output" id="resize-results" role="status">Press the button to run read-only simulations on testnet.</div>
             </div>
