@@ -3,10 +3,13 @@
 //!
 //! 1. `fund`: the agency locks the price after the contract verifies the seller's Groth16 proof that the
 //!    published ciphertext decrypts, for this agency only, to the original whose 2×2 preview it saw.
-//! 2. `claim`: anyone presenting `key_secret` with `Poseidon(key_secret) == key_lock` before the deadline
-//!    pays the seller; the secret becomes public, but only the agency's Baby Jubjub key turns it into the
-//!    decryption key.
-//! 3. `refund`: after the deadline, an unclaimed escrow returns to the agency.
+//! 2. `lock_claim` (seller, no secret): before the claim deadline, freezes the refund for `REVEAL_WINDOW`
+//!    ledgers. The seller reveals only once this lock is final, so a reveal that lands late can still pay.
+//! 3. `claim`: anyone presenting `key_secret` with `Poseidon(key_secret) == key_lock` before the claim
+//!    deadline (or, once locked, before the reveal deadline) pays the seller; the secret becomes public,
+//!    but only the agency's Baby Jubjub key turns it into the decryption key.
+//! 4. `refund`: after the deadline (or the reveal deadline once locked), an unclaimed escrow returns to the
+//!    agency.
 
 mod groth16;
 mod poseidon;
@@ -23,6 +26,9 @@ pub use poseidon::poseidon1;
 pub const BINDING_DOMAIN: &[u8] = b"bellrelease-c:offer:v1";
 /// The claim window must leave the seller time to reveal safely (~10 min at 5 s per ledger).
 pub const MIN_CLAIM_WINDOW: u32 = 120;
+/// Ledgers granted after a `lock_claim` for the reveal to be included (~1 h at 5 s per ledger). Fixed in
+/// code, so the agency knows the longest its refund can be postponed (once per deal).
+pub const REVEAL_WINDOW: u32 = 720;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -41,6 +47,8 @@ pub struct Offer {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum DealState {
     Funded,
+    /// The seller announced the reveal; refund frozen until `reveal_deadline`.
+    ClaimLocked,
     Claimed,
     Refunded,
 }
@@ -55,6 +63,8 @@ pub struct Deal {
     pub claim_deadline: u32,
     pub offer: Offer,
     pub state: DealState,
+    /// Set by `lock_claim`: last ledger at which `claim` is accepted, and before which `refund` is refused.
+    pub reveal_deadline: Option<u32>,
     /// Set by `claim`: the released secret, public from then on.
     pub key_secret: Option<BytesN<32>>,
 }
@@ -98,6 +108,13 @@ pub struct Funded {
     #[topic]
     pub deal_id: u64,
     pub amount: i128,
+}
+
+#[contractevent(topics = ["claim_locked"], data_format = "single-value")]
+pub struct ClaimLocked {
+    #[topic]
+    pub deal_id: u64,
+    pub reveal_deadline: u32,
 }
 
 #[contractevent(topics = ["claimed"], data_format = "single-value")]
@@ -151,6 +168,15 @@ fn load(env: &Env, deal_id: u64) -> Result<Deal, Error> {
 
 fn save(env: &Env, deal_id: u64, deal: &Deal) {
     env.storage().persistent().set(&DataKey::Deal(deal_id), deal);
+}
+
+/// Last ledger at which `claim` is accepted; `refund` only after it. `None` once claimed or refunded.
+fn claim_window_end(deal: &Deal) -> Option<u32> {
+    match deal.state {
+        DealState::Funded => Some(deal.claim_deadline),
+        DealState::ClaimLocked => deal.reveal_deadline,
+        DealState::Claimed | DealState::Refunded => None,
+    }
 }
 
 #[contract]
@@ -209,7 +235,7 @@ impl ZkcpEscrow {
         save(
             &env,
             deal_id,
-            &Deal { buyer: buyer.clone(), seller, token: token.clone(), amount, claim_deadline, offer, state: DealState::Funded, key_secret: None },
+            &Deal { buyer: buyer.clone(), seller, token: token.clone(), amount, claim_deadline, offer, state: DealState::Funded, reveal_deadline: None, key_secret: None },
         );
         // A failing transfer (e.g. insufficient balance) reverts every write above.
         token::Client::new(&env, &token).transfer(&buyer, &this, &amount);
@@ -217,13 +243,32 @@ impl ZkcpEscrow {
         Ok(())
     }
 
-    /// Permissionless: whoever presents the hash-lock preimage before the deadline pays the seller.
-    pub fn claim(env: Env, deal_id: u64, key_secret: BytesN<32>) -> Result<(), Error> {
+    /// Seller only, no secret: before the claim deadline, freezes `refund` for `REVEAL_WINDOW` ledgers.
+    /// Once this transaction is final, revealing the key cannot end in "key public + agency refunded"
+    /// unless the reveal fails to be included for the whole window.
+    pub fn lock_claim(env: Env, deal_id: u64) -> Result<u32, Error> {
         let mut deal = load(&env, deal_id)?;
+        deal.seller.require_auth();
         if deal.state != DealState::Funded {
             return Err(Error::NotFunded);
         }
-        if env.ledger().sequence() > deal.claim_deadline {
+        let now = env.ledger().sequence();
+        if now > deal.claim_deadline {
+            return Err(Error::ClaimWindowClosed);
+        }
+        let reveal_deadline = now.saturating_add(REVEAL_WINDOW);
+        deal.state = DealState::ClaimLocked;
+        deal.reveal_deadline = Some(reveal_deadline);
+        save(&env, deal_id, &deal);
+        ClaimLocked { deal_id, reveal_deadline }.publish(&env);
+        Ok(reveal_deadline)
+    }
+
+    /// Permissionless: whoever presents the hash-lock preimage while the claim window is open pays the seller.
+    pub fn claim(env: Env, deal_id: u64, key_secret: BytesN<32>) -> Result<(), Error> {
+        let mut deal = load(&env, deal_id)?;
+        let end = claim_window_end(&deal).ok_or(Error::NotFunded)?;
+        if env.ledger().sequence() > end {
             return Err(Error::ClaimWindowClosed);
         }
         if key_secret.to_array() >= BN254_FR_MODULUS_BE {
@@ -240,13 +285,11 @@ impl ZkcpEscrow {
         Ok(())
     }
 
-    /// Permissionless: after the deadline an unclaimed escrow returns to the agency.
+    /// Permissionless: once the claim window has closed, an unclaimed escrow returns to the agency.
     pub fn refund(env: Env, deal_id: u64) -> Result<(), Error> {
         let mut deal = load(&env, deal_id)?;
-        if deal.state != DealState::Funded {
-            return Err(Error::NotFunded);
-        }
-        if env.ledger().sequence() <= deal.claim_deadline {
+        let end = claim_window_end(&deal).ok_or(Error::NotFunded)?;
+        if env.ledger().sequence() <= end {
             return Err(Error::ClaimWindowOpen);
         }
         deal.state = DealState::Refunded;

@@ -131,6 +131,12 @@ impl Setup {
     fn try_refund(&self) -> Result<(), Error> {
         self.client.try_refund(&self.deal_id).map_err(|e| e.unwrap()).map(|r| r.unwrap())
     }
+    fn try_lock(&self) -> Result<(), Error> {
+        self.client.try_lock_claim(&self.deal_id).map_err(|e| e.unwrap()).map(|r| r.map(|_| ()).unwrap())
+    }
+    fn state(&self) -> DealState {
+        self.client.get_deal(&self.deal_id).unwrap().state
+    }
     fn balances(&self) -> (i128, i128, i128) {
         (self.token.balance(&self.buyer), self.token.balance(&self.contract), self.token.balance(&self.seller))
     }
@@ -313,7 +319,8 @@ fn deadline_rules_claim_until_deadline_refund_after() {
 #[test]
 fn late_reveal_is_the_residual_risk_key_visible_and_buyer_refunded() {
     // A claim submitted too late fails on chain, yet its arguments (the key secret) were visible.
-    // The agency can then decrypt AND get refunded: the seller-side guard (`revealDecision`) must prevent it.
+    // The agency can then decrypt AND get refunded. This is why the seller first calls `lock_claim` (no secret)
+    // and reveals only once the lock is final: see `lock_freezes_refund_so_a_reveal_after_the_claim_deadline_still_pays`.
     let s = setup();
     s.fund();
     s.at_ledger(s.deadline + 1);
@@ -329,6 +336,103 @@ fn claim_at_the_deadline_ledger_still_pays() {
     s.at_ledger(s.deadline);
     s.client.claim(&s.deal_id, &s.key_secret);
     assert_eq!(s.balances().2, s.amount);
+}
+
+// ---------------------------------------------------------------- two-step claim: lock (no secret) then reveal
+
+#[test]
+fn lock_freezes_refund_so_a_reveal_after_the_claim_deadline_still_pays() {
+    // The fix for the late-reveal risk above: the time-critical step carries no secret.
+    let s = setup();
+    s.fund();
+    s.at_ledger(s.deadline); // last ledger of the claim window
+    assert_eq!(s.try_lock(), Ok(()));
+    let deal = s.client.get_deal(&s.deal_id).unwrap();
+    assert_eq!(deal.state, DealState::ClaimLocked);
+    assert_eq!(deal.reveal_deadline, Some(s.deadline + REVEAL_WINDOW));
+    assert_eq!(deal.key_secret, None, "locking publishes nothing");
+    s.at_ledger(s.deadline + 1);
+    assert_eq!(s.try_refund(), Err(Error::ClaimWindowOpen), "refund frozen while the reveal window runs");
+    assert_eq!(s.balances().1, s.amount);
+    s.client.claim(&s.deal_id, &s.key_secret);
+    assert_eq!(s.balances(), (1_000_000_000 - s.amount, 0, s.amount));
+    assert_eq!(s.state(), DealState::Claimed);
+}
+
+#[test]
+fn lock_is_refused_after_the_claim_deadline() {
+    let s = setup();
+    s.fund();
+    s.at_ledger(s.deadline + 1);
+    assert_eq!(s.try_lock(), Err(Error::ClaimWindowClosed));
+    assert_eq!(s.state(), DealState::Funded);
+    s.client.refund(&s.deal_id);
+    assert_eq!(s.try_lock(), Err(Error::NotFunded), "a refunded deal cannot be locked");
+}
+
+#[test]
+fn reveal_window_boundaries() {
+    let s = setup();
+    s.fund();
+    let locked_at = s.env.ledger().sequence();
+    s.try_lock().unwrap();
+    let reveal_deadline = locked_at + REVEAL_WINDOW;
+    s.at_ledger(reveal_deadline);
+    assert_eq!(s.try_refund(), Err(Error::ClaimWindowOpen));
+    s.at_ledger(reveal_deadline + 1);
+    assert_eq!(s.try_claim(&s.key_secret), Err(Error::ClaimWindowClosed));
+    s.client.refund(&s.deal_id);
+    assert_eq!(s.balances(), (1_000_000_000, 0, 0));
+    assert_eq!(s.state(), DealState::Refunded);
+}
+
+#[test]
+fn claim_on_the_last_ledger_of_the_reveal_window_pays() {
+    let s = setup();
+    s.fund();
+    let locked_at = s.env.ledger().sequence();
+    s.try_lock().unwrap();
+    s.at_ledger(locked_at + REVEAL_WINDOW);
+    s.client.claim(&s.deal_id, &s.key_secret);
+    assert_eq!(s.balances().2, s.amount);
+}
+
+#[test]
+fn lock_requires_the_seller_signature_and_happens_once() {
+    let s = setup();
+    s.fund();
+    s.env.set_auths(&[]);
+    let r = s.client.try_lock_claim(&s.deal_id);
+    assert!(matches!(r, Err(Err(_))), "host auth failure expected, got {r:?}");
+    assert_eq!(s.state(), DealState::Funded);
+    s.env.mock_all_auths();
+    s.client.lock_claim(&s.deal_id);
+    let auths = s.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, s.seller, "only the seller can extend the escrow");
+    assert_eq!(s.try_lock(), Err(Error::NotFunded), "a second lock cannot extend the window again");
+    s.client.claim(&s.deal_id, &s.key_secret);
+    assert_eq!(s.try_lock(), Err(Error::NotFunded));
+}
+
+#[test]
+fn failed_or_delayed_claim_during_the_reveal_window_can_be_retried_and_pays_only_the_seller() {
+    let s = setup();
+    s.fund();
+    let locked_at = s.env.ledger().sequence();
+    s.try_lock().unwrap();
+    // First attempt fails (here: wrong key); funds and state unchanged.
+    assert_eq!(s.try_claim(&fr(&s.env, "42")), Err(Error::WrongKey));
+    assert_eq!(s.state(), DealState::ClaimLocked);
+    assert_eq!(s.balances().1, s.amount);
+    // Retried much later, after the original claim deadline, by anyone: still pays the seller.
+    s.at_ledger(locked_at + REVEAL_WINDOW - 1);
+    s.client.claim(&s.deal_id, &s.key_secret);
+    assert_eq!(s.balances(), (1_000_000_000 - s.amount, 0, s.amount));
+    assert_eq!(s.token.balance(&s.third_party), 0);
+    assert_eq!(s.try_claim(&s.key_secret), Err(Error::NotFunded));
+    s.at_ledger(locked_at + REVEAL_WINDOW + 1);
+    assert_eq!(s.try_refund(), Err(Error::NotFunded));
 }
 
 // ---------------------------------------------------------------- payment failure & parameters
