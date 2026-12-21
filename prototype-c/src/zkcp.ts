@@ -13,8 +13,8 @@ export interface KeyPair {
 
 /** Each sale uses a fresh key, so a fixed nonce never encrypts two messages under one key. */
 export const CIPHER_NONCE = 0n;
-/** Two zero elements pad 892 packed chunks to a multiple of the cipher rate (3). */
-export const PADDING = 2;
+/** Zero elements padding the packed chunks to a multiple of the cipher rate (3): 2 for 892 chunks. */
+export const padding = (chunks: number) => (3 - (chunks % 3)) % 3;
 
 export interface SellerSecrets {
   /** Released on chain to get paid; useless without the agency's Baby Jubjub key. */
@@ -78,7 +78,7 @@ export async function createZkcp(): Promise<Zkcp> {
       return { sk, pk: toPub(bj.mulPointEscalar(bj.Base8, sk)) };
     },
     seal(rgb, buyerPk, secrets = { keySecret: randomBelow(FR), ephSk: randomBelow(bj.subOrder) }) {
-      const plaintext = [...packBytes(rgb), ...Array<bigint>(PADDING).fill(0n)];
+      const plaintext = [...packBytes(rgb), ...Array<bigint>(padding(Math.ceil(rgb.length / 31))).fill(0n)];
       const key = cipherKey(ecdh(secrets.ephSk, buyerPk), secrets.keySecret);
       return {
         ciphertext: poseidonEncrypt(plaintext, key, CIPHER_NONCE),
@@ -91,8 +91,9 @@ export async function createZkcp(): Promise<Zkcp> {
     open(ciphertext, ephPk, keySecret, buyerSk, byteLength) {
       const key = cipherKey(ecdh(buyerSk, ephPk), keySecret);
       const plain = poseidonDecrypt([...ciphertext], key, CIPHER_NONCE, ciphertext.length - 1);
-      const chunks = plain.slice(0, plain.length - PADDING);
-      if (plain.slice(-PADDING).some((x) => x !== 0n)) throw new Error('non-zero padding');
+      const pad = padding(Math.ceil(byteLength / 31));
+      const chunks = plain.slice(0, plain.length - pad);
+      if (plain.slice(plain.length - pad).some((x) => x !== 0n)) throw new Error('non-zero padding');
       return unpackBytes(chunks, byteLength);
     },
   };
