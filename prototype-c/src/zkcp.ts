@@ -27,7 +27,6 @@ export interface Sealed {
   ciphertext: bigint[];
   ephPk: PubKey;
   keyLock: bigint;
-  plaintext: bigint[];
   secrets: SellerSecrets;
 }
 
@@ -84,7 +83,6 @@ export async function createZkcp(): Promise<Zkcp> {
         ciphertext: poseidonEncrypt(plaintext, key, CIPHER_NONCE),
         ephPk: toPub(bj.mulPointEscalar(bj.Base8, secrets.ephSk)),
         keyLock: keyLock(secrets.keySecret),
-        plaintext,
         secrets,
       };
     },

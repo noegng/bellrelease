@@ -18,10 +18,9 @@ const dir = join(BUILD_DIR, 'zkcp_photo');
 const r1cs = join(dir, 'zkcp_photo.r1cs');
 if (!existsSync(r1cs)) throw new Error('run `pnpm circuit:build` first');
 
-const digest = await new Promise<string>((resolve, reject) => {
-  const h = createHash('blake2b512');
-  createReadStream(ptau).on('data', (d) => h.update(d)).on('end', () => resolve(h.digest('hex'))).on('error', reject);
-});
+const hash = createHash('blake2b512');
+for await (const chunk of createReadStream(ptau)) hash.update(chunk);
+const digest = hash.digest('hex');
 if (digest !== PTAU_BLAKE2B_512) throw new Error(`ptau BLAKE2b-512 mismatch: ${digest}`);
 console.log('ptau BLAKE2b-512 OK');
 

@@ -1,0 +1,13 @@
+{
+  "note": "Scénario local soroban-sdk testutils : adresses publiques de test (comptes de type contrat, sans trustline à créer), aucune clé privée, aucune transaction publique.",
+  "contract": "CDAMK6EQSNI6QK42TTL7PGEXFO5VRSJI2KY357ZV5XBJ62HPXDYY7GPA",
+  "seller": "CARNJ4VRLH4UBRNQX74EFRLVQNTJ5RHRIUKRRUPQAMZY6ULIYUIZMCD2",
+  "buyer": "CCZ7XE3MRWV2Y25M3J2NEPM45YL33SB46Q7ZMFPIGPFKAETJ4NPJGQ73",
+  "thirdParty": "CBEWJTVP77BY5XCUJX266D2LFVRVBXG765H7YA4M3KLWFWY365IRIAJL",
+  "tokenAdmin": "GCK5643QC7US7IBDLIOQANFBGRSLMMC2FKGTENOD755X2LDUVEM5NBEB",
+  "token": "CD6JN3R7ITOYOBM6QRFD3ZWNS4G4H564GUYMJSODBXQYT3TM6UVR5ZMZ",
+  "dealId": 1,
+  "amount": "250000000",
+  "fundLedger": 100,
+  "claimDeadlineLedger": 1000
+}
