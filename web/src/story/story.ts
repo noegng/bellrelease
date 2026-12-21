@@ -2,6 +2,7 @@
 // Every stamp points to prototype C's recorded testnet sale A; opening one only reads Horizon.
 import { renderPhoto } from '../../../scripts/lib/photo';
 import { saleA, type ReplayStep } from '../hd-replay';
+import { stepTarget } from '../route';
 import { horizonTransaction, NetworkError } from '../stellar';
 import { H, W } from './art';
 import { Diorama } from './diorama';
@@ -63,7 +64,7 @@ export interface Story {
 
 const DEFAULT_ANCHOR = { amara: { x: W * 0.25, y: H * 0.3 }, editor: { x: W * 0.75, y: H * 0.3 }, rescuer: { x: W * 0.45, y: H * 0.35 } } as const;
 
-export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
+export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () => void = () => {}): Story {
   const canvas = el<HTMLCanvasElement>('comic-canvas');
   const comic = el('comic');
   const bubbleLayer = el('bubbles');
@@ -284,6 +285,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
     title.textContent = info.title;
     caption.textContent = info.caption;
     canvas.setAttribute('aria-label', info.alt);
+    canvas.dataset.interactive = scene < SCENES.length - 1 ? 'true' : 'false';
     buildBubbles();
     buildButtons();
     ending.hidden = scene !== SCENES.length - 1;
@@ -299,35 +301,51 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
   /** Next, a click on the picture or Space: makes the reader's pending move first, then turns the page. */
   function advance(): void {
     const pending = (SCENES[scene]!.actions ?? []).find(ready);
-    if (pending) act(pending.key);
-    else go(scene + 1);
+    if (pending) {
+      act(pending.key);
+      return;
+    }
+    const target = stepTarget(scene, 1, SCENES.length);
+    if (target !== null) go(target);
   }
 
   canvas.addEventListener('click', advance);
-  prev.addEventListener('click', () => go(scene - 1));
+  prev.addEventListener('click', () => {
+    const target = stepTarget(scene, -1, SCENES.length);
+    if (target !== null) go(target);
+  });
   next.addEventListener('click', advance);
-  el('replay').addEventListener('click', () => go(0));
+  el('replay').addEventListener('click', () => {
+    onReplay();
+    go(0);
+  });
   motion.addEventListener('change', render);
 
   document.addEventListener('keydown', (event) => {
     if (!running || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select')) return;
-    const onControl = Boolean(target?.closest('button, a'));
+    const onControl = Boolean(target?.closest('button, a, summary'));
     if (event.key === 'ArrowRight' || (!onControl && (event.key === ' ' || event.key === 'Enter'))) {
       event.preventDefault();
       advance();
     } else if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      go(scene - 1);
+      const prevScene = stepTarget(scene, -1, SCENES.length);
+      if (prevScene !== null) {
+        event.preventDefault();
+        go(prevScene);
+      }
     }
   });
 
   // Whole-number scaling keeps every pixel square once there is room for 2× or more.
   function fit(): void {
-    const room = Math.min(comic.parentElement!.clientWidth, Math.max(320, (window.innerHeight - 360) * (W / H)));
+    const parent = comic.parentElement!;
+    const style = getComputedStyle(parent);
+    const inner = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const room = Math.min(inner, Math.max(320, (window.innerHeight - 360) * (W / H)));
     const scale = room >= W * 2 ? Math.floor(room / W) : room / W;
-    comic.style.width = `${Math.round(W * scale)}px`;
+    comic.style.width = `${Math.max(0, Math.round(W * scale))}px`;
   }
   window.addEventListener('resize', fit);
 

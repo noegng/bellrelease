@@ -27,16 +27,53 @@
         </div>
         <section class="caption" aria-live="polite" aria-labelledby="caption-title">
           <p class="caption-step" id="caption-step">1 / 9</p>
-          <h2 id="caption-title">Hold the front page</h2>
+          <h2 id="caption-title" tabindex="-1">Hold the front page</h2>
           <p id="caption-text"></p>
           <div class="tools" id="moves" hidden>
             <div class="tool-row" id="move-buttons" role="group" aria-label="Your move"></div>
             <p class="caption-note" id="move-hint"></p>
           </div>
           <div class="ending" id="ending" hidden>
+            <div class="ending-tile" id="story-tile-demo" data-tile-demo>
+              <div class="ending-tile-media">
+                <figure>
+                  <img
+                    src="../prototype-c/deployments/hd-preview-deal-1.png"
+                    width="240"
+                    height="135"
+                    alt="Buyer’s preview from Sale A: Buzz Aldrin on the Moon, NASA AS11-40-5903"
+                  />
+                  <figcaption>NASA AS11-40-5903 preview</figcaption>
+                </figure>
+                <figure>
+                  <canvas
+                    id="story-tile"
+                    data-tile-canvas
+                    width="16"
+                    height="9"
+                    role="img"
+                    aria-label="Enlarged center tile of NASA AS11-40-5903 preview, unchanged"
+                  ></canvas>
+                  <figcaption>Center tile (enlarged)</figcaption>
+                </figure>
+              </div>
+              <div class="ending-tile-body">
+                <h3 class="ending-tile-title">Test one pixel of the real NASA preview</h3>
+                <p class="ending-tile-copy">
+                  The comic’s rescue is illustrative; Sale A used NASA’s AS11-40-5903. Flip one pixel in this center tile to recompute its local Poseidon commitment.
+                </p>
+                <div class="ending-tile-controls">
+                  <button type="button" id="story-tile-toggle" data-tile-toggle aria-pressed="false">Change one pixel</button>
+                  <p class="ending-tile-status" id="story-tile-result" data-tile-result role="status" aria-live="polite"></p>
+                </div>
+                <p class="ending-tile-note">
+                  Local Poseidon check on this preview tile only — not the buyer’s 225 off-chain Groth16 proofs, and not Stellar.
+                </p>
+              </div>
+            </div>
             <div class="tool-row">
-              <button type="button" id="replay">Replay</button>
               <a class="story-button primary" id="ending-verify" href="#proof">Verify the 25 test XLM payment →</a>
+              <button type="button" id="replay">Replay</button>
               <a class="story-button" href="https://github.com/noegng/bellrelease" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
           </div>
@@ -60,29 +97,11 @@
         </header>
 
         <section class="masthead">
-          <h1>The real Stellar sale behind the comic.</h1>
+          <h1 id="proof-heading" tabindex="-1">The real Stellar sale behind the comic.</h1>
           <p class="lede">
             The comic illustrates a rescue. The actual <strong>Full HD sale</strong> used NASA’s photo of Buzz Aldrin (AS11-40-5903).
-            The buyer checked 225 proofs locally before locking the fee on Stellar.
+            The buyer checked 225 proofs off-chain locally before locking the fee on Stellar.
           </p>
-          <div class="tile-demo">
-            <div>
-              <img src="../prototype-c/deployments/hd-preview-deal-1.png" width="240" height="135" alt="Buyer’s preview of Buzz Aldrin on the Moon, NASA AS11-40-5903" />
-              <canvas id="tile" width="16" height="9" aria-label="Enlarged central tile of the NASA preview"></canvas>
-            </div>
-            <div>
-              <h2>Would one changed pixel pass?</h2>
-              <p>Try the center tile of Sale A’s preview, shown enlarged. Your browser compares its pixels with the Poseidon commitment published with that tile’s proof.</p>
-              <button type="button" id="tile-toggle">Change one pixel</button>
-              <p id="tile-result" role="status"></p>
-              <details>
-                <summary>Compare commitments</summary>
-                Published <code id="tile-expected"></code>
-                Computed <code id="tile-actual"></code>
-              </details>
-              <p>This checks the preview only. It neither verifies the Groth16 proof nor contacts Stellar. Check the payment separately below.</p>
-            </div>
-          </div>
           <div class="proof-summary">
             <div class="summary-cell">
               <p class="summary-label">Soroban contract</p>
@@ -100,6 +119,24 @@
               <p class="summary-sub" id="c-verify-a-note" aria-live="polite">Not checked yet. Reads Stellar testnet now; signs nothing.</p>
               <button type="button" id="c-verify-b" disabled>Compare with Sale B’s refund</button>
               <p class="summary-sub" id="c-verify-b-note" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="tile-demo" id="proof-tile-demo" data-tile-demo>
+            <div class="tile-demo-media">
+              <img src="../prototype-c/deployments/hd-preview-deal-1.png" width="240" height="135" alt="Buyer’s preview of Buzz Aldrin on the Moon, NASA AS11-40-5903" />
+              <canvas id="tile" data-tile-canvas width="16" height="9" role="img" aria-label="Enlarged center tile of NASA AS11-40-5903 preview, unchanged"></canvas>
+            </div>
+            <div class="tile-demo-body">
+              <h2>Would one changed pixel pass?</h2>
+              <p>Try the center tile of Sale A’s preview, shown enlarged. Your browser compares its pixels with the Poseidon commitment published with that tile’s proof.</p>
+              <button type="button" id="tile-toggle" data-tile-toggle aria-pressed="false">Change one pixel</button>
+              <p id="tile-result" data-tile-result role="status" aria-live="polite"></p>
+              <details>
+                <summary>Compare commitments</summary>
+                Published <code id="tile-expected" data-tile-expected></code>
+                Computed <code id="tile-actual" data-tile-actual></code>
+              </details>
+              <p class="tile-demo-note">This checks one tile’s Poseidon commitment locally. It neither runs the 225 off-chain Groth16 proofs nor contacts Stellar. Check the payment separately above.</p>
             </div>
           </div>
         </section>
