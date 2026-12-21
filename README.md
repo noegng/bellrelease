@@ -10,7 +10,7 @@ Choose **Deliver & get paid**. Watch Amara receive 25 test XLM and see her photo
 
 ## Check the sale
 
-[Open the proof page](https://noegng.github.io/bellrelease/#proof) and select **Re-verify on testnet**. Compare two outcomes on the [same Soroban contract](https://stellar.expert/explorer/testnet/contract/CBEUD6Y4TLFGFX7ZW4LQG4YAT5C52CTKCJ3NKOYITUZCDYRS76EF3KC6).
+[Open the proof page](https://noegng.github.io/bellrelease/#proof) and select **Verify the 25 test XLM payment**, then **Compare with Sale B’s refund**. Compare two outcomes on the [same Soroban contract](https://stellar.expert/explorer/testnet/contract/CBEUD6Y4TLFGFX7ZW4LQG4YAT5C52CTKCJ3NKOYITUZCDYRS76EF3KC6).
 
 | Stellar testnet record | What happened |
 |---|---|
