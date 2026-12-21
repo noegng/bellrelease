@@ -1,0 +1,79 @@
+{
+ "note": "Mesures locales (Apple Silicon 10 cœurs, 24 Go). keySecret omis.",
+ "circuit": {
+  "nonLinearConstraints": 455200,
+  "linearConstraints": 0,
+  "wires": 448291,
+  "publicInputs": 9,
+  "privateInputs": 28545,
+  "compileSeconds": 47.4,
+  "compilePeakRssBytes": 3503521792
+ },
+ "setup": {
+  "setupSeconds": 392.5,
+  "contributionSeconds": 47.3,
+  "contributionHash": "eb37f2d33ebf3fec2fa0df62e3a596ca7b1564570074a7142fbba72bfd55ad16541cb311e76c20ccb28e5ec5ab6fa0bec6858d69c84c9f2c2012a2f834075bca",
+  "maxRssBytes": 4537663488,
+  "zkeyBytes": 366041544,
+  "r1csBytes": 197532996
+ },
+ "e2eRun2": {
+  "date": "2026-12-21T11:34:04.762Z",
+  "proveMs": 9799,
+  "maxRssMiB": 3852,
+  "offerBytes": 73881,
+  "verifyOfferMs": 32.5,
+  "sorobanRunMs": 310.6,
+  "chain": {
+   "balancesBuyerEscrowSeller": {
+    "before": [
+     "1000000000",
+     "0",
+     "0"
+    ],
+    "claimed": [
+     "750000000",
+     "0",
+     "250000000"
+    ],
+    "funded": [
+     "750000000",
+     "250000000",
+     "0"
+    ]
+   },
+   "budget": {
+    "claimCpu": 1529188,
+    "claimMem": 227469,
+    "fundCpu": 29080115,
+    "fundMem": 451048
+   },
+   "state": "Claimed"
+  },
+  "decryptMs": 79.5,
+  "recovered": {
+   "bytes": 27648,
+   "rgbSha256": "2ead53539b04016b463335ab2bdba7c027cec90de82076508c649594250c2d76",
+   "originalRgbSha256": "2ead53539b04016b463335ab2bdba7c027cec90de82076508c649594250c2d76",
+   "identicalRgb": true,
+   "rebuiltPngSha256": "4a58147732d0f262b0d47c1e6c50b6413958ebc40c6cc1b8a8f1127a6179a15c",
+   "originalPngSha256": "4a58147732d0f262b0d47c1e6c50b6413958ebc40c6cc1b8a8f1127a6179a15c",
+   "identicalPngFile": true
+  },
+  "retouchedWitnessMs": 341.2,
+  "refusals": {
+   "otherAgencyWithRevealedKey": true,
+   "agencyWithoutRevealedKey": true,
+   "retouchedPhotoWitness128x72": true
+  }
+ },
+ "e2eRun1": {
+  "proveMs": 12122,
+  "maxRssMiBInProcess": 4769,
+  "verifyOfferMs": 38.7,
+  "decryptMs": 90,
+  "fundCpu": 29080115,
+  "claimCpu": 1529188
+ },
+ "wasmBytes": 17521
+}
