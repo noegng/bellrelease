@@ -19,8 +19,6 @@ interface Stamp {
   href: string;
 }
 
-const HOLD_MS = 900;
-
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
   if (!node) throw new Error(`Missing #${id}`);
@@ -33,8 +31,8 @@ const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)
 
 const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string }> = {
   fund: { title: 'Proof checked, price locked', detail: 'The contract verified the proof before accepting the agency’s money.', step: 'fund' },
-  lock: { title: 'Refunds paused, key still private', detail: 'Amara bought time to collect her fee without sharing the key.', step: 'lock' },
-  refused: { title: 'Refund refused', detail: 'After the original deadline, a refund simulation was refused while the payment was reserved.' },
+  lock: { title: 'Refunds blocked, key still private', detail: 'Before revealing the key, BellRelease paused refunds on Stellar so Amara keeps time to collect her payment.', step: 'lock' },
+  refused: { title: 'Refund refused', detail: 'After the original deadline, a refund simulation was refused while refunds were blocked.' },
   claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency rebuilt the exact original file.', step: 'claim' },
   proof: { title: 'Real sale on Stellar testnet', detail: 'See Amara’s payment, then try a separate demo of post-quantum signatures (ML-DSA).' },
 };
@@ -94,8 +92,6 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
   let running = false;
   let raf = 0;
   let lastT = 0;
-  let hold = 0;
-  let holdStart: number | null = null;
   let stampShown = false;
   let bubbles: { b: Bubble; node: HTMLElement }[] = [];
   const buttons = new Map<ActKey, HTMLButtonElement>();
@@ -191,7 +187,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
   function frame(now: number): void {
     const animate = !motion.matches;
     const t = animate ? sceneTime(now) : 1e3;
-    const out = drawScene(ctx, renderer, image, assets, { scene, t, time: animate ? now / 1000 : 0, animate, acts, hold });
+    const out = drawScene(ctx, renderer, image, assets, { scene, t, time: animate ? now / 1000 : 0, animate, acts });
     placeBubbles(t, out);
     if (animate) {
       const info = SCENES[scene]!;
@@ -241,8 +237,6 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
   function act(key: ActKey): void {
     if (acts[key] !== undefined) return;
     acts[key] = motion.matches ? 0 : sceneTime(performance.now());
-    hold = 0;
-    holdStart = null;
     syncButtons();
     if (motion.matches) {
       // Reduced motion skips the animation but keeps the sounds' meaning.
@@ -267,47 +261,12 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
         const b = document.createElement('button');
         b.type = 'button';
         b.dataset.move = a.key;
-        if (a.hold) {
-          b.classList.add('hold');
-          // Pointer: press and hold. Keyboard (click with detail 0): confirms at once.
-          b.addEventListener('pointerdown', (e) => {
-            if (b.disabled || e.button !== 0) return;
-            b.setPointerCapture(e.pointerId);
-            holdStart = performance.now();
-            tickHold();
-          });
-          const cancel = (): void => {
-            if (holdStart === null) return;
-            holdStart = null;
-            hold = 0;
-            b.style.setProperty('--hold', '0');
-          };
-          b.addEventListener('pointerup', cancel);
-          b.addEventListener('pointercancel', cancel);
-          b.addEventListener('click', (e) => {
-            if (e.detail === 0) act(a.key);
-          });
-        } else {
-          b.addEventListener('click', () => act(a.key));
-        }
+        b.addEventListener('click', () => act(a.key));
         buttons.set(a.key, b);
         return b;
       }),
     );
     syncButtons();
-  }
-
-  function tickHold(): void {
-    if (holdStart === null) return;
-    hold = Math.min(1, (performance.now() - holdStart) / HOLD_MS);
-    buttons.get('release')?.style.setProperty('--hold', hold.toFixed(3));
-    if (hold >= 1) {
-      buttons.get('release')?.style.setProperty('--hold', '0');
-      act('release');
-      return;
-    }
-    if (motion.matches) frame(performance.now());
-    requestAnimationFrame(tickHold);
   }
 
   // ------------------------------------------------ navigation
@@ -316,8 +275,6 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
     scene = Math.max(0, Math.min(SCENES.length - 1, i));
     sceneStart = performance.now();
     acts = {};
-    hold = 0;
-    holdStart = null;
     lastT = 0;
     stampShown = false;
     showStamp(null, false);

@@ -39,22 +39,25 @@ describe('Hold the front page', () => {
     for (const t of texts) expect(t, t).not.toMatch(/quantum|guarantee|impossible|always|forever|cannot fail|100%/i);
   });
 
-  it('lets the reader act: the agency checks then locks, Amara reserves before releasing', () => {
+  it('lets the reader act: the agency checks then locks, then Amara delivers in one move', () => {
     const check = actScene('check');
-    const reserve = actScene('reserve');
-    const release = actScene('release');
+    const deliver = actScene('deliver');
     expect(check).toBeGreaterThan(0);
     expect(SCENES[check]!.actions!.find((a) => a.key === 'lock')!.requires).toBe('check');
-    expect(reserve).toBeGreaterThan(check);
-    expect(release).toBeGreaterThan(reserve);
-    expect(SCENES[release]!.actions!.find((a) => a.key === 'release')!.hold).toBe(true);
-    // Reserving never hands over the secret.
-    expect(SCENES[reserve]!.caption).toMatch(/without (revealing|giving)/i);
+    expect(deliver).toBeGreaterThan(check);
+    expect(SCENES[deliver]!.actions).toHaveLength(1);
+    // The next scene plays the refund lock and key handoff automatically behind the scenes.
+    const behind = SCENES[deliver + 1]!;
+    expect(behind.actions).toBeUndefined();
+    expect(behind.caption).toMatch(/before revealing the key/i);
+    expect(behind.caption).toMatch(/blocks refunds/i);
+    expect(behind.alt).toMatch(/padlock/i);
+    expect(behind.alt).toMatch(/key flies/i);
   });
 
-  it('shows payment and decryption on one double page, right after the release', () => {
-    const release = actScene('release');
-    const spread = SCENES[release + 1]!;
+  it('shows payment and decryption on one double page, right after the behind-the-scenes handoff', () => {
+    const deliver = actScene('deliver');
+    const spread = SCENES[deliver + 2]!;
     expect(spread.alt).toMatch(/payment received/i);
     expect(spread.alt).toMatch(/decrypt/i);
   });

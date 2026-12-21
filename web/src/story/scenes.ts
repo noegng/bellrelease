@@ -28,7 +28,7 @@ import {
   tilesTex,
 } from './art';
 import { Diorama, makeTex, type Camera, type Material, type Rgb, type Tex, type V3 } from './diorama';
-import { easeInOut, easeOut, lerp, rect, seg, type Ctx } from './pixel';
+import { easeInOut, lerp, rect, seg, type Ctx } from './pixel';
 import { SCENES, type ActKey, type Speaker } from './script';
 
 export interface FrameState {
@@ -38,8 +38,6 @@ export interface FrameState {
   animate: boolean;
   /** Scene time at which the reader made each move. */
   acts: Partial<Record<ActKey, number>>;
-  /** 0..1 while the reader holds the release button. */
-  hold: number;
 }
 
 export interface FrameOut {
@@ -430,60 +428,56 @@ const agencyMove: Draw = (ctx, r, image, a, f) => {
 
 const amaraMove: Draw = (ctx, r, image, a, f) => {
   r.setCamera(ROOM);
-  const reserve = since(f, 'reserve');
-  const reservedAt = f.acts.reserve === undefined ? undefined : f.animate ? f.acts.reserve : 1e3;
-  // The hand sweeps toward the deadline and waits just before it until the reader acts.
-  const hand = reservedAt === undefined ? lerp(0.55, 0.735, easeOut(seg(f.t, 0, 5))) : lerp(0.55, 0.735, easeOut(seg(reservedAt, 0, 5)));
-  const reserved = reserve >= 0.4;
+  const deliver = since(f, 'deliver');
+  const started = deliver >= 0.35;
   dollhouse(r, a, {
     ...baseHouse(a),
     screen: a.preview,
-    leftLamp: reserved ? C.lampRed : C.lampAmber,
-    rightLamp: reserved ? C.lampRed : C.lampAmber,
-    padlock: reserved,
+    leftLamp: started ? C.lampRed : C.lampAmber,
+    rightLamp: started ? C.lampRed : C.lampAmber,
+    padlock: started,
     parcel: { at: PARCEL_ON_DESK, tex: a.cipher },
-    timer: { hand, mark: 0.75, ...(reserved ? { window: 0.2 * seg(reserve, 0.4, 0.9) } : {}) },
+    timer: { hand: 0.65, ...(started ? { mark: 0.75, window: 0.2 * seg(deliver, 0.35, 0.85) } : {}) },
     key: AMARA_HAND,
   });
   ctx.putImageData(image, 0, 0);
   const key = r.project(AMARA_HAND);
   halo(ctx, key, P.brassHi, 3, f.animate ? 0.18 + 0.08 * Math.sin(f.time * 4) : 0.2);
-  const timer = r.project([-1.9, 3.2, -4.19]);
-  if (timer) {
-    if (!reserved && blink(f)) drawLabel(ctx, 'DEADLINE', timer.x, timer.y - 36, P.safe);
-    if (reserved) drawLabel(ctx, 'RESERVED', timer.x, timer.y - 36, P.amber, 1, seg(reserve, 0.4, 0.7));
+  if (key) {
+    if (!started && blink(f)) drawLabel(ctx, 'YOUR MOVE', key.x, key.y - 24, P.tungsten);
+    if (started) drawLabel(ctx, 'DELIVERY STARTED', key.x, key.y + 18, P.amber, 1, seg(deliver, 0.35, 0.7));
   }
-  if (key && reserved) drawLabel(ctx, 'KEY KEPT', key.x, key.y + 18, P.brassHi, 1, seg(reserve, 0.8, 1.1));
   return { anchors: anchorsFor(r, ['amara']) };
 };
 
-const clockRuns: Draw = (ctx, r, image, a, f) => {
-  r.setCamera(camLerp({ eye: [0, 4.8, 13.5], target: [0, 2.3, -1.4], fov: 44 }, { eye: [0, 3.4, 8.6], target: [0, 2.2, -1.4], fov: 44 }, easeInOut(seg(f.t, 0, 8))));
-  const release = since(f, 'release');
-  const hand = lerp(0.735, 0.82, seg(f.t, 0, 1.2)) + (f.animate ? seg(f.t, 1.2, 30) * 0.06 : 0);
-  const pull = seg(f.t, 1.2, 1.4) - seg(f.t, 1.5, 1.9);
-  const refusedFlash = f.t > 1.4 && f.t < 2.4 && blink(f, 6);
-  const flying = release >= 0 && release < 0.9;
-  const keyAt = release < 0 ? add(AMARA_HAND, [0, f.hold * 0.25 + (f.animate ? Math.sin(f.time * 30) * 0.02 * f.hold : 0), 0]) : flying ? lerp3(AMARA_HAND, SAFE_LEFT, easeInOut(seg(release, 0, 0.9))) : undefined;
+const behindTheScenes: Draw = (ctx, r, image, a, f) => {
+  r.setCamera(camLerp({ eye: [0, 4.8, 13.5], target: [0, 2.3, -1.4], fov: 44 }, { eye: [0, 3.4, 8.6], target: [0, 2.2, -1.4], fov: 44 }, easeInOut(seg(f.t, 0, 6))));
+  const locked = f.t >= 0.6;
+  const send = seg(f.t, 3.8, 4.7);
+  const sent = f.t >= 4.7;
+  const hand = lerp(0.68, 0.82, seg(f.t, 0.6, 2.0)) + (f.animate ? seg(f.t, 2.0, 30) * 0.06 : 0);
+  const pull = seg(f.t, 2.0, 2.2) - seg(f.t, 2.3, 2.7);
+  const refusedFlash = f.t > 2.2 && f.t < 3.2 && blink(f, 6);
+  const keyAt: V3 | undefined = sent ? undefined : send > 0 ? lerp3(AMARA_HAND, SAFE_LEFT, easeInOut(send)) : AMARA_HAND;
   dollhouse(r, a, {
     ...baseHouse(a),
     screen: a.preview,
-    leftLamp: release >= 0.9 ? C.lampGreen : C.lampRed,
-    rightLamp: refusedFlash ? [255, 30, 20] : release >= 0.9 ? C.lampGreen : C.lampRed,
-    padlock: release < 0.9,
+    leftLamp: sent ? C.lampGreen : locked ? C.lampRed : C.lampAmber,
+    rightLamp: refusedFlash ? [255, 30, 20] : sent ? C.lampGreen : locked ? C.lampRed : C.lampAmber,
+    padlock: locked && !sent,
     parcel: { at: PARCEL_ON_DESK, tex: a.cipher },
-    timer: { hand: Math.min(hand, 0.95), mark: 0.75, window: 0.2 },
-    clock: lerp(0.93, 0.97, seg(f.t, 0, 8)),
+    timer: { hand: Math.min(hand, 0.95), mark: 0.75, ...(locked ? { window: 0.2 * seg(f.t, 0.6, 1.2) } : {}) },
+    clock: lerp(0.93, 0.97, seg(f.t, 0, 6)),
     lever: f.animate ? Math.max(0, pull) : 0,
     ...(keyAt ? { key: keyAt } : {}),
   });
   ctx.putImageData(image, 0, 0);
-  if (keyAt) halo(ctx, r.project(keyAt), P.brassHi, 3, 0.15 + f.hold * 0.25);
+  if (keyAt) halo(ctx, r.project(keyAt), P.brassHi, 3, 0.18 + (send > 0 ? 0.14 : 0));
   const box = r.project([0, SAFE.y + SAFE.h + 0.4, SAFE.z + SAFE.d]);
   if (box) {
-    if (f.t > 1.4 && release < 0) drawLabel(ctx, 'REFUND REFUSED', box.x, box.y - 24, P.crack, 1, seg(f.t, 1.4, 1.7));
-    if (release < 0 && f.t > 2.6 && blink(f)) drawLabel(ctx, 'WINDOW CLOSING', box.x, box.y - 10, P.amber);
-    if (release >= 0.9) drawLabel(ctx, 'KEY RELEASED', box.x, box.y - 24, P.match, 2, seg(release, 0.9, 1.2));
+    if (f.t >= 0.6 && f.t < 2.2) drawLabel(ctx, 'REFUNDS BLOCKED', box.x, box.y - 24, P.amber, 1, seg(f.t, 0.6, 0.9));
+    if (f.t >= 2.2 && f.t < 4.7) drawLabel(ctx, 'REFUND REFUSED', box.x, box.y - 24, P.crack, 1, seg(f.t, 2.2, 2.5));
+    if (sent) drawLabel(ctx, 'KEY SENT', box.x, box.y - 24, P.match, 2, seg(f.t, 4.7, 5.0));
   }
   return { anchors: anchorsFor(r, ['amara', 'editor']) };
 };
@@ -537,7 +531,7 @@ const pageOne: Draw = (ctx, r, image, a, f) => {
   return { anchors: anchorsFor(r, ['editor']) };
 };
 
-const DRAWS: readonly Draw[] = [frontPage, flashback, theCall, standoff, agencyMove, amaraMove, clockRuns, sameInstant, pageOne];
+const DRAWS: readonly Draw[] = [frontPage, flashback, theCall, standoff, agencyMove, amaraMove, behindTheScenes, sameInstant, pageOne];
 
 export function drawScene(ctx: Ctx, r: Diorama, image: ImageData, a: Assets, f: FrameState): FrameOut {
   const out = DRAWS[f.scene]!(ctx, r, image, a, f);

@@ -2,7 +2,7 @@
 // No numbers here: amounts, ledgers and hashes are revealed in the proof view only.
 import type { Cue } from './music';
 
-export type ActKey = 'check' | 'lock' | 'reserve' | 'release';
+export type ActKey = 'check' | 'lock' | 'deliver';
 export type Speaker = 'amara' | 'editor' | 'rescuer';
 export type StampId = 'fund' | 'lock' | 'refused' | 'claim' | 'proof';
 
@@ -22,8 +22,6 @@ export interface Action {
   /** One line under the buttons: who the reader plays and what the move does. */
   hint: string;
   requires?: ActKey;
-  /** Press and hold to confirm; keyboard activation confirms at once. */
-  hold?: boolean;
 }
 
 export interface SceneInfo {
@@ -97,29 +95,27 @@ export const SCENES: readonly SceneInfo[] = [
     length: 8,
   },
   {
-    title: 'A little more time',
-    caption: 'You’re Amara. In a moment, the agency can ask for its money back. Pause refunds now without giving away the key.',
-    alt: 'In the red darkroom, the wall timer sweeps toward its red deadline mark. Amara holds the glowing key in her hand. When you reserve, a padlock snaps onto her side of the strongbox, and the key stays in her hand. Amara: “I still have the key.”',
-    bubbles: [{ who: 'amara', text: 'I still have the key.', at: 1, act: 'reserve' }],
-    actions: [{ key: 'reserve', label: 'Pause refunds', done: 'Refunds paused', hint: 'This gives you extra time to collect your fee.' }],
-    stamp: { id: 'lock', at: 1.2, act: 'reserve' },
-    cues: [[0.5, 'tick'], [1.5, 'tick'], [2.5, 'tick'], [3.5, 'tick']],
-    actCues: { reserve: [[0, 'lock']] },
-    length: 7,
+    title: 'Your move, Amara',
+    caption: 'The money is locked. The agency has verified your photo. All that’s left is to deliver it and get paid.',
+    alt: 'In the red darkroom, the strongbox lamp glows amber and Amara holds the glowing key. When you deliver, a padlock snaps onto her side of the strongbox while the key stays in her hand. Amara: “Send it.”',
+    bubbles: [{ who: 'amara', text: 'Send it.', at: 0.4, act: 'deliver' }],
+    actions: [{ key: 'deliver', label: 'Deliver & get paid', done: 'Delivery started', hint: 'BellRelease protects your payment before sending the key.' }],
+    stamp: { id: 'lock', at: 1, act: 'deliver' },
+    cues: [],
+    actCues: { deliver: [[0, 'lock']] },
+    length: 6,
   },
   {
-    title: 'Time’s up. Is the money gone?',
-    caption: 'The deadline has passed, but the money is still there. Release the key before the pause ends to get paid and let the agency open the photo.',
-    alt: 'Both clocks pass the deadline mark. On the agency’s side, a refund lever is pulled and bounces back: the padlock holds. Editor: “Refund?” The strongbox answers with a red light. Amara: “Now.” When you release, the key flies from Amara’s hand into the strongbox.',
+    title: 'Behind the scenes',
+    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Even if the deadline passes during delivery, Amara still has time to collect her payment.',
+    alt: 'Both rooms cut open around the strongbox. First, a padlock snaps onto Amara’s side of the strongbox while she still holds the key, opening extra time past the deadline mark. Both clocks pass the deadline; on the agency’s side, the refund lever bounces back and the strongbox flashes red. Editor: “Refund?” Then the key flies from Amara’s hand into the strongbox and both lamps turn green. Amara: “Key sent.”',
     bubbles: [
-      { who: 'editor', text: 'Refund?', at: 1.4 },
-      { who: 'amara', text: 'Now.', at: 0.1, act: 'release' },
+      { who: 'editor', text: 'Refund?', at: 2.2 },
+      { who: 'amara', text: 'Key sent.', at: 3.9 },
     ],
-    actions: [{ key: 'release', label: 'Hold to release the key', done: 'Key released', hint: 'Payment and key travel in one transaction.', hold: true }],
-    stamp: { id: 'refused', at: 2.4 },
-    cues: [[0.4, 'tick'], [1.2, 'thud'], [1.6, 'crack']],
-    actCues: { release: [[0, 'unlock']] },
-    length: 8,
+    stamp: { id: 'refused', at: 3 },
+    cues: [[0.6, 'lock'], [1.4, 'tick'], [2, 'thud'], [2.3, 'crack'], [3.8, 'unlock']],
+    length: 9,
   },
   {
     title: 'Same instant',
