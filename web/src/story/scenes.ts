@@ -538,7 +538,9 @@ const pageOne: Draw = (ctx, r, image, a, f) => {
   const stacks = f.animate ? Math.min(5, Math.floor(seg(f.t, 0.2, 3) * 6)) : 5;
   dollhouse(r, a, { ...baseHouse(a), page: a.printedPage, screen: a.photo, leftLamp: C.lampGreen, rightLamp: C.lampGreen, stacks, clock: 0.0, timer: { hand: 0.85 } });
   ctx.putImageData(image, 0, 0);
-  return { anchors: anchorsFor(r, ['editor']) };
+  // The editor stands off-frame to the left; place the speech bubble in the clear left margin,
+  // away from the top-left chapter title and the front page in the center.
+  return { anchors: { editor: { x: W * 0.17, y: H * 0.62 } } };
 };
 
 const DRAWS: readonly Draw[] = [frontPage, flashback, theCall, standoff, agencyMove, amaraMove, behindTheScenes, sameInstant, pageOne];

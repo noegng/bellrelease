@@ -765,6 +765,10 @@ body[data-view='proof'] {
   .ending-tile-controls {
     width: 100%;
   }
+  .ending #story-tile-toggle {
+    flex: 1 0 100%;
+    width: 100%;
+  }
   .ending #ending-verify {
     flex: 1 0 100%;
   }

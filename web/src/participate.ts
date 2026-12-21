@@ -14,7 +14,7 @@ const ledgerOf = (steps: typeof saleA.steps | typeof saleB.steps, key: string) =
 const CONFIRMED = {
   A: () => `Confirmed live on Horizon: ${saleA.amountXlm} test XLM paid to Amara at ledger ${ledgerOf(saleA.steps, 'claim')}.`,
   B: () =>
-    `Confirmed live on Horizon: Sale B’s ${saleB.amountXlm} test XLM refunded to the agency at ledger ${ledgerOf(saleB.steps, 'refund')}, key never published.`,
+    `Confirmed live on Horizon: Sale B’s ${saleB.amountXlm} test XLM refunded to the agency at ledger ${ledgerOf(saleB.steps, 'refund')} (status and ledger match). Recorded run: key never published.`,
 };
 
 export function liveSummary(sale: 'A' | 'B', reads: readonly LiveRead[]): Summary {

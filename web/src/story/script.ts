@@ -12,6 +12,8 @@ export interface Bubble {
   /** Seconds after the scene starts, or after `act` when set. */
   at: number;
   act?: ActKey;
+  /** Hide this bubble once `untilAct` has been triggered. */
+  untilAct?: ActKey;
 }
 
 export interface Action {
@@ -58,7 +60,7 @@ export const SCENES: readonly SceneInfo[] = [
   {
     title: 'The call',
     caption: 'Amara calls the desk from her darkroom. She sends a small preview. The editor wants the full photo now.',
-    alt: 'The two rooms side by side, like a dollhouse cut open: Amara’s darkroom glows red on the left, the agency’s night desk glows amber on the right. A thick wall stands between them, with a steel strongbox built into it. Amara: “I have the rescue.” A blurry preview appears on the editor’s screen. Editor: “Send it. Now.”',
+    alt: 'The two rooms side by side, like a dollhouse cut open: Amara’s darkroom glows red on the left, the agency’s night desk glows amber on the right. A thick wall stands between them, with a steel strongbox built into it. Amara: “I have the rescue.” A small preview appears on the editor’s screen. Editor: “Send it. Now.”',
     bubbles: [
       { who: 'amara', text: 'I have the rescue.', at: 0.8 },
       { who: 'editor', text: 'Send it. Now.', at: 2.6 },
@@ -68,7 +70,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Who sends first?',
-    caption: 'If Amara sends first, she may never be paid. If the agency pays first, it may get a blur. So she sends the photo encrypted.',
+    caption: 'If Amara sends first, she may never be paid. If the agency pays first, it may get a different picture. So she sends the photo encrypted.',
     alt: 'Both characters face the wall between them. Amara: “Pay first. Then you get it.” Editor: “Pay blind? No.” A sealed parcel full of scrambled pixels slides from the darkroom through the wall and lands on the editor’s desk: the encrypted original.',
     bubbles: [
       { who: 'amara', text: 'Pay first. Then you get it.', at: 0.6 },
@@ -79,15 +81,15 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Your move: the agency',
-    caption: 'You’re the editor. On your computer, verify each Full HD tile’s proof against the preview. Then lock the fee on Stellar.',
+    caption: 'You’re the editor. Check that the encrypted Full HD photo matches the preview, then lock the fee on Stellar.',
     alt: 'At the night desk, the sealed parcel sits next to the screen showing the preview. When you check, a beam links the parcel to the preview and a grid fills tile by tile and HD Match lights up. When you lock the price, coins drop into the strongbox and its lamp turns amber. Editor: “It matches.” Editor: “Price locked.”',
     bubbles: [
-      { who: 'editor', text: 'It matches.', at: 1.2, act: 'check' },
+      { who: 'editor', text: 'It matches.', at: 1.2, act: 'check', untilAct: 'lock' },
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
       { key: 'check', label: 'Replay local check', done: 'Checked: it matches', hint: 'The editor’s computer checks the proofs without opening the photo.' },
-      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Stellar ties the payment to the exact offer you checked.', requires: 'check' },
+      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Stellar ties the payment to the offer you checked.', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },
     cues: [],
@@ -131,8 +133,8 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Front page. Photo by Amara.',
-    caption: 'The editor checked every tile with zero-knowledge proofs before paying. Now the full picture is on the front page. Check the real testnet payment for a NASA photo.',
-    alt: 'The same front page on the same table, framed exactly as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
+    caption: 'The editor checked the proofs against the preview before paying. Now the full picture is on the front page. Check the real testnet payment for a NASA photo.',
+    alt: 'The same front page on the same table, framed just as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
     bubbles: [{ who: 'editor', text: 'Print it.', at: 1.2 }],
     stamp: { id: 'proof', at: 2.6 },
     cues: [[0.3, 'press'], [1.3, 'press'], [2.3, 'press']],

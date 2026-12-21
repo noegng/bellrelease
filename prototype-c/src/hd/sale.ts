@@ -59,6 +59,8 @@ export const newHdSecrets = (z: Zkcp): HdSecrets => ({ keySecret: z.randomFieldE
 export function sealHd(z: Zkcp, rgb: Uint8Array, geometry: HdGeometry, buyerPk: PubKey, secrets = newHdSecrets(z)): HdSealed {
   checkGeometry(geometry);
   if (rgb.length !== geometry.width * geometry.height * 3) throw new Error('image size does not match the geometry');
+  const ephErr = z.validatePubKey(secrets.eph.pk);
+  if (ephErr) throw new Error(`invalid ephemeral public key: ${ephErr}`);
   const shared = z.ecdh(secrets.eph.sk, buyerPk);
   const ciphertexts = Array.from({ length: tileCount(geometry) }, (_, i) =>
     encryptTile(tileKey(z, shared, secrets.keySecret, i), cropTile(rgb, geometry, i)),

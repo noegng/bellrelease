@@ -19,6 +19,7 @@ export interface ReplayStep {
 }
 
 const STROOPS_PER_XLM = 10_000_000n;
+const fmt = (n: number): string => n.toLocaleString('en-US');
 const xlm = (stroops: string): string => {
   const v = BigInt(stroops);
   const whole = v / STROOPS_PER_XLM;
@@ -48,8 +49,8 @@ function buildSaleA(r: Report) {
     margin: A.revealDeadlineLedger - claim.ledger,
     decryption: A.decryption,
     steps: [
-      txStep('fund', 'Agency checks all 225 proofs & locks price', A.fund, `Locks ${xlm(A.amountStroops)} test XLM against the exact offer the buyer verified locally.`),
-      txStep('lock', 'BellRelease blocks refunds (key kept private)', A.lock, `No secret sent. Refunds stay paused until ledger ${A.revealDeadlineLedger}.`),
+      txStep('fund', 'Agency checks all 225 proofs & locks price', A.fund, `Locks ${xlm(A.amountStroops)} test XLM against the offer the buyer verified locally.`),
+      txStep('lock', 'BellRelease blocks refunds (key kept private)', A.lock, `No secret sent. Refunds stay paused until ledger ${fmt(A.revealDeadlineLedger)}.`),
       {
         key: 'refundRefused',
         label: refused?.label ?? 'agency refunds A before the deadline while locked',
@@ -73,8 +74,8 @@ function buildSaleB(r: Report) {
     keyDisclosures: d.requestsContainingKey + d.includedTxContainingKey.length + d.eventsContainingKey.length,
     scanned: { requests: d.scannedRequests, transactions: d.scannedIncludedTx, events: d.scannedEvents },
     steps: [
-      txStep('fund', 'Price locked', B.fund, `Funds ${xlm(B.amountStroops)} XLM.`),
-      txStep('refund', 'Never reserved: the agency is refunded', B.refund, `After the deadline, ledger ${B.claimDeadlineLedger}.`),
+      txStep('fund', 'Price locked', B.fund, `Locks ${xlm(B.amountStroops)} test XLM.`),
+      txStep('refund', 'Never reserved: the agency is refunded', B.refund, `After the deadline, ledger ${fmt(B.claimDeadlineLedger)}.`),
     ] satisfies ReplayStep[],
   };
 }

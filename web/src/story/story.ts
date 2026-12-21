@@ -10,7 +10,7 @@ import { Diorama } from './diorama';
 import { mountWhereFlow } from './flow';
 import type { Cue } from './music';
 import { drawScene, makeAssets, type FrameOut } from './scenes';
-import { SCENES, type Action, type ActKey, type Bubble, type StampId } from './script';
+import { SCENES, type Action, type ActKey, type Bubble, type Speaker, type StampId } from './script';
 
 type Tone = 'good' | 'warn' | 'wait';
 
@@ -33,10 +33,10 @@ const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)
 // ---------------------------------------------------------------- stamps: the replay, read live
 
 const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string }> = {
-  fund: { title: 'Proof checked, price locked', detail: 'The agency checked every tile locally. Stellar locked the fee for that offer.', step: 'fund' },
+  fund: { title: 'Proof checked, price locked', detail: 'The agency checked the preview proofs locally. Stellar locked the fee for that offer.', step: 'fund' },
   lock: { title: 'Refunds blocked, key still private', detail: 'Before revealing the key, BellRelease paused refunds on Stellar so Amara keeps time to collect her payment.', step: 'lock' },
   refused: { title: 'Refund refused', detail: 'The agency can’t get its money back while the lock is active.' },
-  claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency recovered every Full HD pixel.', step: 'claim' },
+  claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency decrypted the Full HD photo.', step: 'claim' },
   proof: { title: 'Real sale on Stellar testnet', detail: 'Verify Amara’s payment yourself on #proof, then compare it with Sale B, refunded.' },
 };
 
@@ -62,6 +62,26 @@ export interface Story {
   /** Shows the story at `scene` (0-based) and starts the animation. */
   resume(scene: number): void;
   pause(): void;
+}
+
+/** Returns which bubbles are visible at `t`: never shows two bubbles for the same speaker at once. */
+export function visibleBubbles(
+  list: readonly Bubble[],
+  acts: Partial<Record<ActKey, number>>,
+  t: number,
+  animate: boolean,
+): boolean[] {
+  const eligible = list.map((b) => {
+    const actAt = b.act ? acts[b.act] : 0;
+    if (actAt === undefined) return false;
+    if (b.untilAct && acts[b.untilAct] !== undefined) return false;
+    return !animate || t >= actAt + b.at;
+  });
+  const latestBySpeaker = new Map<Speaker, number>();
+  eligible.forEach((ok, idx) => {
+    if (ok) latestBySpeaker.set(list[idx]!.who, idx);
+  });
+  return eligible.map((ok, idx) => ok && latestBySpeaker.get(list[idx]!.who) === idx);
 }
 
 const DEFAULT_ANCHOR = { amara: { x: W * 0.25, y: H * 0.3 }, editor: { x: W * 0.75, y: H * 0.3 }, rescuer: { x: W * 0.45, y: H * 0.35 } } as const;
@@ -178,17 +198,22 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
 
   function placeBubbles(t: number, out: FrameOut): void {
     const animate = !motion.matches;
-    for (const { b, node } of bubbles) {
-      const actAt = b.act ? acts[b.act] : 0;
-      const visible = actAt !== undefined && (!animate || t >= actAt + b.at);
+    const shown = visibleBubbles(
+      bubbles.map((x) => x.b),
+      acts,
+      t,
+      animate,
+    );
+    bubbles.forEach(({ b, node }, idx) => {
+      const visible = shown[idx]!;
       if (node.hidden === visible) node.hidden = !visible;
-      if (!visible) continue;
+      if (!visible) return;
       const at = out.anchors[b.who] ?? DEFAULT_ANCHOR[b.who];
       const x = Math.min(88, Math.max(12, (at.x / W) * 100));
-      const y = Math.min(78, Math.max(16, (at.y / H) * 100));
+      const y = Math.min(78, Math.max(32, (at.y / H) * 100));
       node.style.left = `${x.toFixed(2)}%`;
       node.style.top = `${y.toFixed(2)}%`;
-    }
+    });
   }
 
   // ------------------------------------------------ frames

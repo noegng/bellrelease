@@ -8,6 +8,12 @@ BellRelease lets editors verify that an encrypted photo matches its preview befo
 
 Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction.
 
+## Who it’s for
+
+Freelance photographers and picture editors who agree on a price directly can trade without handing a third party the key. Allow time to prepare the offer before a deadline. The editor can check the preview, but still has to judge the story, rights and image quality.
+
+BellRelease adapts zero-knowledge contingent payments (ZKCP) to tiled photos. The editor verifies the proofs locally. Stellar settles the sale against the agreed key commitment.
+
 ## Why not just use a watermark?
 
 A watermark discourages reuse of a preview. It gives the editor no way to check which image is inside an encrypted download. BellRelease lets the editor check that link locally, then ties the payment on Stellar to the verified offer.
@@ -34,6 +40,8 @@ The preview averages each block of 8 × 8 pixels. The proofs establish that rela
 
 ## Check the sale
 
+Sale A cost 25 test XLM. Horizon recorded another 0.0787024 test XLM in fees for funding, locking and claiming combined (731,055 + 10,874 + 45,095 stroops). This excludes deployment and local computation. See the [transaction records](prototype-c/RAPPORT-HD.md).
+
 The rescue illustrates the exchange. The testnet sale used NASA’s public-domain Apollo 11 photo of Buzz Aldrin (AS11-40-5903).
 
 [Open the proof page](https://noegng.github.io/bellrelease/#proof) and select **Verify the 25 test XLM payment**, then **Compare with Sale B’s refund**. Compare two outcomes on the [same Soroban contract](https://stellar.expert/explorer/testnet/contract/CCJ55VOIBLJ5SBNGNFNWVSTD3IYXNUNSLRS4QLTCFW5EP7NVBQWFIUTQ).
@@ -58,7 +66,7 @@ The refused refund shown during sale A was a read-only simulation. The refund in
 
 [Benchmark and reproduction](prototype-c/RAPPORT-HD.md) · [Sale record](prototype-c/deployments/hd-testnet.json)
 
-## Run the verifier
+## How to run the verifier
 
 With Node.js 24, pnpm and internet access, run the [read-only checks](prototype-c/scripts/hd-verify-testnet.ts) without a wallet, credentials or environment variables.
 
@@ -70,6 +78,15 @@ pnpm hd:verify
 ```
 
 The verifier checks the published proofs, offer binding, payment and refund. If you compiled the contract locally it also compares the Wasm hash. Only the buyer can repeat the decryption. Testnet resets can invalidate live records.
+
+To compare the deployed contract with a local build, run these commands from `prototype-c` with Rust, the wasm32v1-none target and Stellar CLI installed.
+
+```sh
+pnpm contract-hd:build
+pnpm hd:verify
+```
+
+Look for `local build of contract-hd has the deployed hash`. Without the local Wasm the verifier only compares the deployed code with the recorded hash.
 
 ## Try it with your own photo
 
@@ -87,20 +104,7 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 
 **What it does not prove.** No network call or Stellar testnet sale takes place: buyer keys, sale terms and key release are simulated in memory. As with the live sale, proofs verify the preview-to-encrypted-pixels relationship, not fine detail hidden by the 8 × 8 reduction, authorship or authenticity (and with `--fit`, the proof covers the resized RGB copy).
 
-<details>
-<summary>Sample output (--fit quick)</summary>
 
-```text
-[SIMULATION LOCALE] Aucun envoi réseau, aucune transaction Stellar.
-Photo      : 256×144 (4 tuile(s) 128×72, aperçu 32×18) · copie isolée préparée, original intact
-=== Résumé de l’essai local (simulation sans réseau) ===
-Preuves    : 4 tuile(s) en 7.39 s (pic prouveur 1382 Mio)
-Vérif.     : 0.23 s · 8/8 refus simulés conformes
-Déchiffr.  : 0.26 s · RGB identique = true · autre clé refusée = true
-Sécurité   : original intact, sortie isolée hors git, aucun secret affiché.
-```
-
-</details>
 
 <details>
 <summary>Repository structure and reproduction</summary>
@@ -120,4 +124,4 @@ The root contracts, delivery and zk directories hold earlier experiments. Use th
 - **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
 - **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution.
 
-[MIT license](LICENSE)
+[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

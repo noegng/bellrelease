@@ -30,6 +30,8 @@ export async function verifyHdOffer(z: Zkcp, vkey: unknown, offer: HdOffer, expe
   if (!sameGeometry(offer.geometry, g)) return { ok: false, reason: 'geometry differs' };
   if (offer.tiles.length !== tileCount(g)) return { ok: false, reason: 'tile count differs' };
   if (expect.preview.length !== (g.width >> g.logBlock) * (g.height >> g.logBlock) * 3) return { ok: false, reason: 'preview size differs' };
+  if (offer.buyerPk.length !== 2) return { ok: false, reason: 'invalid buyer public key: expected 2 coordinates' };
+  if (offer.ephPk.length !== 2) return { ok: false, reason: 'invalid ephemeral public key: expected 2 coordinates' };
   const common: SaleCommon = {
     geometry: g,
     keyLock: BigInt(offer.keyLock),
@@ -37,6 +39,10 @@ export async function verifyHdOffer(z: Zkcp, vkey: unknown, offer: HdOffer, expe
     ephPk: [BigInt(offer.ephPk[0]!), BigInt(offer.ephPk[1]!)],
   };
   if (common.buyerPk[0] !== expect.buyerPk[0] || common.buyerPk[1] !== expect.buyerPk[1]) return { ok: false, reason: 'sealed for another recipient' };
+  const buyerErr = z.validatePubKey(common.buyerPk);
+  if (buyerErr) return { ok: false, reason: `invalid buyer public key: ${buyerErr}` };
+  const ephErr = z.validatePubKey(common.ephPk);
+  if (ephErr) return { ok: false, reason: `invalid ephemeral public key: ${ephErr}` };
 
   const publics: TilePublic[] = [];
   const bindings: bigint[] = [];

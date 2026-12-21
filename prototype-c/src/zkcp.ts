@@ -34,6 +34,8 @@ export interface Zkcp {
   hasher: Hasher;
   newKeyPair(): KeyPair;
   randomFieldElement(): bigint;
+  /** Returns undefined if `pk` is a canonical, non-identity point in Baby Jubjub's prime-order subgroup, else the failure reason. */
+  validatePubKey(pk: PubKey): string | undefined;
   ecdh(sk: bigint, pk: PubKey): PubKey;
   keyLock(keySecret: bigint): bigint;
   cipherKey(shared: PubKey, keySecret: bigint): [bigint, bigint];
@@ -59,7 +61,23 @@ export async function createZkcp(): Promise<Zkcp> {
     if (!bj.inCurve(point)) throw new Error('public key is not on Baby Jubjub');
     return point;
   };
-  const ecdh = (sk: bigint, pk: PubKey) => toPub(bj.mulPointEscalar(toPoint(pk), sk));
+  // An ephemeral or buyer key outside the prime-order subgroup (identity, small order, cofactor component)
+  // makes the ECDH secret predictable, so anyone could decrypt once keySecret is published.
+  const validatePubKey = (pk: PubKey): string | undefined => {
+    if (pk[0] < 0n || pk[0] >= FR || pk[1] < 0n || pk[1] >= FR) return 'coordinate outside the field range';
+    if (pk[0] === 0n && pk[1] === 1n) return 'identity point';
+    const point: Point = [bj.F.e(pk[0]), bj.F.e(pk[1])];
+    if (!bj.inCurve(point)) return 'point is not on Baby Jubjub';
+    const q = bj.mulPointEscalar(point, bj.subOrder);
+    if (bj.F.toObject(q[0]) !== 0n || bj.F.toObject(q[1]) !== 1n) return 'point is not in the prime-order subgroup';
+    return undefined;
+  };
+  const ecdh = (sk: bigint, pk: PubKey): PubKey => {
+    const err = validatePubKey(pk);
+    if (err) throw new Error(`invalid public key: ${err}`);
+    if (sk % bj.subOrder === 0n) throw new Error('invalid ECDH scalar: identity result');
+    return toPub(bj.mulPointEscalar(toPoint(pk), sk));
+  };
   const keyLock = (keySecret: bigint) => hasher.poseidon([keySecret]);
   const cipherKey = (shared: PubKey, keySecret: bigint): [bigint, bigint] => [
     hasher.poseidon([shared[0], shared[1], keySecret]),
@@ -69,6 +87,7 @@ export async function createZkcp(): Promise<Zkcp> {
   return {
     hasher,
     ecdh,
+    validatePubKey,
     keyLock,
     cipherKey,
     randomFieldElement: () => randomBelow(FR),
