@@ -83,7 +83,8 @@ export function textWidth(text: string, scale = 1): number {
 export function text(ctx: Ctx, str: string, x: number, y: number, color: string, scale = 1, alpha = 1): number {
   ctx.globalAlpha = alpha;
   ctx.fillStyle = color;
-  const upper = str.toUpperCase();
+  // Typographic apostrophes from the captions map to the font's straight one.
+  const upper = str.toUpperCase().replace(/[’‘]/g, "'");
   for (let i = 0; i < upper.length; i += 1) {
     const glyph = GLYPHS[upper[i] ?? ' '] ?? GLYPHS['?']!;
     for (let p = 0; p < 15; p += 1) {
