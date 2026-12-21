@@ -1,5 +1,7 @@
-// The engineers' view (#proof): live walkthrough with fresh keys, file and contract checks, portable
-// receipt, and the ten checks of `pnpm verify`. main.ts imports it the first time the view opens.
+// The engineers' view (#proof): first the comic's testnet sale (proof-c.ts), then the earlier, separate
+// checks: live walkthrough with fresh keys, file and contract checks, portable receipt, and the ten
+// checks of `pnpm verify`. main.ts imports it the first time the view opens.
+import './proof-c';
 import { cases, resizeArgs, verifier } from "./resize";
 import { StrKey, scValToNative } from '@stellar/stellar-sdk/base';
 import {

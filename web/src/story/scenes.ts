@@ -1,377 +1,547 @@
-// The seven scenes: captions for the DOM, and one pure draw function for the canvas.
-// `t` is the time since the scene started; with reduced motion it is huge, so every scene shows its final frame.
+// The nine panels of "Hold the front page", rendered as 3D dioramas: a dollhouse cut open on Amara's red
+// darkroom and the agency's amber night desk, a steel strongbox built into the wall between them, and
+// the flooded pier of the flashback. `t` is the time since the scene started; with reduced motion
+// every scene and every move jumps to its final frame.
+import type { Photo } from '../../../scripts/lib/photo';
 import {
+  C,
   H,
   P,
-  VAULT,
+  SPRITES,
   W,
-  drawAmara,
-  drawArchive,
+  cipherTex,
+  cityTex,
+  clockTex,
+  decryptingTex,
   drawBeam,
-  drawBell,
   drawChapter,
-  drawCoin,
-  drawCrack,
-  drawDarkroom,
-  drawEditor,
   drawLabel,
-  drawLatticeSeal,
-  drawNewsroom,
-  drawOldSeal,
-  drawPeg,
-  drawPrint,
-  drawQuantumMachine,
+  drawRain,
   drawScreenFx,
-  drawSparks,
-  drawStamper,
-  drawTitle,
-  drawVault,
-  vaultSockets,
-  type Box,
-  type PhotoArt,
+  neonTex,
+  pageTex,
+  photoTex,
+  planksTex,
+  previewTex,
+  safeFrontTex,
+  skylineTex,
+  tilesTex,
 } from './art';
-import type { Cue } from './music';
+import { Diorama, makeTex, type Camera, type Material, type Rgb, type Tex, type V3 } from './diorama';
 import { easeInOut, easeOut, lerp, rect, seg, type Ctx } from './pixel';
-
-export type Outcome = 'refused' | 'network' | 'accepted';
-export type Branch = 'pay' | 'contest';
-
-/** One delivery attempt in "Your turn": the answer from testnet lands later. Times in seconds. */
-export interface Attempt {
-  startedAt: number;
-  outcome?: { type: Outcome; at: number };
-}
+import { SCENES, type ActKey, type Speaker } from './script';
 
 export interface FrameState {
   scene: number;
   t: number;
   time: number;
   animate: boolean;
-  photo: PhotoArt;
-  edited: PhotoArt;
-  /** Bounding box of the judge's edits, in photo pixels; null while the photo is untouched. */
-  retouched: Box | null;
-  attempt: Attempt | null;
-  branch: Branch;
+  /** Scene time at which the reader made each move. */
+  acts: Partial<Record<ActKey, number>>;
+  /** 0..1 while the reader holds the release button. */
+  hold: number;
 }
 
-export interface SceneInfo {
-  title: string;
-  caption: string;
-  /** Text alternative for the canvas. */
-  alt: string;
-  /** When the proof stamp lands, in seconds after the scene starts. */
-  stampAt?: number;
-  /** Sound effects in step with the animation: [seconds after the scene starts, cue]. */
-  cues?: readonly (readonly [number, Cue])[];
+export interface FrameOut {
+  /** Where each speaker's head is on the canvas, for the speech bubbles. */
+  anchors: Partial<Record<Speaker, { x: number; y: number }>>;
 }
 
-export const RETOUCH_SCENE = 3;
-export const SIGN_SCENE = 5;
-
-export const SCENES: readonly SceneInfo[] = [
-  {
-    title: 'The night shift',
-    caption:
-      'At midnight, Amara photographs a rescue on a flooded pier. A news agency wants the shot for the morning edition. It’s her first job with them.',
-    cues: [[1, 'shutter']],
-    alt: 'Through a camera viewfinder: a rescuer in an orange boat reaches up to a resident on a flooded pier at night, in the rain. A flash, then the print develops under the red light of Amara’s darkroom.',
-  },
-  {
-    title: 'Who goes first?',
-    caption:
-      'Amara won’t send the full-resolution file on a promise. The editor won’t pay for a preview. So the agency locks the fee in BellRelease, where both can see it.',
-    cues: [[1.1, 'coin'], [1.45, 'coin'], [1.8, 'coin'], [2.15, 'coin'], [2.5, 'coin']],
-    alt: 'At the agency’s night desk, an editor looks at the photo on a screen. Gold coins drop into a steel strongbox with two empty seal slots, one for Amara, one for the agency.',
-    stampAt: 3,
-  },
-  {
-    title: 'Send the original',
-    caption:
-      'Amara sees the money is there. She uploads the original to the agency’s portal and digitally signs its fingerprint. Her seal belongs to this file and this deal.',
-    cues: [[1.3, 'stamp']],
-    alt: 'In the darkroom, a stamp comes down on the corner of the print and leaves an amber seal engraved with a lattice pattern.',
-    stampAt: 2.2,
-  },
-  {
-    title: 'Try a file swap',
-    caption:
-      'You control the upload portal. Change a pixel, keep Amara’s seal and try to pass off your edit as her original. Each attempt is a live testnet simulation.',
-    alt: 'The sealed photo lies under a lamp next to a brass bell. Paint on it, or use the retouch buttons below, then try the delivery.',
-  },
-  {
-    title: 'The bell rings',
-    caption:
-      'The editor checks the original download. Its fingerprint matches Amara’s seal. BellRelease records the signed fingerprint and starts the review clock.',
-    cues: [[1.9, 'bell']],
-    alt: 'The original print slides into the strongbox. Amara’s amber seal lights up in the first slot and the brass bell rings.',
-    stampAt: 2.6,
-  },
-  {
-    title: 'You’re the editor',
-    caption:
-      'Approve the file to pay Amara now, or contest it to freeze the fee. If you do nothing, Amara can claim her payment once the review period ends.',
-    cues: [[1, 'stamp'], [1.8, 'open'], [2.8, 'coin'], [3.05, 'coin'], [3.3, 'coin'], [3.55, 'coin'], [3.8, 'coin']],
-    alt: 'The editor stamps a green seal in the second slot. The strongbox opens and gold coins fly to Amara.',
-    stampAt: 4,
-  },
-  {
-    title: 'Years later',
-    caption:
-      'Which version did Amara sign that night? The archive can still check her seal against the file. It uses a signature designed to resist future quantum computers.',
-    cues: [[1.2, 'crack'], [2.5, 'hold'], [3.4, 'win']],
-    alt: 'In an archive, a quantum machine fires at an old red wax seal, which shatters, then at the lattice seal on Amara’s framed photo, which holds. The title BellRelease appears.',
-    stampAt: 3,
-  },
-];
-
-const CONTEST_CUES: readonly (readonly [number, Cue])[] = [[1, 'stamp'], [1.1, 'frost']];
-const CONTEST_ALT =
-  'The editor presses a contest seal in the second slot. Frost spreads over the strongbox: it stays shut and the coins stay inside.';
-
-export function sceneCues(scene: number, branch: Branch): readonly (readonly [number, Cue])[] {
-  return scene === SIGN_SCENE && branch === 'contest' ? CONTEST_CUES : (SCENES[scene]?.cues ?? []);
+export interface Assets {
+  photo: Tex;
+  preview: Tex;
+  cipher: Tex;
+  decrypt: Tex;
+  blankPage: Tex;
+  printedPage: Tex;
+  planks: Tex;
+  tiles: Tex;
+  city: Tex;
+  skyline: Tex;
+  neon: Tex;
+  safeFront: Tex;
+  timer: Tex;
+  clock: Tex;
 }
 
-export function sceneAlt(scene: number, branch: Branch): string {
-  return scene === SIGN_SCENE && branch === 'contest' ? CONTEST_ALT : SCENES[scene]!.alt;
+export function makeAssets(photo: Photo): Assets {
+  const p = photoTex(photo);
+  return {
+    photo: p,
+    preview: previewTex(photo),
+    cipher: cipherTex(),
+    decrypt: makeTex(p.w, p.h),
+    blankPage: pageTex(null),
+    printedPage: pageTex(p),
+    planks: planksTex(),
+    tiles: tilesTex(),
+    city: cityTex(),
+    skyline: skylineTex(),
+    neon: neonTex(),
+    safeFront: safeFrontTex(),
+    timer: makeTex(24, 24),
+    clock: makeTex(24, 24),
+  };
 }
 
-/** Where the photo sits in "Your turn", so clicks can be mapped to photo pixels. */
-export const PHOTO_AT = { x: 104, y: 42, scale: 2 } as const;
+// ---------------------------------------------------------------- helpers
 
-export function photoPixelAt(canvasX: number, canvasY: number): { x: number; y: number } | null {
-  const x = Math.floor((canvasX - PHOTO_AT.x) / PHOTO_AT.scale);
-  const y = Math.floor((canvasY - PHOTO_AT.y) / PHOTO_AT.scale);
-  return x >= 0 && y >= 0 && x < 128 && y < 72 ? { x, y } : null;
-}
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const lerp3 = (a: V3, b: V3, p: number): V3 => [lerp(a[0], b[0], p), lerp(a[1], b[1], p), lerp(a[2], b[2], p)];
+const camLerp = (a: Camera, b: Camera, p: number): Camera => ({ eye: lerp3(a.eye, b.eye, p), target: lerp3(a.target, b.target, p), fov: lerp(a.fov, b.fov, p) });
 
-const VAULT_AT = { x: 180, y: 108 } as const;
-
-export function drawScene(ctx: Ctx, f: FrameState): void {
-  switch (f.scene) {
-    case 0:
-      shot(ctx, f);
-      break;
-    case 1:
-      deal(ctx, f);
-      break;
-    case 2:
-      seal(ctx, f);
-      break;
-    case 3:
-      yourTurn(ctx, f);
-      break;
-    case 4:
-      original(ctx, f);
-      break;
-    case 5:
-      agencySigns(ctx, f);
-      break;
-    default:
-      yearsLater(ctx, f);
-  }
-  drawChapter(ctx, `${f.scene + 1} - ${SCENES[f.scene]!.title.split(':')[0]!.toUpperCase()}`);
-  drawScreenFx(ctx, f.time, f.animate);
+/** Seconds since the reader made `key`, or -1 before; reduced motion jumps far ahead. */
+function since(f: FrameState, key: ActKey): number {
+  const at = f.acts[key];
+  if (at === undefined) return -1;
+  return f.animate ? f.t - at : 1e3;
 }
 
 const blink = (f: FrameState, hz = 2): boolean => !f.animate || Math.floor(f.time * hz) % 2 === 0;
+const flat = (color: Rgb, emissive = false): Material => ({ color, emissive });
 
-/** The desk front, drawn over characters standing behind it. */
-function deskFront(ctx: Ctx, x: number, w: number): void {
-  rect(ctx, x, 190, w, 80, P.wood);
-  rect(ctx, x, 190, w, 3, P.woodHi);
+// ---------------------------------------------------------------- the dollhouse
+
+const AMARA_FEET: V3 = [-4.6, 0.1, -0.6];
+const EDITOR_FEET: V3 = [5.6, 0.1, -1.2];
+const HEAD: V3 = [0, 2.25, 0];
+const AMARA_HAND: V3 = add(AMARA_FEET, [0.55, 1.05, 0.2]);
+const PARCEL_ON_DESK: V3 = [3.9, 1.3, -2.6];
+// The strongbox juts out of the wall's cut edge, half in each room, facing the reader.
+const SAFE = { x: -1.5, y: 1.5, z: 1.3, w: 3.0, h: 1.4, d: 1.7 } as const;
+const SAFE_LEFT: V3 = [SAFE.x - 0.05, SAFE.y + 0.65, SAFE.z + 0.7];
+const SAFE_RIGHT: V3 = [SAFE.x + SAFE.w + 0.05, SAFE.y + 0.65, SAFE.z + 0.7];
+const SAFE_TOP_RIGHT: V3 = [1.0, SAFE.y + SAFE.h, SAFE.z + 0.8];
+const MONITOR: V3 = [3.1, 1.78, -2.78];
+const PAGE = { x: 7.5, z: 0.05, w: 1.15, d: 1.5, y: 1.12 } as const;
+
+interface House {
+  page: Tex;
+  screen: Tex | null;
+  screenBorder?: Rgb;
+  leftLamp: Rgb;
+  rightLamp: Rgb;
+  padlock: boolean;
+  /** Parcel position, if it is in the picture; `open` lifts its lid. */
+  parcel?: { at: V3; tex: Tex; open?: number };
+  key?: V3;
+  coins: V3[];
+  timer: { hand: number; mark?: number; window?: number };
+  clock: number;
+  lever: number;
+  stacks: number;
+  amara?: false;
 }
 
-function shot(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  if (t < 1.9) {
+function dollhouse(r: Diorama, a: Assets, h: House): void {
+  r.clear([20, 12, 14], [8, 5, 7]);
+  r.fog = null;
+  r.ambient = [0.16, 0.13, 0.13];
+  r.lights = [
+    { pos: [-7.5, 4.0, -2.8], color: [1.6, 0.28, 0.2], range: 5, clipX: [-11, -0.45] },
+    { pos: [-3, 2.6, 1.6], color: [0.7, 0.14, 0.1], range: 4, clipX: [-11, -0.45] },
+    { pos: [2.0, 2.4, -2.0], color: [1.5, 1.0, 0.5], range: 3.5, clipX: [0.45, 11] },
+    { pos: [8.05, 3.1, 0.75], color: [1.5, 1.15, 0.7], range: 2.6, clipX: [0.45, 11] },
+    { pos: [3, 3.6, -3.6], color: [0.15, 0.22, 0.45], range: 3, clipX: [0.45, 11] },
+    // The diorama's own spotlight from the front, for both rooms and the wall.
+    { pos: [0, 7, 10], color: [0.5, 0.44, 0.4], range: 9 },
+  ];
+
+  // Plinth, floors, walls.
+  r.box([-11, -0.8, -4.6], [22, 0.8, 7.2], flat(C.plinth));
+  r.box([-10.6, 0, -4.4], [10.15, 0.1, 6.8], { tex: a.tiles }, { front: flat(C.redFloor) });
+  r.box([0.45, 0, -4.4], [10.15, 0.1, 6.8], { tex: a.planks }, { front: flat(C.woodDark) });
+  r.box([-10.6, 0, -4.4], [10.15, 6, 0.2], flat(C.redWall));
+  r.box([0.45, 0, -4.4], [10.15, 6, 0.2], flat(C.deskWall));
+  r.box([-10.8, 0, -4.4], [0.2, 6, 6.8], flat(C.redWall));
+  r.box([10.6, 0, -4.4], [0.2, 6, 6.8], flat(C.deskWall));
+  // The shared wall: its cut edge reads as the gutter of a double page.
+  r.box([-0.45, -0.8, -4.6], [0.9, 6.8, 7.25], flat(C.redWall), { front: flat(C.gutter, true), top: flat(C.gutter, true), right: flat(C.deskWall) });
+
+  // The strongbox through the wall, a lamp and a slot on each side.
+  r.box([SAFE.x, SAFE.y, SAFE.z], [SAFE.w, SAFE.h, SAFE.d], flat(C.steel), { front: { tex: a.safeFront }, left: { tex: a.safeFront }, right: { tex: a.safeFront } });
+  r.box([SAFE.x, SAFE.y - 0.12, SAFE.z - 0.1], [SAFE.w, 0.12, SAFE.d + 0.2], flat(C.steelDark));
+  r.box([SAFE.x + 0.15, SAFE.y + SAFE.h, SAFE.z + 0.9], [0.45, 0.24, 0.5], flat(h.leftLamp, true));
+  r.box([SAFE.x + SAFE.w - 0.6, SAFE.y + SAFE.h, SAFE.z + 0.9], [0.45, 0.24, 0.5], flat(h.rightLamp, true));
+  if (h.padlock) {
+    r.box([SAFE.x - 0.3, SAFE.y + 0.3, SAFE.z + 0.5], [0.3, 0.4, 0.4], flat(C.brass));
+    r.box([SAFE.x - 0.25, SAFE.y + 0.7, SAFE.z + 0.6], [0.2, 0.18, 0.2], flat(C.steelDark));
+  }
+  // Refund lever on the agency's side.
+  const lever = 0.35 - h.lever * 0.35;
+  r.box([SAFE.x + SAFE.w, SAFE.y + 0.25 + lever, SAFE.z + 1.0], [0.4, 0.1, 0.1], flat(C.steelDark));
+  r.box([SAFE.x + SAFE.w + 0.35, SAFE.y + 0.15 + lever, SAFE.z + 0.95], [0.15, 0.25, 0.2], flat(C.lampRed));
+
+  // ------------------------------------------ darkroom
+  r.wallCard(-8.1, 4.25, 1.2, 0.45, -4.19, flat(C.safelight, true));
+  r.box([-10.4, 0, -4.2], [4.6, 1.4, 1.4], flat(C.bench));
+  r.box([-6.1, 1.4, -3.5], [0.5, 0.18, 0.3], flat(C.post));
+  for (const x of [-10.1, -8.6, -7.1]) {
+    r.box([x, 1.4, -3.9], [1.3, 0.14, 0.9], flat(C.tray));
+    r.floorCard(x + 0.1, -3.8, 1.1, 0.7, 1.55, flat(C.chem));
+  }
+  // Enlarger.
+  r.box([-3.8, 0, -4.1], [0.9, 1.1, 0.9], flat(C.bench));
+  r.box([-3.45, 1.1, -3.85], [0.15, 2.0, 0.15], flat(C.steelDark));
+  r.box([-3.7, 2.6, -3.95], [0.7, 0.6, 0.6], flat(C.steelDark));
+  // Clothesline with prints: Amara's photo among them.
+  r.box([-10.4, 4.2, -2.4], [9.7, 0.04, 0.04], flat(C.post));
+  r.wallCard(-9.9, 3.55, 1.0, 0.62, -2.38, { color: [220, 200, 190], twoSided: true });
+  r.wallCard(-8.5, 3.5, 1.2, 0.68, -2.38, { tex: a.photo, twoSided: true });
+  r.wallCard(-6.9, 3.6, 0.9, 0.55, -2.38, { color: [210, 190, 180], twoSided: true });
+  // The deadline timer.
+  clockTex(h.timer.hand, { face: [236, 200, 190], ...(h.timer.mark === undefined ? {} : { mark: h.timer.mark }), ...(h.timer.window ? { window: h.timer.window } : {}) }, a.timer);
+  r.wallCard(-2.4, 2.7, 1.0, 1.0, -4.19, { tex: a.timer });
+  if (h.amara !== false) r.billboard(AMARA_FEET, 1.1, 2.0, { tex: SPRITES.amara });
+
+  // ------------------------------------------ night desk
+  r.wallCard(1.4, 2.4, 3.0, 2.0, -4.19, { tex: a.city, emissive: true });
+  r.box([1.3, 2.3, -4.2], [3.2, 0.12, 0.15], flat(C.woodDark));
+  r.box([2.85, 2.3, -4.2], [0.1, 2.2, 0.12], flat(C.woodDark));
+  r.wallCard(5.0, 4.75, 2.6, 0.53, -4.19, { tex: a.neon, emissive: true });
+  clockTex(h.clock, { face: [242, 232, 213], mark: 0 }, a.clock);
+  r.wallCard(8.2, 3.2, 1.0, 1.0, -4.19, { tex: a.clock });
+  // Desk, lamp, screen.
+  r.box([1.6, 0, -3.0], [3.4, 1.3, 1.2], flat(C.wood));
+  r.box([1.75, 1.3, -2.7], [0.4, 0.08, 0.4], flat(C.steelDark));
+  r.box([1.9, 1.38, -2.55], [0.08, 0.8, 0.08], flat(C.steelDark));
+  r.box([1.7, 2.1, -2.7], [0.6, 0.3, 0.55], flat(C.shade), { bottom: flat(C.bulb, true) });
+  r.box([2.4, 1.3, -2.95], [1.4, 0.95, 0.15], flat(C.screen));
+  if (h.screen) {
+    if (h.screenBorder) r.wallCard(2.44, 1.35, 1.32, 0.86, -2.795, flat(h.screenBorder, true));
+    r.wallCard(2.48, 1.38, 1.24, 0.78, -2.79, { tex: h.screen, emissive: true });
+  }
+  if (h.parcel) {
+    const [x, y, z] = h.parcel.at;
+    const lift = (h.parcel.open ?? 0) * 0.5;
+    r.box([x, y, z], [0.7, 0.42, 0.5], { tex: h.parcel.tex }, { top: lift > 0 ? { tex: h.parcel.tex, emissive: true } : { tex: h.parcel.tex } });
+    if (lift > 0) r.box([x - 0.05, y + 0.42 + lift, z - 0.05], [0.8, 0.06, 0.6], flat(C.steelDark));
+  }
+  // Layout table under its own hanging lamp, and the front page.
+  r.box([8.05, 3.6, 0.75], [0.04, 2.4, 0.04], flat(C.post));
+  r.box([7.75, 3.3, 0.45], [0.6, 0.3, 0.6], flat(C.shade), { bottom: flat(C.bulb, true) });
+  r.box([6.8, 0, -0.3], [3.0, 1.1, 2.2], flat(C.woodDark));
+  // The page glows under its lamp, so the blank hole reads as blank.
+  r.floorCard(PAGE.x, PAGE.z, PAGE.w, PAGE.d, PAGE.y, { tex: h.page, emissive: true });
+  for (let k = 0; k < h.stacks; k += 1) r.box([8.95, 1.1 + k * 0.09, 0.2 + (k % 2) * 0.03], [0.7, 0.08, 1.0], flat(C.paperStack));
+  r.billboard(EDITOR_FEET, 1.1, 2.0, { tex: SPRITES.editor });
+
+  for (const c of h.coins) r.box([c[0] - 0.17, c[1] - 0.06, c[2] - 0.17], [0.34, 0.12, 0.34], flat(C.gold, true));
+  if (h.key) r.box([h.key[0] - 0.1, h.key[1] - 0.1, h.key[2] - 0.1], [0.2, 0.2, 0.2], flat(C.key, true));
+}
+
+/** A soft glow around a screen point: the key, the lamps. */
+function halo(ctx: Ctx, at: { x: number; y: number } | null, color: string, size: number, alpha: number): void {
+  if (!at) return;
+  for (let i = 3; i >= 1; i -= 1) rect(ctx, at.x - size * i, at.y - size * i, size * i * 2, size * i * 2, color, alpha / i);
+}
+
+function anchorsFor(r: Diorama, who: Speaker[]): FrameOut['anchors'] {
+  const out: FrameOut['anchors'] = {};
+  for (const w of who) {
+    const p = r.project(add(w === 'amara' ? AMARA_FEET : EDITOR_FEET, HEAD));
+    if (p) out[w] = { x: p.x, y: p.y };
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- cameras
+
+const PAGE_CLOSE: Camera = { eye: [8.05, 3.9, 2.9], target: [8.08, 1.1, 0.85], fov: 42 };
+const PAGE_WIDE: Camera = { eye: [9.0, 4.4, 8.6], target: [5.0, 1.9, -1.3], fov: 48 };
+const HOUSE: Camera = { eye: [0, 5.0, 16], target: [0, 2.2, -1], fov: 40 };
+const STANDOFF: Camera = { eye: [0, 4.8, 9.6], target: [0, 1.9, -1.6], fov: 48 };
+const DESK: Camera = { eye: [7.8, 3.6, 6.2], target: [2.2, 1.9, -1.0], fov: 50 };
+const ROOM: Camera = { eye: [-7.8, 3.6, 6.2], target: [-2.2, 2.1, -1.0], fov: 50 };
+
+const baseHouse = (a: Assets): House => ({
+  page: a.blankPage,
+  screen: null,
+  leftLamp: C.lampIdle,
+  rightLamp: C.lampIdle,
+  padlock: false,
+  coins: [],
+  timer: { hand: 0.4 },
+  clock: 0.9,
+  lever: 0,
+  stacks: 0,
+});
+
+// ---------------------------------------------------------------- the panels
+
+type Draw = (ctx: Ctx, r: Diorama, image: ImageData, a: Assets, f: FrameState) => FrameOut;
+
+const frontPage: Draw = (ctx, r, image, a, f) => {
+  const pull = easeInOut(seg(f.t, 2.0, 5.2));
+  r.setCamera(camLerp(PAGE_CLOSE, PAGE_WIDE, pull));
+  dollhouse(r, a, { ...baseHouse(a), clock: lerp(0.9, 0.93, seg(f.t, 0, 6)), timer: { hand: 0.3 } });
+  ctx.putImageData(image, 0, 0);
+  if (f.t < 2 && blink(f)) {
+    const hole = r.project([PAGE.x + PAGE.w / 2, PAGE.y, PAGE.z + PAGE.d * 0.5]);
+    if (hole) drawLabel(ctx, 'NO PHOTO', hole.x, hole.y - 3, P.crack);
+  }
+  return { anchors: anchorsFor(r, ['editor']) };
+};
+
+const flashback: Draw = (ctx, r, image, a, f) => {
+  const shot = 2.6;
+  if (f.t >= shot + 0.15) {
+    // The frame freezes into Amara's real photo, inside the viewfinder.
     rect(ctx, 0, 0, W, H, '#000');
-    const shake = t < 1 && f.animate ? Math.round(Math.sin(f.time * 9)) : 0;
-    ctx.putImageData(f.photo.at(3), 48 + shake, 27);
+    const scale = 3;
+    const img = photoImage(a.photo, scale);
+    ctx.putImageData(img, 48, 27);
     const white = '#f6f2ea';
     for (const [x, y, sx, sy] of [[60, 38, 1, 1], [420, 38, -1, 1], [60, 232, 1, -1], [420, 232, -1, -1]] as const) {
       rect(ctx, sx > 0 ? x : x - 16, y, 16, 2, white);
       rect(ctx, x, sy > 0 ? y : y - 16, 2, 16, white);
     }
-    rect(ctx, 228, 128, 24, 1, white, 0.7);
-    rect(ctx, 228, 141, 24, 1, white, 0.7);
-    rect(ctx, 228, 128, 1, 14, white, 0.7);
-    rect(ctx, 251, 128, 1, 14, white, 0.7);
-    if (t >= 1) rect(ctx, 0, 0, W, H, '#fff', 1 - seg(t, 1, 1.6));
-    return;
+    rect(ctx, 0, 0, W, H, '#fff', 1 - seg(f.t, shot + 0.15, shot + 0.8));
+    if (f.t > shot + 1) drawLabel(ctx, 'ONE FRAME', W / 2, 244, P.paper, 1, seg(f.t, shot + 1, shot + 1.3));
+    return { anchors: {} };
   }
-  drawDarkroom(ctx);
-  drawAmara(ctx, 50, 126);
-  const print = drawPrint(ctx, f.photo, 176, 50, 2, { develop: seg(t, 2.4, 4.4), safelight: 1 });
-  drawPeg(ctx, print.x + 14, 42);
-  drawPeg(ctx, print.x + print.w - 14, 44);
-  if (t < 4.4 && blink(f)) drawLabel(ctx, 'DEVELOPING', print.x + print.w / 2, 202, P.paper);
-  rect(ctx, 0, 0, W, H, '#000', 1 - seg(t, 1.9, 2.4));
-}
+  const p = easeInOut(seg(f.t, 0, shot));
+  r.setCamera(camLerp({ eye: [3.4, 3.0, 10.5], target: [0.6, 1.0, -2.2], fov: 44 }, { eye: [0.6, 2.0, 7.6], target: [-0.1, 0.85, -2.2], fov: 36 }, p));
+  pier(r, a, f);
+  ctx.putImageData(image, 0, 0);
+  drawRain(ctx, f.time, f.animate, 0.4);
+  if (f.t > shot - 0.05) rect(ctx, 0, 0, W, H, '#fff', 0.95);
+  const head = r.project([-0.6, 1.5, -1.0]);
+  return { anchors: head ? { rescuer: { x: head.x, y: head.y } } : {} };
+};
 
-function deal(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  drawNewsroom(ctx, f.time, f.animate);
-  drawEditor(ctx, 34, 112);
-  deskFront(ctx, 0, W);
-  // Monitor with the photo.
-  rect(ctx, 96, 140, 76, 46, '#1a1418');
-  ctx.putImageData(f.photo.at(0.5), 102, 145);
-  rect(ctx, 130, 186, 12, 6, '#1a1418');
-  let landed = 0;
-  for (let k = 0; k < 5; k += 1) {
-    const p = seg(t, 0.6 + k * 0.35, 1.1 + k * 0.35);
-    if (p >= 1) landed += 1;
-    else if (p > 0) drawCoin(ctx, VAULT_AT.x + VAULT.w / 2 + (k - 2) * 3, lerp(-8, VAULT_AT.y, p * p));
-  }
-  drawVault(ctx, VAULT_AT.x, VAULT_AT.y, { open: 0, sealA: false, sealB: false, frost: 0, coins: landed }, f.time);
-  if (t > 2.7) drawLabel(ctx, 'TWO SEALS TO OPEN', VAULT_AT.x + VAULT.w / 2, 90, P.tungsten, 1, seg(t, 2.7, 3));
-}
+let insetImage: ImageData | null = null;
+const insetFor = (): ImageData => (insetImage ??= new ImageData(128, 72));
 
-function seal(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  drawDarkroom(ctx);
-  drawAmara(ctx, 40, 126);
-  const print = drawPrint(ctx, f.photo, 150, 50, 2, { safelight: 1 });
-  drawPeg(ctx, print.x + 14, 42);
-  drawPeg(ctx, print.x + print.w - 14, 44);
-  const cx = print.x + print.w - 18;
-  const cy = print.y + 18;
-  if (t >= 1.3) drawLatticeSeal(ctx, cx, cy, 14, 'amara', 1, f.animate ? seg(t, 2, 2.8) : 0);
-  const press = t < 1.4 ? easeInOut(seg(t, 0.5, 1.3)) : 1 - easeInOut(seg(t, 1.5, 2));
-  if (t < 2) drawStamper(ctx, cx, cy, press, 'amara');
-  if (t > 1.8) drawLabel(ctx, 'A NEW KIND OF SEAL', print.x + 70, 204, P.sealHi, 1, seg(t, 1.8, 2.1));
-}
-
-function yourTurn(ctx: Ctx, f: FrameState): void {
-  drawNewsroom(ctx, f.time, f.animate);
-  const print = drawPrint(ctx, f.edited, PHOTO_AT.x, PHOTO_AT.y, PHOTO_AT.scale);
-  const cx = print.x + print.w - 16;
-  const cy = print.y + 16;
-  drawLatticeSeal(ctx, cx, cy, 13, 'amara');
-  const box = f.retouched;
-  if (box && blink(f, 3)) {
-    const s = PHOTO_AT.scale;
-    const bx = print.x + box.x * s - 2;
-    const by = print.y + box.y * s - 2;
-    const bw = box.w * s + 4;
-    const bh = box.h * s + 4;
-    for (let i = 0; i < bw; i += 4) {
-      rect(ctx, bx + i, by, 2, 1, P.amber);
-      rect(ctx, bx + i, by + bh, 2, 1, P.amber);
-    }
-    for (let i = 0; i < bh; i += 4) {
-      rect(ctx, bx, by + i, 1, 2, P.amber);
-      rect(ctx, bx + bw, by + i, 1, 2, P.amber);
+let photoCache: { scale: number; img: ImageData; src: Tex } | null = null;
+function photoImage(tex: Tex, scale: number): ImageData {
+  if (photoCache && photoCache.scale === scale && photoCache.src === tex) return photoCache.img;
+  const img = new ImageData(tex.w * scale, tex.h * scale);
+  for (let y = 0; y < img.height; y += 1) {
+    for (let x = 0; x < img.width; x += 1) {
+      const s = (Math.floor(y / scale) * tex.w + Math.floor(x / scale)) * 4;
+      img.data.set(tex.data.subarray(s, s + 4), (y * img.width + x) * 4);
     }
   }
-  // The bell, on a bracket to the right.
-  rect(ctx, 404, 92, 40, 4, '#3a3036');
-  const bell = { x: 424, y: 110 };
-  const attempt = f.attempt;
-  const labelY = 194;
-  if (!attempt) {
-    drawBell(ctx, bell.x, bell.y, { scale: 2 });
-    if (!box && blink(f)) drawLabel(ctx, 'PAINT ON THE PHOTO', W / 2, labelY, P.tungsten);
-    if (box) drawLabel(ctx, 'RETOUCHED', W / 2, labelY, P.amber);
-    return;
-  }
-  const dt = f.animate ? f.time - attempt.startedAt : 1e3;
-  const outcome = attempt.outcome;
-  if (!outcome) {
-    drawBell(ctx, bell.x, bell.y, { scale: 2 });
-    if (blink(f, 3)) drawLabel(ctx, 'ASKING TESTNET', W / 2, labelY, P.amber);
-    return;
-  }
-  const after = f.animate ? dt - Math.max(outcome.at - attempt.startedAt, 0.4) : 1e3;
-  if (outcome.type === 'refused') {
-    drawCrack(ctx, cx, cy, seg(after, 0, 0.5));
-    const shake = f.animate ? Math.sin(after * 30) * 0.3 * (1 - seg(after, 0, 0.6)) : 0;
-    drawBell(ctx, bell.x, bell.y, { swing: shake, muted: true, scale: 2 });
-    if (after >= 0) drawLabel(ctx, 'REFUSED', W / 2, labelY - 4, P.crack, 2);
-  } else {
-    drawBell(ctx, bell.x, bell.y, { scale: 2 });
-    drawLabel(ctx, outcome.type === 'network' ? 'NO SIGNAL' : 'NOT REFUSED?', W / 2, labelY - 4, P.amber, 2);
-  }
+  photoCache = { scale, img, src: tex };
+  return img;
 }
 
-/** Bell ringing from `start`: swing decays, waves keep coming for a few seconds. */
-function ringing(f: FrameState, start: number): { swing: number; ring: number } {
-  const since = f.t - start;
-  if (since < 0) return { swing: 0, ring: 0 };
-  if (!f.animate) return { swing: 0, ring: 0.3 };
-  return { swing: Math.sin(since * 10) * Math.exp(-since * 0.8), ring: since < 3 ? (f.time * 1.4) % 1 : 0 };
+function pier(r: Diorama, a: Assets, f: FrameState): void {
+  r.clear([10, 14, 30], [34, 32, 42]);
+  r.fog = { color: [24, 26, 40], near: 8, far: 30 };
+  r.ambient = [0.22, 0.24, 0.32];
+  r.lights = [
+    { pos: [3.6, 3.1, -2.9], color: [1.8, 1.1, 0.55], range: 4 },
+    { pos: [-3, 6, 6], color: [0.25, 0.3, 0.45], range: 10 },
+  ];
+  r.wallCard(-18, 0, 36, 11, -14, { tex: a.skyline, emissive: true });
+  r.quad([-30, 0, -14], [30, 0, -14], [30, 0, 10], [-30, 0, 10], flat(C.water));
+  // The lamp's broken reflection.
+  for (let k = 0; k < 7; k += 1) {
+    const wob = f.animate ? Math.sin(f.time * 3 + k) * 0.15 : 0;
+    r.floorCard(3.3 + wob + (k % 2) * 0.2, -2.4 + k * 0.5, 0.5, 0.12, 0.01, flat([255, 178, 92], true));
+  }
+  r.box([-30, 0, -5], [60, 0.9, 2.4], flat(C.quay), { top: flat(C.quayTop) });
+  for (let x = 2.2; x < 9; x += 0.8) r.box([x, 0.9, -4.6], [0.08, 0.5, 0.08], flat(C.post));
+  r.box([2.2, 1.36, -4.6], [7, 0.06, 0.08], flat(C.post));
+  r.box([3.55, 0.9, -3.3], [0.1, 2.3, 0.1], flat(C.post));
+  r.box([3.35, 3.15, -3.4], [0.5, 0.12, 0.3], flat(C.post), { bottom: flat(C.lampGlow, true) });
+  // The orange boat, its motor and the rescuer reaching up; the man on the quay reaching down.
+  const bob = f.animate ? Math.sin(f.time * 2) * 0.03 : 0;
+  r.box([-2.6, 0 + bob, -1.6], [3.1, 0.42, 1.2], flat(C.boat), { top: flat([200, 70, 20]) });
+  r.box([-2.95, 0.1 + bob, -1.2], [0.35, 0.55, 0.4], flat(C.post));
+  r.billboard([-0.6, 0.35 + bob, -1.0], 1.15, 1.15, { tex: SPRITES.rescuer });
+  r.billboard([0.75, 0.9, -2.75], 0.95, 0.95, { tex: SPRITES.resident });
+  // Amara on the jetty in the foreground, seen from behind.
+  r.box([-3, 0, 3.6], [8, 0.5, 2.6], flat([70, 60, 56]));
+  r.billboard([-2.7, 0.5, 5.1], 1.1, 2.0, { tex: SPRITES.amaraBack });
 }
 
-function original(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  drawNewsroom(ctx, f.time, f.animate);
-  drawEditor(ctx, 392, 112);
-  deskFront(ctx, 0, W);
-  rect(ctx, 352, 58, 3, 16, '#3a3036');
-  rect(ctx, 352, 56, 26, 3, '#3a3036');
-  drawBell(ctx, 372, 72, { ...ringing(f, 1.9), scale: 2 });
-  const slotX = VAULT_AT.x + VAULT.w / 2 - 64;
-  const x = lerp(-140, slotX, easeOut(seg(t, 0.2, 1.2)));
-  const y = lerp(24, VAULT_AT.y + 4, easeInOut(seg(t, 1.3, 1.9)));
-  if (t < 1.9) drawPrint(ctx, f.photo, x, y, 1, { border: 3, clipY: VAULT_AT.y });
-  drawVault(ctx, VAULT_AT.x, VAULT_AT.y, { open: 0, sealA: t >= 1.9, sealB: false, frost: 0, coins: 5 }, f.time);
-  if (t > 2.2) drawLabel(ctx, 'DELIVERED', VAULT_AT.x + VAULT.w / 2, 214, P.sealHi, 2, seg(t, 2.2, 2.5));
-}
+const theCall: Draw = (ctx, r, image, a, f) => {
+  const drift = f.animate ? Math.sin(f.time * 0.3) * 0.4 : 0;
+  r.setCamera({ ...HOUSE, eye: [drift, HOUSE.eye[1], HOUSE.eye[2]] });
+  const preview = f.t > 2;
+  dollhouse(r, a, { ...baseHouse(a), screen: preview ? a.preview : null, timer: { hand: 0.45 } });
+  ctx.putImageData(image, 0, 0);
+  if (f.t < 1.4 && blink(f, 4)) {
+    const phone = r.project([-5.85, 1.6, -3.35]);
+    if (phone) drawLabel(ctx, 'RING', phone.x, phone.y - 12, P.safe);
+  }
+  if (preview) {
+    const m = r.project(add(MONITOR, [0, 0.7, 0]));
+    if (m) drawLabel(ctx, 'PREVIEW', m.x, m.y - 6, P.tungsten, 1, seg(f.t, 2, 2.3));
+  }
+  return { anchors: anchorsFor(r, ['amara', 'editor']) };
+};
 
-function agencySigns(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  const contest = f.branch === 'contest';
-  drawNewsroom(ctx, f.time, f.animate);
-  drawEditor(ctx, 34, 112);
-  const paidAt = 3.9;
-  drawAmara(ctx, 404, 112, !contest && t > paidAt && f.animate ? Math.abs(Math.sin(f.time * 6)) * 3 : 0);
-  deskFront(ctx, 0, W);
-  const { b } = vaultSockets(VAULT_AT.x, VAULT_AT.y);
-  const stamped = t >= 1;
-  const open = contest ? 0 : easeInOut(seg(t, 1.8, 2.4));
-  const flying = contest ? [] : [0, 1, 2, 3, 4].map((k) => seg(t, 2.6 + k * 0.25, 3.2 + k * 0.25));
-  const inside = contest ? 5 : flying.filter((p) => p === 0).length;
-  drawVault(ctx, VAULT_AT.x, VAULT_AT.y, { open, sealA: true, sealB: stamped, frost: contest ? seg(t, 1, 2.2) : 0, coins: inside }, f.time);
-  const press = t < 1.1 ? easeInOut(seg(t, 0.4, 1)) : 1 - easeInOut(seg(t, 1.2, 1.6));
-  if (t < 1.6) drawStamper(ctx, b[0], b[1], press, 'agency');
-  flying.forEach((p, k) => {
-    if (p <= 0 || p >= 1) return;
-    const x = lerp(VAULT_AT.x + VAULT.w / 2, 428, p);
-    const y = lerp(VAULT_AT.y + 70, 150, p) - Math.sin(p * Math.PI) * 50;
-    drawCoin(ctx, x + k, y);
+const standoff: Draw = (ctx, r, image, a, f) => {
+  const push = easeInOut(seg(f.t, 0, 7));
+  r.setCamera(camLerp({ ...STANDOFF, eye: [0, 5.2, 11.4] }, STANDOFF, push));
+  const p = easeInOut(seg(f.t, 3.4, 4.6));
+  const start: V3 = add(AMARA_HAND, [0.1, -0.1, 0]);
+  const parcel = f.t < 3.4 ? start : lerp3(start, PARCEL_ON_DESK, p);
+  dollhouse(r, a, { ...baseHouse(a), screen: a.preview, timer: { hand: 0.5 }, parcel: { at: parcel, tex: a.cipher } });
+  ctx.putImageData(image, 0, 0);
+  if (f.t > 4.6) {
+    const s = r.project(add(PARCEL_ON_DESK, [0.35, 0.8, 0.25]));
+    if (s) drawLabel(ctx, 'ENCRYPTED', s.x, s.y, P.amber, 1, seg(f.t, 4.6, 4.9));
+  }
+  return { anchors: anchorsFor(r, ['amara', 'editor']) };
+};
+
+const agencyMove: Draw = (ctx, r, image, a, f) => {
+  r.setCamera(DESK);
+  const check = since(f, 'check');
+  const lock = since(f, 'lock');
+  const coins: V3[] = [];
+  if (lock >= 0) {
+    for (let k = 0; k < 3; k += 1) {
+      const p = seg(lock, 0.2 + k * 0.25, 0.6 + k * 0.25);
+      if (p > 0 && p < 1) coins.push([SAFE_TOP_RIGHT[0] + (k - 1) * 0.15, lerp(4.6, SAFE_TOP_RIGHT[1], p * p), SAFE_TOP_RIGHT[2]]);
+    }
+  }
+  const locked = lock >= 1.1;
+  dollhouse(r, a, {
+    ...baseHouse(a),
+    screen: a.preview,
+    ...(check >= 1.1 ? { screenBorder: [130, 240, 190] as Rgb } : {}),
+    rightLamp: locked ? C.lampAmber : C.lampIdle,
+    leftLamp: locked ? C.lampAmber : C.lampIdle,
+    parcel: { at: PARCEL_ON_DESK, tex: a.cipher },
+    coins,
+    timer: { hand: 0.55 },
   });
-  if (contest) {
-    if (t > 2) drawLabel(ctx, 'FROZEN', VAULT_AT.x + VAULT.w / 2, 210, '#d6efff', 2, seg(t, 2, 2.3));
-    if (t > 2.6) drawLabel(ctx, 'NOBODY TAKES IT ALONE', VAULT_AT.x + VAULT.w / 2, 232, '#d6efff', 1, seg(t, 2.6, 2.9));
-  } else if (t > paidAt) {
-    for (let k = 0; k < 5; k += 1) drawCoin(ctx, 412 + k * 7, 186 - (k % 2) * 3);
-    drawLabel(ctx, 'PAID', 428, 96, P.brassHi, 2, seg(t, paidAt, paidAt + 0.3));
+  ctx.putImageData(image, 0, 0);
+  const parcel = r.project(add(PARCEL_ON_DESK, [0.35, 0.42, 0.25]));
+  const screen = r.project(MONITOR);
+  if (check >= 0 && parcel && screen) {
+    if (check < 1.2 || !f.animate) drawBeam(ctx, parcel.x, parcel.y, screen.x, screen.y, seg(check, 0, 0.9), P.match);
+    if (check >= 1.1) drawLabel(ctx, 'MATCH', screen.x, screen.y - 40, P.match, 2, seg(check, 1.1, 1.3));
+  } else if (check < 0 && blink(f) && parcel) {
+    drawLabel(ctx, 'YOUR MOVE', parcel.x, parcel.y - 30, P.tungsten);
   }
-}
+  if (locked) {
+    const box = r.project(SAFE_RIGHT);
+    if (box) drawLabel(ctx, 'PRICE LOCKED', box.x + 10, box.y + 46, P.amber, 1, seg(lock, 1.1, 1.4));
+  }
+  return { anchors: anchorsFor(r, ['editor']) };
+};
 
-function yearsLater(ctx: Ctx, f: FrameState): void {
-  const { t } = f;
-  drawArchive(ctx);
-  // An old document under an old-style wax seal.
-  rect(ctx, 30, 148, 84, 58, '#d8c8a8');
-  for (let k = 0; k < 6; k += 1) rect(ctx, 36, 156 + k * 6, k === 5 ? 40 : 70, 2, '#8e826e');
-  const old = { x: 96, y: 196 };
-  // Amara's framed photo with the lattice seal.
-  rect(ctx, 194, 90, 140, 84, '#3a2a20');
-  const print = drawPrint(ctx, f.photo, 200, 96, 1, { border: 2 });
-  const lattice = { x: print.x + print.w - 12, y: print.y + 12 };
-  drawLatticeSeal(ctx, lattice.x, lattice.y, 11, 'amara');
-  drawAmara(ctx, 134, 140);
-  for (let k = 0; k < 4; k += 1) drawCoin(ctx, 140 + k * 9, 230);
-  drawQuantumMachine(ctx, 410, f.time, f.animate);
-  const core = { x: 410, y: 112 };
-  drawBeam(ctx, core.x, core.y, old.x, old.y, t < 1.4 ? seg(t, 0.6, 1.2) : 0);
-  drawOldSeal(ctx, old.x, old.y, seg(t, 1.2, 2));
-  if (t > 1.6) drawLabel(ctx, 'OLD SEAL: CRACKED', 72, 128, P.crack, 1, seg(t, 1.6, 1.9));
-  drawBeam(ctx, core.x, core.y, lattice.x, lattice.y, t > 2 && t < 2.9 ? seg(t, 2, 2.5) : 0);
-  drawSparks(ctx, lattice.x, lattice.y, seg(t, 2.5, 3.2));
-  if (t > 2.6) drawLabel(ctx, 'STILL HOLDS', lattice.x - 40, 184, P.sealHi, 1, seg(t, 2.6, 2.9));
-  drawTitle(ctx, seg(t, 3.4, 4));
+const amaraMove: Draw = (ctx, r, image, a, f) => {
+  r.setCamera(ROOM);
+  const reserve = since(f, 'reserve');
+  const reservedAt = f.acts.reserve === undefined ? undefined : f.animate ? f.acts.reserve : 1e3;
+  // The hand sweeps toward the deadline and waits just before it until the reader acts.
+  const hand = reservedAt === undefined ? lerp(0.55, 0.735, easeOut(seg(f.t, 0, 5))) : lerp(0.55, 0.735, easeOut(seg(reservedAt, 0, 5)));
+  const reserved = reserve >= 0.4;
+  dollhouse(r, a, {
+    ...baseHouse(a),
+    screen: a.preview,
+    leftLamp: reserved ? C.lampRed : C.lampAmber,
+    rightLamp: reserved ? C.lampRed : C.lampAmber,
+    padlock: reserved,
+    parcel: { at: PARCEL_ON_DESK, tex: a.cipher },
+    timer: { hand, mark: 0.75, ...(reserved ? { window: 0.2 * seg(reserve, 0.4, 0.9) } : {}) },
+    key: AMARA_HAND,
+  });
+  ctx.putImageData(image, 0, 0);
+  const key = r.project(AMARA_HAND);
+  halo(ctx, key, P.brassHi, 3, f.animate ? 0.18 + 0.08 * Math.sin(f.time * 4) : 0.2);
+  const timer = r.project([-1.9, 3.2, -4.19]);
+  if (timer) {
+    if (!reserved && blink(f)) drawLabel(ctx, 'DEADLINE', timer.x, timer.y - 36, P.safe);
+    if (reserved) drawLabel(ctx, 'RESERVED', timer.x, timer.y - 36, P.amber, 1, seg(reserve, 0.4, 0.7));
+  }
+  if (key && reserved) drawLabel(ctx, 'KEY KEPT', key.x, key.y + 18, P.brassHi, 1, seg(reserve, 0.8, 1.1));
+  return { anchors: anchorsFor(r, ['amara']) };
+};
+
+const clockRuns: Draw = (ctx, r, image, a, f) => {
+  r.setCamera(camLerp({ eye: [0, 4.8, 13.5], target: [0, 2.3, -1.4], fov: 44 }, { eye: [0, 3.4, 8.6], target: [0, 2.2, -1.4], fov: 44 }, easeInOut(seg(f.t, 0, 8))));
+  const release = since(f, 'release');
+  const hand = lerp(0.735, 0.82, seg(f.t, 0, 1.2)) + (f.animate ? seg(f.t, 1.2, 30) * 0.06 : 0);
+  const pull = seg(f.t, 1.2, 1.4) - seg(f.t, 1.5, 1.9);
+  const refusedFlash = f.t > 1.4 && f.t < 2.4 && blink(f, 6);
+  const flying = release >= 0 && release < 0.9;
+  const keyAt = release < 0 ? add(AMARA_HAND, [0, f.hold * 0.25 + (f.animate ? Math.sin(f.time * 30) * 0.02 * f.hold : 0), 0]) : flying ? lerp3(AMARA_HAND, SAFE_LEFT, easeInOut(seg(release, 0, 0.9))) : undefined;
+  dollhouse(r, a, {
+    ...baseHouse(a),
+    screen: a.preview,
+    leftLamp: release >= 0.9 ? C.lampGreen : C.lampRed,
+    rightLamp: refusedFlash ? [255, 30, 20] : release >= 0.9 ? C.lampGreen : C.lampRed,
+    padlock: release < 0.9,
+    parcel: { at: PARCEL_ON_DESK, tex: a.cipher },
+    timer: { hand: Math.min(hand, 0.95), mark: 0.75, window: 0.2 },
+    clock: lerp(0.93, 0.97, seg(f.t, 0, 8)),
+    lever: f.animate ? Math.max(0, pull) : 0,
+    ...(keyAt ? { key: keyAt } : {}),
+  });
+  ctx.putImageData(image, 0, 0);
+  if (keyAt) halo(ctx, r.project(keyAt), P.brassHi, 3, 0.15 + f.hold * 0.25);
+  const box = r.project([0, SAFE.y + SAFE.h + 0.4, SAFE.z + SAFE.d]);
+  if (box) {
+    if (f.t > 1.4 && release < 0) drawLabel(ctx, 'REFUND REFUSED', box.x, box.y - 24, P.crack, 1, seg(f.t, 1.4, 1.7));
+    if (release < 0 && f.t > 2.6 && blink(f)) drawLabel(ctx, 'WINDOW CLOSING', box.x, box.y - 10, P.amber);
+    if (release >= 0.9) drawLabel(ctx, 'KEY RELEASED', box.x, box.y - 24, P.match, 2, seg(release, 0.9, 1.2));
+  }
+  return { anchors: anchorsFor(r, ['amara', 'editor']) };
+};
+
+const sameInstant: Draw = (ctx, r, image, a, f) => {
+  r.setCamera({ eye: [0, 5.0, 15.5], target: [0, 2.1, -1], fov: 42 });
+  const coins: V3[] = [];
+  for (let k = 0; k < 6; k += 1) {
+    const p = seg(f.t, 0.5 + k * 0.2, 1.2 + k * 0.2);
+    if (p > 0 && p < 1) {
+      const at = lerp3(SAFE_LEFT, add(AMARA_HAND, [0, 0.1, 0]), p);
+      coins.push([at[0], at[1] + Math.sin(p * Math.PI) * 1.2, at[2]]);
+    }
+  }
+  if (f.t >= 2.2 || !f.animate) for (let k = 0; k < 3; k += 1) coins.push(add(AMARA_HAND, [k * 0.08 - 0.08, 0.05 + k * 0.08, 0]));
+  const decrypted = easeInOut(seg(f.t, 0.6, 2.2));
+  decryptingTex(a.photo, a.cipher, decrypted, a.decrypt);
+  dollhouse(r, a, {
+    ...baseHouse(a),
+    screen: a.decrypt,
+    leftLamp: C.lampGreen,
+    rightLamp: C.lampGreen,
+    parcel: { at: PARCEL_ON_DESK, tex: a.decrypt, open: seg(f.t, 0.3, 0.8) },
+    coins,
+    timer: { hand: 0.83, mark: 0.75, window: 0.2 },
+    clock: 0.98,
+  });
+  ctx.putImageData(image, 0, 0);
+  // The double page: one gutter, two captions at the same instant.
+  const gutter = r.project([0, 3, 2.6]);
+  if (gutter) rect(ctx, gutter.x - 1, 0, 2, H, P.paper, 0.85);
+  drawLabel(ctx, 'PAYMENT RECEIVED', W * 0.25, 36, P.brassHi, 1, seg(f.t, 1.9, 2.2));
+  drawLabel(ctx, 'PHOTO DECRYPTED', W * 0.75, 36, P.match, 1, seg(f.t, 2.2, 2.5));
+  // Inset panel: the agency's screen, full size, clearing row by row.
+  if (f.t > 0.6 || !f.animate) {
+    const inset = insetFor();
+    const x = Math.round(W * 0.75 - 64);
+    const y = 188;
+    rect(ctx, x - 3, y - 3, 134, 78, P.paper);
+    inset.data.set(a.decrypt.data);
+    ctx.putImageData(inset, x, y);
+  }
+  return { anchors: anchorsFor(r, ['amara', 'editor']) };
+};
+
+const pageOne: Draw = (ctx, r, image, a, f) => {
+  r.setCamera(PAGE_CLOSE);
+  const stacks = f.animate ? Math.min(5, Math.floor(seg(f.t, 0.2, 3) * 6)) : 5;
+  dollhouse(r, a, { ...baseHouse(a), page: a.printedPage, screen: a.photo, leftLamp: C.lampGreen, rightLamp: C.lampGreen, stacks, clock: 0.0, timer: { hand: 0.85 } });
+  ctx.putImageData(image, 0, 0);
+  return { anchors: anchorsFor(r, ['editor']) };
+};
+
+const DRAWS: readonly Draw[] = [frontPage, flashback, theCall, standoff, agencyMove, amaraMove, clockRuns, sameInstant, pageOne];
+
+export function drawScene(ctx: Ctx, r: Diorama, image: ImageData, a: Assets, f: FrameState): FrameOut {
+  const out = DRAWS[f.scene]!(ctx, r, image, a, f);
+  drawChapter(ctx, SCENES[f.scene]!.title.toUpperCase());
+  drawScreenFx(ctx, f.time, f.animate);
+  return out;
 }

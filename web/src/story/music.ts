@@ -21,7 +21,9 @@ const DRIPS = new Set([16 + 11, 48 + 3]);
 const freq = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
 /** Short sound effects the comic plays on story beats. */
-export type Cue = 'page' | 'shutter' | 'coin' | 'stamp' | 'bell' | 'crack' | 'thud' | 'open' | 'frost' | 'hold' | 'win';
+export type Cue =
+  | 'page' | 'shutter' | 'coin' | 'crack' | 'thud' | 'open' | 'win'
+  | 'tick' | 'phone' | 'scan' | 'match' | 'lock' | 'unlock' | 'press';
 
 export interface Music {
   /** The comic plays music; the proof view stays silent. */
@@ -117,14 +119,6 @@ export function mountMusic(button: HTMLButtonElement): Music {
       note('triangle', freq(88), at, 0.08, 0.2);
       note('triangle', freq(93), at + 0.06, 0.22, 0.18);
     },
-    stamp: (at) => {
-      note('sine', 140, at, 0.25, 0.6, 0.002, 55);
-      noise(at, 0.1, 'lowpass', 1500, 200, 0.5);
-    },
-    bell: (at) => {
-      bell(at, 1568, 0.35, 2.2);
-      bell(at + 0.5, 1568, 0.22, 1.8);
-    },
     crack: (at) => {
       noise(at, 0.25, 'lowpass', 3000, 150, 0.7);
       note('sawtooth', 160, at, 0.35, 0.18, 0.005, 45);
@@ -134,15 +128,29 @@ export function mountMusic(button: HTMLButtonElement): Music {
       note('sawtooth', 70, at, 0.5, 0.1, 0.05, 110);
       noise(at, 0.4, 'bandpass', 400, 900, 0.15);
     },
-    frost: (at) => {
-      noise(at, 1.2, 'highpass', 3000, 9000, 0.25);
-      [96, 101, 98, 103, 100].forEach((m, k) => note('sine', freq(m), at + 0.15 + k * 0.18, 0.3, 0.06));
-    },
-    hold: (at) => {
-      note('sawtooth', 300, at, 0.3, 0.08, 0.01, 1200);
-      bell(at + 0.3, 1175, 0.25, 1.6);
-    },
     win: (at) => [74, 77, 81, 86].forEach((m, k) => note('triangle', freq(m), at + k * 0.14, 0.5, 0.12)),
+    tick: (at) => noise(at, 0.03, 'highpass', 5000, 3500, 0.25),
+    phone: (at) => {
+      for (let k = 0; k < 4; k += 1) note('square', k % 2 ? 480 : 440, at + k * 0.06, 0.06, 0.05);
+    },
+    scan: (at) => note('sine', 600, at, 0.9, 0.08, 0.05, 1400),
+    match: (at) => {
+      bell(at, 1568, 0.3, 1.4);
+      bell(at + 0.12, 2093, 0.2, 1.2);
+    },
+    lock: (at) => {
+      note('square', 900, at, 0.04, 0.12);
+      noise(at + 0.05, 0.12, 'bandpass', 1800, 600, 0.4);
+      note('triangle', 160, at + 0.05, 0.15, 0.3, 0.002, 90);
+    },
+    unlock: (at) => {
+      noise(at, 0.08, 'bandpass', 2400, 900, 0.35);
+      [69, 74, 78].forEach((m, k) => note('triangle', freq(m), at + 0.1 + k * 0.08, 0.4, 0.12));
+    },
+    press: (at) => {
+      note('triangle', 90, at, 0.25, 0.35, 0.002, 60);
+      noise(at, 0.2, 'lowpass', 900, 200, 0.3);
+    },
   };
 
   function play(at: number): void {

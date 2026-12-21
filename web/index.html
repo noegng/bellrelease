@@ -5,16 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A photographer and a news agency have never worked together. Who goes first? Try both sides of their deal in a 60-second interactive story on Stellar testnet."
+      content="Dawn edition, a blank hole on the front page. Amara has the only photo; the agency has the money. Play both sides of the sale in a 60-second comic replayed from Stellar testnet."
     />
-    <title>BellRelease · The price of a single pixel</title>
+    <title>BellRelease · Hold the front page</title>
   </head>
   <body data-view="story">
     <div id="story-view" class="story">
-      <h1 class="visually-hidden">BellRelease · The price of a single pixel</h1>
+      <h1 class="visually-hidden">BellRelease · Hold the front page</h1>
       <div class="comic" id="comic">
         <header class="story-bar">
-          <p class="story-brand">BellRelease <span>· the price of a single pixel</span></p>
+          <p class="story-brand">BellRelease <span>· hold the front page</span></p>
           <div class="story-actions">
             <button type="button" class="story-sound" id="sound" aria-pressed="true" aria-label="Music and sound effects" title="Music and sound effects">♪ On</button>
             <a class="story-skip" href="#proof">Skip to proof →</a>
@@ -22,31 +22,21 @@
         </header>
         <div class="stage">
           <canvas id="comic-canvas" width="480" height="270" role="img" aria-label=""></canvas>
+          <div class="bubbles" id="bubbles" aria-hidden="true"></div>
           <div class="stamp-slot" id="stamp-slot" aria-live="polite"></div>
         </div>
         <section class="caption" aria-live="polite" aria-labelledby="caption-title">
-          <p class="caption-step" id="caption-step">1 / 7</p>
-          <h2 id="caption-title">The shot</h2>
+          <p class="caption-step" id="caption-step">1 / 9</p>
+          <h2 id="caption-title">Hold the front page</h2>
           <p id="caption-text"></p>
-          <div class="tools" id="retouch" hidden>
-            <div class="tool-row">
-              <button type="button" data-retouch="erase">Erase the rescuer</button>
-              <button type="button" data-retouch="smoke">Add smoke</button>
-              <button type="button" data-retouch="undo">Undo all</button>
-            </div>
-            <button type="button" class="primary" id="deliver-attempt" disabled>Try to deliver</button>
-            <p class="caption-note">Paint on the photo with a mouse or a finger, or pick a retouch. Then try the delivery.</p>
-          </div>
-          <div class="tools" id="branch" hidden>
-            <div class="tool-row" role="group" aria-label="The agency’s choice">
-              <button type="button" data-branch="pay" aria-pressed="true">Sign and pay</button>
-              <button type="button" data-branch="contest" aria-pressed="false">Contest instead</button>
-            </div>
+          <div class="tools" id="moves" hidden>
+            <div class="tool-row" id="move-buttons" role="group" aria-label="Your move"></div>
+            <p class="caption-note" id="move-hint"></p>
           </div>
           <div class="ending" id="ending" hidden>
             <div class="tool-row">
               <button type="button" id="replay">Replay</button>
-              <a class="story-button primary" href="#proof">See the proof</a>
+              <a class="story-button primary" href="#proof">See the testnet proof</a>
               <a class="story-button" href="https://github.com/noegng/bellrelease" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
           </div>
@@ -56,7 +46,7 @@
           <ol class="dots" id="dots"></ol>
           <button type="button" id="next">Next →</button>
         </nav>
-        <p class="story-hint">Click the picture, or use Space, Enter and the arrow keys.</p>
+        <p class="story-hint">Click the picture or press Space to continue. Your moves are the buttons under the caption.</p>
       </div>
     </div>
     <div id="proof-view" class="proof-view" hidden>
@@ -65,22 +55,73 @@
       </nav>
       <header class="masthead">
         <h1>
-          <span class="brand">BellRelease</span> — Fund the deal, verify the file, release the fee.
+          <span class="brand">BellRelease</span> — The photo and the payment cross in one transaction.
         </h1>
         <p class="lede">
-          The agency locks <span class="num">100&nbsp;XLM</span> on testnet. The contract checks Amara’s
-          ML-DSA-65 signature at delivery and the editor’s signature for immediate payment.
-          A dispute freezes the fee. Without a dispute, Amara can claim it after the review window.
+          The comic replays sale A of prototype C, run on Stellar testnet on 21&nbsp;December&nbsp;2026:
+          no custodian, a zero-knowledge proof checked by the contract before the agency pays, and a reservation
+          that lets Amara be paid after the original deadline. Below, each recorded transaction, read again from testnet.
         </p>
-        <div class="action">
-          <button type="button" id="start" class="primary">Start Live Walkthrough</button>
-          <p class="action-note">Real testnet transactions · throwaway keys generated in this tab · no wallet.</p>
-        </div>
       </header>
+
+      <section class="layout c-proof" aria-labelledby="c-title">
+        <div class="panel">
+          <h2 id="c-title">1 · Sale A, replayed from testnet</h2>
+          <p class="panel-sub">
+            Contract <a class="mono" id="c-contract" target="_blank" rel="noopener"></a> · price
+            <span class="num" id="c-amount"></span> test XLM · recorded <span id="c-date"></span>.
+            Reading uses Horizon only: nothing is signed or sent.
+          </p>
+          <div class="action">
+            <button type="button" class="primary" id="c-reread">Read the transactions again from testnet</button>
+            <p class="action-note" id="c-reread-note">Compares each recorded status and ledger with what Horizon returns now.</p>
+          </div>
+          <ol class="replay" id="c-steps"></ol>
+          <p class="panel-sub" id="c-timeline"></p>
+          <h3>What the agency received</h3>
+          <p class="panel-sub" id="c-decrypt"></p>
+          <h3>Recorded checks</h3>
+          <ul class="checks" id="c-checks"></ul>
+          <p class="panel-sub">From a clone: <code>pnpm --dir prototype-c install &amp;&amp; pnpm --dir prototype-c testnet:verify</code>
+            re-reads the contract, its terms and the proofs (43 checks passed on 21&nbsp;Dec.&nbsp;2026).
+            <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT.md">Full report (French) ↗</a></p>
+        </div>
+
+        <div class="panel">
+          <h2 id="c-b-title">Sale B, kept separate: never reserved, refunded</h2>
+          <p class="panel-sub">Not part of the comic. Amara never reserved this sale, so after its deadline the agency
+            got its <span class="num" id="c-b-amount"></span> test XLM back. Its key was never sent anywhere.</p>
+          <ol class="replay" id="c-b-steps"></ol>
+          <p class="panel-sub" id="c-b-disclosure"></p>
+        </div>
+
+        <div class="panel limits" id="c-limits">
+          <h2>Limits of this sale</h2>
+          <p><strong>A finite window, not a guarantee.</strong> The reservation pauses refunds for
+            <span class="num" id="c-window"></span> ledgers (about an hour). If no payment transaction is included before
+            that window ends, the key is public and the agency can still be refunded. Amara reveals only with
+            at least 60 ledgers of margin; <span class="num" id="c-margin"></span> were left in sale A.</p>
+          <p><strong>Trusted setup.</strong> The circuit’s phase&nbsp;2 has a single local contribution. Whoever knows it could
+            forge a proof. In production the agency, or a ceremony it joins, must contribute.</p>
+          <p><strong>No post-quantum confidentiality.</strong> The proof (Groth16 on BN254) and the key exchange (Baby Jubjub)
+            are classical. An archived ciphertext could be decrypted by a future attacker.</p>
+          <p><strong>By design.</strong> The agency sees the preview before paying, and can redistribute the photo after.
+            The contract still accepts a payment without a prior reservation; only Amara’s client enforces the order.</p>
+          <p><strong>Testnet.</strong> One complete run, not a reliability campaign. A testnet reset will erase the contract;
+            the hashes and public offers stay in <code>prototype-c/deployments/</code>.</p>
+        </div>
+      </section>
+
+      <h2 class="section-break" id="other-checks">Separate checks from earlier versions</h2>
+      <p class="section-note">Each one stands on its own contract and is not part of the comic’s sale.</p>
 
       <section class="layout walk" aria-labelledby="walk-title">
         <div class="panel">
-          <h2 id="walk-title">1 · Live walkthrough, 60 seconds</h2>
+          <h2 id="walk-title">2 · Signed-delivery escrow, live walkthrough</h2>
+          <div class="action">
+            <button type="button" id="start" class="primary">Start live walkthrough</button>
+            <p class="action-note">This one sends real testnet transactions from throwaway keys made in this tab, only when you press Start. No wallet.</p>
+          </div>
           <p class="panel-sub" id="walk-sub">
             The deliverable is <a id="photo-link" download>amara-original.png</a>, the photo of the story, with fresh
             keys and accounts made in this tab. Press Start.
@@ -141,7 +182,7 @@
 
       <main class="layout">
         <section class="panel" aria-labelledby="verify-title">
-          <h2 id="verify-title">2 · Check a file against the paid deal</h2>
+          <h2 id="verify-title">3 · Check a file against the signed-delivery deal</h2>
           <p class="panel-sub">
             Hashes a file in your browser, then asks the paid deal
             <a class="mono" id="deal-id" target="_blank" rel="noopener"></a> whether Amara's seal covers it
@@ -208,7 +249,7 @@
         </section>
 
         <section class="panel audit" aria-labelledby="audit-title">
-          <h2 id="audit-title">3 · Audit — 10 checks of <code>pnpm verify</code></h2>
+          <h2 id="audit-title">4 · Audit — 10 checks of <code>pnpm verify</code></h2>
           <p class="panel-sub" id="audit-summary">Checking…</p>
           <ol class="checks" id="checks"></ol>
           <div class="banner" id="banner" role="alert" hidden>
@@ -218,7 +259,7 @@
           <ul class="links" id="links"></ul>
         </section>
         <section class="panel audit" aria-labelledby="resize-title">
-          <h2 id="resize-title">4 · Does the preview match?</h2>
+          <h2 id="resize-title">5 · Does the preview match? (standalone verifier)</h2>
           <p class="panel-sub">A separate testnet contract checks a zero-knowledge proof that the 64 × 36 preview
             comes from the full 128 × 72 image. The verifier receives two commitments and a proof. It never sees the pixels.</p>
           <button type="button" class="primary" id="resize-check">Check original and three changes</button>
@@ -226,7 +267,7 @@
           <a href="https://github.com/noegng/bellrelease#preview-proof">Recorded transactions and limitations ↗</a>
         </section>
         <section class="panel audit" aria-labelledby="delivery-title">
-          <h2 id="delivery-title">5 · Can the editor get the key without paying?</h2>
+          <h2 id="delivery-title">6 · Encrypted delivery with a custodian</h2>
           <p class="panel-sub">In this separate testnet sale the editor gets an encrypted file first.
             One transaction pays Amara and grants the editor the right to collect the key.
             A trusted custodian must then deliver the key privately. This check reads public records only.</p>
@@ -237,11 +278,10 @@
       </main>
 
       <section class="limits" aria-labelledby="limits-title">
-        <h2 id="limits-title">Honest limits</h2>
+        <h2 id="limits-title">Limits of the signed-delivery escrow (sections 2 to 4)</h2>
         <p>Every transaction still needs a fee-paying Ed25519 source account; the contract authorizes payout on ML-DSA-65 only.</p>
         <p>No third-party arbitrator: a Disputed deal stays frozen until the buyer signs <code>release</code>.</p>
         <p>It does not detect deepfakes. It proves which exact file was delivered, sealed and paid for.</p>
-        <p>A deal left open at setup lets the story simulate <code>deliver</code>; anyone may deliver it, in which case the page falls back to <code>verify_delivery</code> on the paid deal.</p>
       </section>
 
       <footer class="foot">

@@ -23,42 +23,8 @@ export function rect(ctx: Ctx, x: number, y: number, w: number, h: number, color
   ctx.globalAlpha = 1;
 }
 
-/** Soft rectangular glow: stacked translucent rectangles, stays blocky on purpose. */
-export function glow(ctx: Ctx, x: number, y: number, w: number, h: number, color: string, strength = 0.18, spread = 3): void {
-  for (let i = spread; i >= 1; i -= 1) {
-    rect(ctx, x - i * 2, y - i * 2, w + i * 4, h + i * 4, color, strength / i);
-  }
-}
-
-/** Bresenham line, `size` pixels thick. */
-export function line(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, color: string, size = 1): void {
-  let x = Math.round(x0);
-  let y = Math.round(y0);
-  const tx = Math.round(x1);
-  const ty = Math.round(y1);
-  const dx = Math.abs(tx - x);
-  const dy = -Math.abs(ty - y);
-  const sx = x < tx ? 1 : -1;
-  const sy = y < ty ? 1 : -1;
-  let err = dx + dy;
-  ctx.fillStyle = color;
-  for (;;) {
-    ctx.fillRect(x, y, size, size);
-    if (x === tx && y === ty) return;
-    const e2 = 2 * err;
-    if (e2 >= dy) {
-      err += dy;
-      x += sx;
-    }
-    if (e2 <= dx) {
-      err += dx;
-      y += sy;
-    }
-  }
-}
-
 // 3×5 glyphs, rows top to bottom, '1' = ink.
-const GLYPHS: Record<string, string> = {
+export const GLYPHS: Record<string, string> = {
   A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110',
   E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101',
   I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111',
@@ -97,21 +63,6 @@ export function text(ctx: Ctx, str: string, x: number, y: number, color: string,
   return textWidth(upper, scale);
 }
 
-/** Neon text: a dim halo one pixel around, then the bright tube. */
-export function neonText(ctx: Ctx, str: string, x: number, y: number, color: string, on: boolean, scale = 1): void {
-  if (!on) {
-    text(ctx, str, x, y, color, scale, 0.22);
-    return;
-  }
-  const w = textWidth(str, scale);
-  rect(ctx, x - 3, y - 3, w + 6, 5 * scale + 6, color, 0.12);
-  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
-    text(ctx, str, x + dx, y + dy, color, scale, 0.35);
-  }
-  text(ctx, str, x, y, '#ffffff', scale, 0.9);
-  text(ctx, str, x, y, color, scale, 0.55);
-}
-
 export type Sprite = { w: number; h: number; rows: readonly string[]; palette: Readonly<Record<string, string>> };
 
 export function sprite(rows: readonly string[], palette: Readonly<Record<string, string>>): Sprite {
@@ -120,24 +71,6 @@ export function sprite(rows: readonly string[], palette: Readonly<Record<string,
     throw new Error('Sprite rows must share one width');
   }
   return { w, h: rows.length, rows, palette };
-}
-
-export function drawSprite(ctx: Ctx, s: Sprite, x: number, y: number, opts: { flipY?: boolean; alpha?: number; scale?: number } = {}): void {
-  const { flipY = false, alpha = 1, scale = 1 } = opts;
-  ctx.globalAlpha = alpha;
-  const ox = Math.round(x);
-  const oy = Math.round(y);
-  for (let r = 0; r < s.h; r += 1) {
-    const row = s.rows[flipY ? s.h - 1 - r : r]!;
-    for (let c = 0; c < s.w; c += 1) {
-      const color = s.palette[row[c]!];
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(ox + c * scale, oy + r * scale, scale, scale);
-      }
-    }
-  }
-  ctx.globalAlpha = 1;
 }
 
 export const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);

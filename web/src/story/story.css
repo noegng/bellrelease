@@ -1,4 +1,5 @@
-/* The comic view: a darkroom at night. Captions are prints on photo paper. style.css keeps the proof view. */
+/* The comic view: Amara's red darkroom and the agency's amber desk. Captions are prints on photo paper;
+   speech bubbles sit over the canvas. style.css keeps the proof view. */
 
 /* `display` on .story and the tool rows would otherwise beat the hidden attribute. */
 [hidden] {
@@ -113,6 +114,7 @@ body[data-view='proof'] {
 
 .stage {
   position: relative;
+  container-type: inline-size;
   border: 3px solid #000;
   box-shadow:
     0 0 0 2px var(--line),
@@ -128,9 +130,81 @@ body[data-view='proof'] {
   background: var(--dark);
   touch-action: manipulation;
 }
-.stage canvas.paintable {
-  cursor: crosshair;
+
+/* ---------- speech bubbles ---------- */
+
+.bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bubble {
+  position: absolute;
+  margin: 0;
+  max-width: 34%;
+  padding: 0.35em 0.6em 0.4em;
+  transform: translate(-50%, calc(-100% - 1.4em));
+  background: #fffaf0;
+  color: #1d1412;
+  border: 2px solid #1d1412;
+  border-radius: 0.9em;
+  font: 700 clamp(11px, 2.3cqw, 20px) / 1.2 var(--sans);
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 0.55);
+  animation: bubble-in 180ms ease-out both;
+}
+/* The tail points down to the speaker's head. */
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -0.7em;
+  width: 0.9em;
+  height: 0.9em;
+  background: inherit;
+  border-right: 2px solid #1d1412;
+  border-bottom: 2px solid #1d1412;
+  transform: translateX(-50%) rotate(45deg) skew(8deg, 8deg);
+}
+.bubble--amara {
+  border-color: #b3261a;
+}
+.bubble--amara::after {
+  border-color: #b3261a;
+}
+.bubble--editor {
+  border-color: #8a5a10;
+}
+.bubble--editor::after {
+  border-color: #8a5a10;
+}
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 0.9em)) scale(0.9);
+  }
+}
+
+/* ---------- the reader's moves ---------- */
+
+.caption button.hold {
+  --hold: 0;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.caption button.hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #b3261a;
+  transform: scaleX(var(--hold));
+  transform-origin: left;
 }
 
 /* ---------- proof stamp: a rubber stamp ---------- */
@@ -379,8 +453,15 @@ body[data-view='proof'] {
   }
 }
 
+@media (max-width: 720px) {
+  .bubble {
+    max-width: 44%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stamp--in {
+  .stamp--in,
+  .bubble {
     animation: none;
   }
 }
