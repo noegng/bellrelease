@@ -79,14 +79,14 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Your move: the agency',
-    caption: 'You’re the editor. Check every tile of the encrypted Full HD photo against the preview. Then lock the fee on Stellar.',
+    caption: 'You’re the editor. On your computer, verify each Full HD tile’s proof against the preview. Then lock the fee on Stellar.',
     alt: 'At the night desk, the sealed parcel sits next to the screen showing the preview. When you check, a beam links the parcel to the preview and a grid fills tile by tile and HD Match lights up. When you lock the price, coins drop into the strongbox and its lamp turns amber. Editor: “It matches.” Editor: “Price locked.”',
     bubbles: [
       { who: 'editor', text: 'It matches.', at: 1.2, act: 'check' },
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
-      { key: 'check', label: 'Check every tile', done: 'Checked: it matches', hint: 'The editor’s computer checks the proofs without opening the photo.' },
+      { key: 'check', label: 'Replay local check', done: 'Checked: it matches', hint: 'The editor’s computer checks the proofs without opening the photo.' },
       { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Stellar ties the payment to the exact offer you checked.', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },
@@ -107,7 +107,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Behind the scenes',
-    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Watch what happens when the agency tries to take the money back.',
+    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Stellar rejects a simulated refund before the deadline.',
     alt: 'Both rooms cut open around the strongbox. First, a padlock snaps onto Amara’s side of the strongbox while she still holds the key, opening extra time past the deadline mark. The clocks tick; on the agency’s side, the refund lever bounces back and the strongbox flashes red. Editor: “Refund?” Then the key flies from Amara’s hand into the strongbox and both lamps turn green. Amara: “Key sent.”',
     bubbles: [
       { who: 'editor', text: 'Refund?', at: 2.2 },
@@ -131,7 +131,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Front page. Photo by Amara.',
-    caption: 'The editor checked every tile with zero-knowledge proofs before paying. Now the full picture is on the front page. Want to check the payment yourself?',
+    caption: 'The editor checked every tile with zero-knowledge proofs before paying. Now the full picture is on the front page. Check the real testnet payment for a NASA photo.',
     alt: 'The same front page on the same table, framed exactly as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
     bubbles: [{ who: 'editor', text: 'Print it.', at: 1.2 }],
     stamp: { id: 'proof', at: 2.6 },

@@ -857,3 +857,30 @@ tbody th {
     display: none;
   }
 }
+
+.tile-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-block: 1.5rem;
+  text-align: left;
+  line-height: 1.5;
+}
+.tile-demo :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tile-demo canvas { image-rendering: pixelated; margin-top: .5rem; }
+.tile-demo code { display: block; overflow-wrap: anywhere; }
+.tile-demo p { margin-block: .75rem; }
+#tile-result { font-weight: bold; }
+@media (max-width: 640px) {
+  .tile-demo { grid-template-columns: minmax(0, 1fr); }
+  .tile-demo > div:first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .tile-demo canvas { margin: 0; }
+}

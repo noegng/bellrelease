@@ -62,10 +62,27 @@
         <section class="masthead">
           <h1>The real Stellar sale behind the comic.</h1>
           <p class="lede">
-            The comic illustrates a rescue. The actual <strong>Full HD sale</strong> used this NASA photo of Buzz Aldrin.
+            The comic illustrates a rescue. The actual <strong>Full HD sale</strong> used NASA’s photo of Buzz Aldrin (AS11-40-5903).
             The buyer checked 225 proofs locally before locking the fee on Stellar.
           </p>
-          <img src="../prototype-c/deployments/hd-preview-deal-1.png" width="240" height="135" alt="Buyer’s preview of Buzz Aldrin on the Moon, NASA AS11-40-5903" />
+          <div class="tile-demo">
+            <div>
+              <img src="../prototype-c/deployments/hd-preview-deal-1.png" width="240" height="135" alt="Buyer’s preview of Buzz Aldrin on the Moon, NASA AS11-40-5903" />
+              <canvas id="tile" width="16" height="9" aria-label="Enlarged central tile of the NASA preview"></canvas>
+            </div>
+            <div>
+              <h2>Would one changed pixel pass?</h2>
+              <p>Try the center tile of Sale A’s preview, shown enlarged. Your browser compares its pixels with the Poseidon commitment published with that tile’s proof.</p>
+              <button type="button" id="tile-toggle">Change one pixel</button>
+              <p id="tile-result" role="status"></p>
+              <details>
+                <summary>Compare commitments</summary>
+                Published <code id="tile-expected"></code>
+                Computed <code id="tile-actual"></code>
+              </details>
+              <p>This checks the preview only. It neither verifies the Groth16 proof nor contacts Stellar. Check the payment separately below.</p>
+            </div>
+          </div>
           <div class="proof-summary">
             <div class="summary-cell">
               <p class="summary-label">Soroban contract</p>
@@ -117,7 +134,7 @@
               <ul class="checks" id="c-checks"></ul>
               <p class="panel-sub">
                 From a clone: <code>pnpm --dir prototype-c install &amp;&amp; pnpm --dir prototype-c hd:verify</code>
-                (29 checks passed). <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT-HD.md" target="_blank" rel="noopener">Full technical report (FR) ↗</a>
+                (28 checks plus one optional Wasm check). <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT-HD.md" target="_blank" rel="noopener">Full technical report (FR) ↗</a>
               </p>
             </details>
           </div>
@@ -339,7 +356,7 @@
               </p>
               <div class="action">
                 <button type="button" class="primary" id="check-delivery">Check payment and key access</button>
-                <a href="https://github.com/noegng/bellrelease#encrypted-delivery" target="_blank" rel="noopener">How it works &amp; trust boundary ↗</a>
+                <a href="https://github.com/noegng/bellrelease/blob/main/delivery/README.md" target="_blank" rel="noopener">How it works &amp; trust boundary ↗</a>
               </div>
               <div class="sim-output" role="status" id="delivery-results">Compares payment, insufficient funds, cancellation and another buyer.</div>
             </div>

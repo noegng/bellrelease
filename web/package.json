@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@noble/post-quantum": "^0.5.4",
-    "@stellar/stellar-sdk": "17.5.0"
+    "@stellar/stellar-sdk": "17.5.0",
+    "poseidon-lite": "^0.3.0"
   },
   "devDependencies": {
+    "pngjs": "^7.0.0",
     "typescript": "^5.7.3",
     "vite": "^7.3.0"
   }
