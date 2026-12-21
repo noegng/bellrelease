@@ -8,7 +8,6 @@ BellRelease lets the agency put the fee in escrow before Amara shares the origin
 
 **[Play Amara’s story →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
-[![Scene 4 of the comic: the judge erased the rescuer, the live testnet simulation refused the delivery and the bell stayed silent](docs/story-file-swap-refused.png)](https://noegng.github.io/bellrelease/#scene-4)
 
 ---
 
@@ -52,6 +51,23 @@ Amara’s story is fictional. **Every transaction below was signed and recorded 
 
 [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CDB32GNHCKZSO5RXDJ3LWI4O7E5SXVSMCOQF5G4QHRLMAZVGUF5LBEQO) · [Deployment details](deployments/testnet.json) · [Transaction hashes and signatures](deployments/testnet-proof.json)
 
+## Preview proof
+
+Can the editor check the preview before receiving the original? In **See the proof → 4**, replay four examples against an [independent Soroban verifier](https://stellar.expert/explorer/testnet/contract/CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA). Each transaction succeeded. The boolean returned by the contract tells you whether the proof passed.
+
+| Recorded input | Verifier result |
+|---|---|
+| Original and preview | [`true`](https://stellar.expert/explorer/testnet/tx/f25e3ce6bafd0336e0d5521f7e45e61d280204fde867071e0fd46344d1934656) |
+| Rescuer erased | [`false`](https://stellar.expert/explorer/testnet/tx/6d5d9f261a1b3456ef3d09709ded041c922e10c72370b6ff3715313fea88706e) |
+| Preview enlarged back to full size | [`false`](https://stellar.expert/explorer/testnet/tx/99492092c58cee2c8af630131ce129a02429709672e8a11d420b4eaebd2099d9) |
+| Modified proof | [`false`](https://stellar.expert/explorer/testnet/tx/f5c8ef23e9a6145663eca7fda0048fd99c5f2543b344f047631317a0181efc86) |
+
+The [Circom circuit](zk/circuits/resize_2x2_bound_lib.circom) averages every 2 × 2 block of the 128 × 72 RGB image, rounding down per channel. A single Groth16 proof binds the full image and the 64 × 36 preview to two Poseidon commitments. The [fixed-key verifier](zk/contract/src/lib.rs) receives no pixels. The sample photo itself is public.
+
+The [proof](zk/proof.json), [public inputs](zk/public.json), [verification key](zk/vkey.json) and [testnet record](zk/testnet_deployment.json) are included. One local proving run took 6.19 seconds and about 5.3 GB of peak memory, excluding setup. The browser replays the proof. A single participant performed phase two of the setup for this testnet experiment.
+
+This checks consistency with the committed pixels. It cannot certify camera provenance or rule out an image enlarged before commitment. The escrow signs a PNG digest separately. It does not enforce this proof, encrypt the photo or exchange a decryption key for payment.
+
 ## How to run
 
 With Node.js 22.12+ and pnpm, run the ten verification checks without a wallet, secrets or environment variables.
@@ -67,6 +83,8 @@ The checks cover the sample files, signatures, contract state, payment, rejectio
 
 | Task | Command |
 |---|---|
+| Replay the four preview checks | `pnpm verify:preview` |
+| Test the independent verifier | `cargo test --manifest-path zk/contract/Cargo.toml` |
 | Start the comic locally | `pnpm --dir web install && pnpm web:dev` |
 | Run TypeScript tests | `pnpm test` |
 | Run contract tests | `cargo test` |

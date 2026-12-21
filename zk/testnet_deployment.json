@@ -1,0 +1,357 @@
+{
+  "schema": "bellrelease-a-full-testnet-deployment-v1",
+  "deployedAtUtc": "2026-12-21T00:14:10.503Z",
+  "demoOnlyWarning": "Single-contributor local Phase 2 ceremony for testnet demonstration ONLY. Production requires a multi-party Phase 2 ceremony.",
+  "network": {
+    "name": "Stellar Testnet",
+    "passphrase": "Test SDF Network ; September 2015",
+    "rpcUrl": "https://soroban-testnet.stellar.org",
+    "horizonUrl": "https://horizon-testnet.stellar.org",
+    "protocolVersion": 30
+  },
+  "ephemeralDeployerAccount": {
+    "publicKey": "GD7QCPGINQHWYO3EJBRPNZ44U54ZYCUHXSKARP2PAO3ZBV5KV3A4DXXF",
+    "fundingSource": "Stellar Testnet Friendbot (disposable in-memory keypair, secret never stored or logged)",
+    "balanceAfterFriendbotXlm": "10000.0000000",
+    "balanceAfterAllTxsXlm": "9982.9871312",
+    "totalRealTestnetFeesStroops": 170128688,
+    "totalRealTestnetFeesXlm": "17.0128688"
+  },
+  "contract": {
+    "contractId": "CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA",
+    "wasmHashHex": "f69b5706d2f367f65b997baf23b409190d175e69e3e20fe714bacab02427c96b",
+    "wasmSizeBytes": 7070,
+    "wasmSha256Hex": "f69b5706d2f367f65b997baf23b409190d175e69e3e20fe714bacab02427c96b",
+    "vkSha256Hex": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea",
+    "circuitInfo": {
+      "width": 128,
+      "height": 72,
+      "out_width": 64,
+      "out_height": 36,
+      "public_inputs": 2,
+      "vk_sha256": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea"
+    },
+    "ttlExtendedToLedgers": 500000
+  },
+  "transactions": {
+    "uploadContractWasm": {
+      "simulation": {
+        "ok": true,
+        "latestLedger": 6357671,
+        "minResourceFeeStroops": 47247288,
+        "instructions": 7050817,
+        "diskReadBytes": 0,
+        "writeBytes": 7172,
+        "returnValue": "f69b5706d2f367f65b997baf23b409190d175e69e3e20fe714bacab02427c96b"
+      },
+      "onChain": {
+        "status": "SUCCESS",
+        "hash": "50f46b1f95691c650e1149995537ea77771184dfbfc7c7e2a496678be7d3591f",
+        "ledger": 6357672,
+        "createdAt": "2026-12-21T00:13:36Z",
+        "feeChargedStroops": 41082757,
+        "feeChargedXlm": "4.1082757",
+        "maxFeeStroops": 47347288,
+        "returnValue": "f69b5706d2f367f65b997baf23b409190d175e69e3e20fe714bacab02427c96b",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/50f46b1f95691c650e1149995537ea77771184dfbfc7c7e2a496678be7d3591f",
+        "resources": {
+          "instructions": 7050817,
+          "diskReadBytes": 0,
+          "writeBytes": 7172,
+          "declaredResourceFeeStroops": 47247288,
+          "nonRefundableFeeChargedStroops": 22978,
+          "refundableFeeChargedStroops": 41059679,
+          "rentFeeChargedStroops": 41059581
+        }
+      }
+    },
+    "createCustomContract": {
+      "simulation": {
+        "ok": true,
+        "latestLedger": 6357672,
+        "minResourceFeeStroops": 102355,
+        "instructions": 735352,
+        "diskReadBytes": 0,
+        "writeBytes": 104,
+        "returnValue": "CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA"
+      },
+      "onChain": {
+        "status": "SUCCESS",
+        "hash": "b2a206572e88eaade732c904bd1cb274907b0ea4611676277aede8d3df99b2fb",
+        "ledger": 6357673,
+        "createdAt": "2026-12-21T00:13:41Z",
+        "feeChargedStroops": 85355,
+        "feeChargedXlm": "0.0085355",
+        "maxFeeStroops": 202355,
+        "returnValue": "CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/b2a206572e88eaade732c904bd1cb274907b0ea4611676277aede8d3df99b2fb",
+        "resources": {
+          "instructions": 735352,
+          "diskReadBytes": 0,
+          "writeBytes": 104,
+          "declaredResourceFeeStroops": 102355,
+          "nonRefundableFeeChargedStroops": 3280,
+          "refundableFeeChargedStroops": 81975,
+          "rentFeeChargedStroops": 81877
+        }
+      }
+    },
+    "extendFootprintTtl": {
+      "simulation": {
+        "ok": true,
+        "latestLedger": 6357673,
+        "minResourceFeeStroops": 148259482,
+        "instructions": 0,
+        "diskReadBytes": 0,
+        "writeBytes": 0
+      },
+      "onChain": {
+        "status": "SUCCESS",
+        "hash": "9d99133a1387a6e9ad98801261c5974d53d603562b69afe200a4ad0531a0cc19",
+        "ledger": 6357674,
+        "feeChargedStroops": 128917712,
+        "feeChargedXlm": "12.8917712",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/9d99133a1387a6e9ad98801261c5974d53d603562b69afe200a4ad0531a0cc19",
+        "resources": {
+          "instructions": 0,
+          "diskReadBytes": 0,
+          "writeBytes": 0,
+          "declaredResourceFeeStroops": 148259482,
+          "nonRefundableFeeChargedStroops": 1232,
+          "refundableFeeChargedStroops": 128916380,
+          "rentFeeChargedStroops": 128916380
+        }
+      }
+    },
+    "verifyValidOriginal": {
+      "simulation": {
+        "ok": true,
+        "latestLedger": 6357674,
+        "minResourceFeeStroops": 15423,
+        "instructions": 27867318,
+        "diskReadBytes": 0,
+        "writeBytes": 0,
+        "returnValue": true
+      },
+      "onChain": {
+        "status": "SUCCESS",
+        "hash": "f25e3ce6bafd0336e0d5521f7e45e61d280204fde867071e0fd46344d1934656",
+        "ledger": 6357675,
+        "createdAt": "2026-12-21T00:13:51Z",
+        "feeChargedStroops": 10716,
+        "feeChargedXlm": "0.0010716",
+        "maxFeeStroops": 115423,
+        "returnValue": true,
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/f25e3ce6bafd0336e0d5521f7e45e61d280204fde867071e0fd46344d1934656",
+        "resources": {
+          "instructions": 27867318,
+          "diskReadBytes": 0,
+          "writeBytes": 0,
+          "declaredResourceFeeStroops": 15423,
+          "nonRefundableFeeChargedStroops": 10596,
+          "refundableFeeChargedStroops": 20,
+          "rentFeeChargedStroops": 0
+        }
+      }
+    },
+    "verifyNegativeOnChain": {
+      "retouchedOrigCommitment": {
+        "description": "amara-retouched.png (rescuer erased) origCommitment + original previewCommitment",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357675,
+          "minResourceFeeStroops": 15423,
+          "instructions": 27867318,
+          "diskReadBytes": 0,
+          "writeBytes": 0,
+          "returnValue": false
+        },
+        "onChain": {
+          "status": "SUCCESS",
+          "hash": "6d5d9f261a1b3456ef3d09709ded041c922e10c72370b6ff3715313fea88706e",
+          "ledger": 6357676,
+          "createdAt": "2026-12-21T00:13:56Z",
+          "feeChargedStroops": 10716,
+          "feeChargedXlm": "0.0010716",
+          "maxFeeStroops": 115423,
+          "returnValue": false,
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/6d5d9f261a1b3456ef3d09709ded041c922e10c72370b6ff3715313fea88706e",
+          "resources": {
+            "instructions": 27867318,
+            "diskReadBytes": 0,
+            "writeBytes": 0,
+            "declaredResourceFeeStroops": 15423,
+            "nonRefundableFeeChargedStroops": 10596,
+            "refundableFeeChargedStroops": 20,
+            "rentFeeChargedStroops": 0
+          }
+        }
+      },
+      "upscaledThumbnail": {
+        "description": "2x2 nearest-neighbor upscaled 64x36 thumbnail (identical preview) origCommitment + previewCommitment",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357676,
+          "minResourceFeeStroops": 15423,
+          "instructions": 27867318,
+          "diskReadBytes": 0,
+          "writeBytes": 0,
+          "returnValue": false
+        },
+        "onChain": {
+          "status": "SUCCESS",
+          "hash": "99492092c58cee2c8af630131ce129a02429709672e8a11d420b4eaebd2099d9",
+          "ledger": 6357677,
+          "createdAt": "2026-12-21T00:14:01Z",
+          "feeChargedStroops": 10716,
+          "feeChargedXlm": "0.0010716",
+          "maxFeeStroops": 115423,
+          "returnValue": false,
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/99492092c58cee2c8af630131ce129a02429709672e8a11d420b4eaebd2099d9",
+          "resources": {
+            "instructions": 27867318,
+            "diskReadBytes": 0,
+            "writeBytes": 0,
+            "declaredResourceFeeStroops": 15423,
+            "nonRefundableFeeChargedStroops": 10596,
+            "refundableFeeChargedStroops": 20,
+            "rentFeeChargedStroops": 0
+          }
+        }
+      },
+      "tamperedProofNegA": {
+        "description": "Negated pi_a (-A, valid curve point) with valid commitments",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357677,
+          "minResourceFeeStroops": 15423,
+          "instructions": 27867318,
+          "diskReadBytes": 0,
+          "writeBytes": 0,
+          "returnValue": false
+        },
+        "onChain": {
+          "status": "SUCCESS",
+          "hash": "f5c8ef23e9a6145663eca7fda0048fd99c5f2543b344f047631317a0181efc86",
+          "ledger": 6357678,
+          "createdAt": "2026-12-21T00:14:06Z",
+          "feeChargedStroops": 10716,
+          "feeChargedXlm": "0.0010716",
+          "maxFeeStroops": 115423,
+          "returnValue": false,
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/f5c8ef23e9a6145663eca7fda0048fd99c5f2543b344f047631317a0181efc86",
+          "resources": {
+            "instructions": 27867318,
+            "diskReadBytes": 0,
+            "writeBytes": 0,
+            "declaredResourceFeeStroops": 15423,
+            "nonRefundableFeeChargedStroops": 10596,
+            "refundableFeeChargedStroops": 20,
+            "rentFeeChargedStroops": 0
+          }
+        }
+      }
+    }
+  },
+  "simulatedOnlyChecks": {
+    "vkSha256": {
+      "ok": true,
+      "latestLedger": 6357674,
+      "minResourceFeeStroops": 6394,
+      "instructions": null,
+      "diskReadBytes": null,
+      "writeBytes": null,
+      "returnValue": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea"
+    },
+    "circuitInfo": {
+      "ok": true,
+      "latestLedger": 6357674,
+      "minResourceFeeStroops": 6871,
+      "instructions": null,
+      "diskReadBytes": null,
+      "writeBytes": null,
+      "returnValue": {
+        "width": 128,
+        "height": 72,
+        "out_width": 64,
+        "out_height": 36,
+        "public_inputs": 2,
+        "vk_sha256": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea"
+      }
+    },
+    "negativeCases": {
+      "pixel13to14OrigCommitment": {
+        "description": "pixel (0,0) R 13->14 origCommitment + original previewCommitment",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357678,
+          "minResourceFeeStroops": 15423,
+          "instructions": null,
+          "diskReadBytes": null,
+          "writeBytes": null,
+          "returnValue": false
+        }
+      },
+      "pixel13to12Collision": {
+        "description": "pixel (0,0) R 13->12 (identical 2x2 preview) origCommitment + previewCommitment",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357678,
+          "minResourceFeeStroops": 15423,
+          "instructions": null,
+          "diskReadBytes": null,
+          "writeBytes": null,
+          "returnValue": false
+        }
+      },
+      "swappedCommitments": {
+        "description": "Swapped [previewCommitment, origCommitment]",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357678,
+          "minResourceFeeStroops": 15423,
+          "instructions": null,
+          "diskReadBytes": null,
+          "writeBytes": null,
+          "returnValue": false
+        }
+      },
+      "tamperedProofNegC": {
+        "description": "Negated pi_c (-C, valid curve point) with valid commitments",
+        "simulation": {
+          "ok": true,
+          "latestLedger": 6357678,
+          "minResourceFeeStroops": 15423,
+          "instructions": null,
+          "diskReadBytes": null,
+          "writeBytes": null,
+          "returnValue": false
+        }
+      },
+      "nonCanonicalScalarOrigPlusR": {
+        "description": "Scalar malleability attempt (origCommitment + r >= r) rejected before Fr reduction",
+        "expectedError": "Error(Contract, #1)",
+        "simulation": {
+          "ok": false,
+          "error": "HostError: Error(Contract, #1)"
+        }
+      },
+      "invalidOffCurveG1": {
+        "description": "Off-curve G1 point (1, 1) in proof.a rejected",
+        "expectedError": "Error(Contract, #2)",
+        "simulation": {
+          "ok": false,
+          "error": "HostError: Error(Contract, #2)"
+        }
+      },
+      "invalidOffCurveG2": {
+        "description": "Off-curve G2 point in proof.b rejected by Soroban host bn254 pairing_check",
+        "expectedError": "Error(Crypto, InvalidInput)",
+        "simulation": {
+          "ok": false,
+          "error": "HostError: Error(Crypto, InvalidInput)"
+        }
+      }
+    }
+  }
+}

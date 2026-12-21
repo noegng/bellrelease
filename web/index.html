@@ -217,6 +217,14 @@
           </div>
           <ul class="links" id="links"></ul>
         </section>
+        <section class="panel audit" aria-labelledby="resize-title">
+          <h2 id="resize-title">4 · Does the preview match?</h2>
+          <p class="panel-sub">A separate testnet contract checks a zero-knowledge proof that the 64 × 36 preview
+            comes from the full 128 × 72 image. The verifier receives two commitments and a proof. It never sees the pixels.</p>
+          <button type="button" class="primary" id="resize-check">Check original and three changes</button>
+          <div class="panel-sub" id="resize-results" role="status">Read-only simulations. This experiment does not control payment.</div>
+          <a href="https://github.com/noegng/bellrelease#preview-proof">Recorded transactions and limitations ↗</a>
+        </section>
       </main>
 
       <section class="limits" aria-labelledby="limits-title">

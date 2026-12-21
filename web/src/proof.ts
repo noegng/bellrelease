@@ -1,6 +1,7 @@
 // The engineers' view (#proof): live walkthrough with fresh keys, file and contract checks, portable
 // receipt, and the ten checks of `pnpm verify`. main.ts imports it the first time the view opens.
-import { StrKey } from '@stellar/stellar-sdk/base';
+import { cases, resizeArgs, verifier } from "./resize";
+import { StrKey, scValToNative } from '@stellar/stellar-sdk/base';
 import {
   bytesToHex,
   hexToBytes,
@@ -18,6 +19,7 @@ import {
   readExecutable,
   releaseTransfer,
   simulateDisputedClaim,
+  simulate,
   simulateVerifyDelivery,
 } from './stellar';
 import {
@@ -467,3 +469,29 @@ el('retry').addEventListener('click', () => void runAudit());
 // Auto-run when the view first opens so judges see live results immediately.
 void runAudit();
 void verifyContract(contractInput.value);
+
+// These are fixed public examples. Checking them never opens or changes a deal.
+const resizeButton = document.querySelector<HTMLButtonElement>('#resize-check')!;
+resizeButton.onclick = async () => {
+  const output = document.getElementById('resize-results')!;
+  resizeButton.disabled = true;
+  output.textContent = 'Checking four examples on Stellar testnet…';
+  try {
+    const results = await Promise.all(cases.map(async ({label, input, expected}) => {
+      const result = await simulate(verifier, 'verify', ...resizeArgs(input));
+      if (!result.ok) return label + ' — simulation failed';
+      const value = scValToNative(result.retval);
+      if (value !== expected) return label + ' — unexpected result';
+      return label + (value ? ' — accepted' : ' — rejected');
+    }));
+    output.replaceChildren(...results.map(text => {
+      const row = document.createElement('div');
+      row.textContent = text;
+      return row;
+    }));
+  } catch {
+    output.textContent = 'Could not reach the verifier. Retry or check the recorded transactions.';
+  } finally {
+    resizeButton.disabled = false;
+  }
+};

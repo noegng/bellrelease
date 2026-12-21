@@ -1,0 +1,116 @@
+{
+  "schema": "bellrelease-groth16-bn254-bundle-v1",
+  "demoOnlyWarning": "Single-contributor local Phase 2 ceremony for testnet demonstration ONLY. Production requires a multi-party Phase 2 ceremony.",
+  "circuit": {
+    "name": "resize_2x2_bound",
+    "width": 128,
+    "height": 72,
+    "outWidth": 64,
+    "outHeight": 36,
+    "constraints": 335943,
+    "publicInputs": 2
+  },
+  "fixtures": {
+    "original": {
+      "file": "repo/fixtures/amara-original.png",
+      "pngBytes": 27788,
+      "sha256Png": "4a58147732d0f262b0d47c1e6c50b6413958ebc40c6cc1b8a8f1127a6179a15c",
+      "sha256Rgb": "2ead53539b04016b463335ab2bdba7c027cec90de82076508c649594250c2d76"
+    },
+    "retouched": {
+      "file": "repo/fixtures/amara-retouched.png",
+      "pngBytes": 27788,
+      "sha256Png": "7257a9253da98daf0dee18be1928d1449df7b5fc666400e724d0b9162ddc6f48",
+      "sha256Rgb": "6d853ae8c8fed8a425c24319b2b4d87bcbdb30e16843f510369d77990b5e2a32"
+    }
+  },
+  "vk": {
+    "canonicalBytesLength": 640,
+    "vkSha256Hex": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea"
+  },
+  "valid": {
+    "publicSignalsDecimal": [
+      "13972382654484203752909268036087026979526544401275057413740758499342846914327",
+      "15813438634929683904615996269585922773199520414947983713835926775647737349224"
+    ],
+    "origCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
+    "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+    "proof": {
+      "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+      "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+      "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+    }
+  },
+  "negativeCases": {
+    "retouchedOrigCommitment": {
+      "description": "amara-retouched.png (rescuer erased) origCommitment + original previewCommitment",
+      "origCommitmentHex": "2d80996a2a566ce6d600b5d9fc02f54a299b5503e466360757aebdc23d7bd20b",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "pixel13to14OrigCommitment": {
+      "description": "pixel (0,0) R 13->14 origCommitment + original previewCommitment",
+      "origCommitmentHex": "043fb61b53618bd05ffd5a3b2e0e8bc40f39d2492f27e1aa77a8d8f4ffa789eb",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "pixel13to12Collision": {
+      "description": "pixel (0,0) R 13->12 (identical 2x2 preview) origCommitment + previewCommitment",
+      "origCommitmentHex": "0a11ab4ad3f1f827ab7753099d26e2c4f59ab2664a5776e5f7bb2b837245dc9a",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "upscaledThumbnail": {
+      "description": "2x2 nearest-neighbor upscaled 64x36 thumbnail (identical preview) origCommitment + previewCommitment",
+      "origCommitmentHex": "035ca6bf32f093c7611d11df43f4c50680a6e22ae7bc159d171e09f3415ba3b6",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "swappedCommitments": {
+      "description": "Swapped [previewCommitment, origCommitment]",
+      "origCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "previewCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "tamperedProofNegA": {
+      "description": "Negated pi_a (-A, valid curve point) with valid commitments",
+      "origCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac238d5568b4427ed288c74fae38cf695391076da587f6472dc2352d9d62819d57",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a85482bbf3ffcc676de6ed398734161880d127b77dcb0e0757de4b4b9bc465bcd9709"
+      }
+    },
+    "tamperedProofNegC": {
+      "description": "Negated pi_c (-C, valid curve point) with valid commitments",
+      "origCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
+      "previewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+      "proof": {
+        "aHex": "1467fc96720b6a4d02f38f4419657f5cf441b64ff1002c7e1a7fcf7d0cd4b8ac0cd6f90a2cef21572f88f60848b1ef0a0679fcebe07b835f79eb5e7975fb5ff0",
+        "bHex": "1df4101cb9bfdf3b11b914c756754016c335fdaee9ccf0d886d5a13a9e44b20b22ca76db2021ecd196783fb339b3ad3e305191e77f51ac546339b7d80bf30e5f18b2ad26cb38ec7879edbeeb71ddc62aa9adf8266ef4421089cc49a9037d6cd0064e25e14f0a2e10355031b0461a48fb84536cdfd3595364e7883874f842b530",
+        "cHex": "113fe440dbbe8e9016b1aa92cbe64506a351d69f34daf145f79964b04a1a854804a50e761abac1bae4b7d2751ff94b4b1c098de087fc4ca88766cfd07caf663e"
+      }
+    }
+  }
+}
