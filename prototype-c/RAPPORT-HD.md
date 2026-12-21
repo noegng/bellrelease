@@ -215,7 +215,7 @@ pnpm hd:profile                    # témoins seuls vs prouveur natif en pipelin
 pnpm hd:testnet                    # écrit deployments/hd-testnet.json, l’offre publiée et l’aperçu
 ```
 
-Le prouveur natif est compilé par `cargo build --release --offline` à partir du cache cargo local : rien n’est installé. Variables : `HD_PROVER=native|cached|legacy`, `HD_IN_FLIGHT`, `HD_CONCURRENCY`, `HD_THREADS`. `HD_PHOTO=/chemin/photo.png` remplace la photo par n’importe quel PNG RGB 1920×1080. Les sorties lourdes de `hd:run` restent dans `out/`, ignoré par git. La photo n’est pas versionnée.
+Le prouveur natif est compilé par `cargo build --release --offline` à partir du cache cargo local : rien n’est installé. Variables : `HD_PROVER=native|cached|legacy`, `HD_IN_FLIGHT`, `HD_CONCURRENCY`, `HD_THREADS`. Pour un essai local isolé sur sa propre photo (tout multiple de `128×72`, sans écraser `out/hd/` ni `results/`, sans réseau) : `pnpm hd:try /chemin/photo.png` (options `--check`, `--fit quick|720p|1080p|<W>x<H>`, `--out` ; voir [README.md](README.md)). Les sorties restent dans `out/`, ignoré par git. La photo n’est pas versionnée.
 
 ## 8. P2 · Concurrence Rust, essai partiel du 21 décembre
 

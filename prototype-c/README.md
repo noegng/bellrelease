@@ -8,6 +8,54 @@ Depuis ce dossier, avec Node.js 24 et pnpm, exécuter `pnpm install --frozen-loc
 
 Pour la suite complète `pnpm test`, prévoir Circom 2.2.3 dans le PATH et Rust avec Cargo. Alimenter le cache avec `cargo fetch --locked --manifest-path prover/Cargo.toml` avant la compilation hors ligne du prouveur natif. Au premier lancement, la préparation Groth16 de test (puissance 14) prend plusieurs minutes. Sur un clone vierge, la suite initiale a pris 4 min 59 s sur un Mac Apple Silicon, contre 18 à 23 s avec les caches. Les deux suites HD réutilisent ensuite les mêmes clés dans `build/`. Aucun build du contrat requis.
 
+## Essayer avec votre propre photo (local, hors ligne)
+
+La commande `pnpm hd:try` réutilise `scripts/hd-run.ts` et le flux de preuves HD existant (`createHdOffer` → `verifyHdOffer` + refus → révélation simulée → `openHdOffer`), en isolant toutes les sorties hors git et sans toucher au fichier d’origine.
+
+```bash
+# 1. Contrôle rapide sans prouver (format, dimensions, prérequis, temps estimé)
+pnpm hd:try /chemin/vers/ma-photo.png --check
+
+# 2. Essai direct sur un PNG RGB 8 bits non entrelacé (dimensions multiples de 128×72)
+pnpm hd:try /chemin/vers/ma-photo.png
+
+# 3. Photo JPEG, HEIC, PNG RGBA (alpha) ou autre taille : prépare une copie isolée sans modifier l’original
+pnpm hd:try /chemin/vers/ma-photo.jpg --fit quick        # 256×144 (4 tuiles, ≈ 10 à 15 s)
+pnpm hd:try /chemin/vers/ma-photo.jpg --fit 1920x1080    # 1920×1080 (225 tuiles, ≈ 9 à 13 min)
+```
+
+`HD_PHOTO=/chemin/vers/ma-photo.png pnpm hd:run` utilise le même mode isolé et n’écrase plus `out/hd/` ni `results/`.
+
+**Ce qui est simulé et garanti :**
+- **Aucune requête réseau, aucune transaction Stellar** : la paire de clés agence, les termes de vente (`fixtures/scenario.json`) et la révélation de la clé (`claim`) sont simulés en mémoire.
+- **Original intact** : la photo fournie n’est jamais modifiée. Avec `--fit`, une copie convertie/recadrée est écrite uniquement dans le dossier de sortie isolé ; la preuve porte alors sur les octets RGB de cette copie.
+- **Sortie isolée hors git** : chaque essai écrit dans `out/user-runs/<horodatage>-<nom>/` (`offer.json`, `preview-*.png`, `decrypted-*.png`, `report.json`), déjà ignoré par `.gitignore`. `--out` refuse tout chemin suivi par git ainsi que `out/hd/`.
+- **Aucun secret affiché ni écrit** : ni `keySecret`, ni la clé privée agence, ni la clé éphémère ne figurent dans le journal ou les fichiers générés.
+
+**Prérequis (une seule fois sur la machine) :**
+- Node.js 24, `pnpm install --frozen-lockfile`, Circom 2.2.3 et Rust/Cargo (cache hors ligne déjà alimenté pour `prover/`).
+- Artefacts du circuit `ZkcpTile(128, 72, 3)` dans `build/zkcp_tile_128x72/` :
+  ```bash
+  pnpm hd:build
+  PTAU=/chemin/powersOfTau28_hez_final_19.ptau pnpm hd:setup
+  ```
+- Sans prouveur natif, `HD_PROVER=legacy HD_CONCURRENCY=3` utilise snarkjs (plus lent, ≈ 5,2 Go par processus).
+
+**Formats, dimensions et temps indicatifs (prouveur natif, Apple Silicon 10 cœurs, ≈ 1,5 Go RAM prouveur) :**
+
+| Dimensions (multiples de `128×72`) | Tuiles | Aperçu | Durée indicative (natif) |
+|---|---|---|---|
+| `128×72` | 1 | `16×9` | ≈ 4 à 7 s |
+| `256×144` (`--fit quick`) | 4 | `32×18` | ≈ 11 à 18 s |
+| `1280×720` (`--fit 720p`) | 100 | `160×90` | ≈ 4 à 6 min |
+| `1920×1080` (`--fit 1080p`) | 225 | `240×135` | ≈ 9 à 14 min |
+
+**Erreurs fréquentes :**
+- *Format non supporté (JPEG, HEIC, WebP) ou PNG RGBA (canal alpha) / 16 bits / entrelacé* : le circuit prouve un PNG RGB 8 bits non entrelacé. Relancer avec `--fit quick` ou `--fit 1920x1080` (sur macOS via `sips`, ou conversion pure Node pour un PNG RGBA/gris aux bonnes dimensions ; sous Linux sans `sips`, la commande `ffmpeg` équivalente est indiquée dans le message).
+- *Dimensions invalides* : largeur et hauteur doivent être des multiples exacts de `128×72` (plafond 3840×2160). Utiliser `--fit <W>x<H>`.
+- *Circuit ou `zkey` absent* : lancer `pnpm hd:build` puis `PTAU=... pnpm hd:setup` (vérifiable avant lancement avec `--check`).
+- *Dossier `--out` refusé* : choisir un dossier sous `out/` ou en dehors du dépôt git afin de ne jamais exposer de fichiers privés dans git.
+
 ### Maintenir la démo
 
 `node scripts/hd-ttl.ts` lit les quatre expirations par RPC sans transaction. Le 21 décembre 2026 à 19 h 02 UTC, [une extension sur testnet](https://stellar.expert/explorer/testnet/tx/ad2db38ac6113cc016d86dc2bb9000cb79ad2cc42f18d861ef4f76f0832571f2) a porté les quatre échéances au ledger 7 071 224. Le RPC a confirmé 700 000 ledgers restants au ledger 6 371 224, soit environ 40 jours à 5 secondes par ledger. La cadence peut varier.
