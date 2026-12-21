@@ -40,6 +40,10 @@ pnpm testnet:verify
 
 Expected result on the recorded deployment: **43/43 checks pass**. Testnet resets can invalidate the records. See the [reproduction guide](prototype-c/README.md) for local tests and proof generation.
 
+## Full HD · local benchmark
+
+On a 1920 × 1080 photo, the seller generated 225 proofs in 28 min 34 s. The buyer checked them locally in 7.1 s and recovered identical RGB pixels in 15.4 s. The PNG encoding can differ. This benchmark uses a local release secret. The deployed contract does not accept HD offers yet. [Measurements](prototype-c/results/hd-measures.json) · [Reproduction and limits](prototype-c/RAPPORT-HD.md)
+
 ## Limits
 
 The testnet sale covers all pixels of a **128 × 72** image. A matching preview establishes neither authorship nor the truth of the scene. Amara is fictional and no newsroom trial has been documented.
