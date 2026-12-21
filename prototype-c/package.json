@@ -1,0 +1,25 @@
+{
+  "name": "bellrelease-prototype-c",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BellRelease prototype C : vente privée sans dépositaire (ZKCP Groth16 + Soroban préfinancé)",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=spec test/*.check.ts",
+    "circuit:build": "node scripts/build-circuit.ts",
+    "circuit:setup": "node scripts/setup-groth16.ts",
+    "offer": "node scripts/make-offer.ts",
+    "e2e": "node scripts/e2e.ts"
+  },
+  "dependencies": {
+    "@zk-kit/poseidon-cipher": "0.3.2",
+    "circomlib": "2.0.5",
+    "circomlibjs": "0.1.7",
+    "snarkjs": "0.7.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.3"
+  }
+}
