@@ -216,3 +216,9 @@ pnpm hd:testnet                    # écrit deployments/hd-testnet.json, l’off
 ```
 
 Le prouveur natif est compilé par `cargo build --release --offline` à partir du cache cargo local : rien n’est installé. Variables : `HD_PROVER=native|cached|legacy`, `HD_IN_FLIGHT`, `HD_CONCURRENCY`, `HD_THREADS`. `HD_PHOTO=/chemin/photo.png` remplace la photo par n’importe quel PNG RGB 1920×1080. Les sorties lourdes de `hd:run` restent dans `out/`, ignoré par git. La photo n’est pas versionnée.
+
+## 8. P2 · Concurrence Rust, essai partiel du 21 décembre
+
+Réduire le pool Rayon de 10 à 8 threads ne donne aucun gain reproductible. Sur les quatre mêmes tuiles en tête de la première rangée, la moyenne par lot passe de 23,86 à 27,14 s. L’ordre 10/8/8/10 inverse le classement entre les deux paires sous charge externe. On garde le réglage existant.
+
+[Mesures brutes et commande](results/hd-p2-threads.json) sur copie isolée, deux preuves en vol et secrets frais à chaque passage. Le chronomètre inclut le scellement et exclut le démarrage du pool et la vérification. Les 16 preuves ont passé la vérification snarkjs. Aucun nouveau parcours complet de 225 tuiles ni extrapolation.

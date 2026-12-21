@@ -1,0 +1,13 @@
+{
+  "base": "2f389c3",
+  "scope": "partial, first four Aldrin tiles, fresh secrets per run",
+  "command": "HD_THREADS=<threads> HD_BENCH_TILES=4 node scripts/hd-bench.ts",
+  "platform": "Darwin arm64, 10 cores, concurrent external load",
+  "inFlight": 2,
+  "runs": [
+    {"threads":10,"wallSecondsIncludingSeal":17.73,"poolPeakRssMiB":1431,"verified":4},
+    {"threads":8,"wallSecondsIncludingSeal":25.39,"poolPeakRssMiB":1396,"verified":4},
+    {"threads":8,"wallSecondsIncludingSeal":28.89,"poolPeakRssMiB":1411,"verified":4},
+    {"threads":10,"wallSecondsIncludingSeal":29.98,"poolPeakRssMiB":1209,"verified":4}
+  ]
+}
