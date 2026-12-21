@@ -68,13 +68,14 @@ interface HorizonEffect {
 
 /** Native XLM moved by a transaction, read from its Horizon effects. */
 export interface ReleaseTransfer {
-  contractDebited: bigint;
+  payerDebited: bigint;
   sellerCredited: bigint;
 }
 
 export async function releaseTransfer(
   hash: string,
   seller: string = deployment.sellerPublicKey,
+  buyer?: string,
 ): Promise<ReleaseTransfer> {
   const body = (await fetchJson(
     `${deployment.horizonUrl}/transactions/${hash}/effects?limit=50`,
@@ -83,8 +84,10 @@ export async function releaseTransfer(
   const sum = (match: (e: HorizonEffect) => boolean): bigint =>
     effects.filter(match).reduce((total, e) => total + xlmToStroops(e.amount ?? '0'), 0n);
   return {
-    contractDebited: sum(
-      (e) => e.type === 'contract_debited' && e.contract === deployment.bellreleaseContractId,
+    payerDebited: sum(
+      (e) => buyer
+        ? e.type === 'account_debited' && e.account === buyer
+        : e.type === 'contract_debited' && e.contract === deployment.bellreleaseContractId,
     ),
     sellerCredited: sum(
       (e) => e.type === 'account_credited' && e.account === seller,

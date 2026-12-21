@@ -1,0 +1,357 @@
+{
+  "schema": "bellrelease-delivery-receipt-v1",
+  "generatedAtUtc": "2026-12-21T10:47:54.187Z",
+  "network": {
+    "name": "Stellar Testnet",
+    "passphrase": "Test SDF Network ; September 2015",
+    "rpcUrl": "https://soroban-testnet.stellar.org",
+    "horizonUrl": "https://horizon-testnet.stellar.org",
+    "protocolVersion": 30
+  },
+  "trustModel": {
+    "architecture": "Explicit Independent Verifying Key Custodian + Atomic On-Chain Payment & Irrevocable Entitlement",
+    "cryptographicallyEnforcedOnChain": [
+      "Groth16 BN254 preview proof verification via cross-contract call to CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA before deal creation",
+      "Atomic coupling of token.transfer(buyer -> seller, amount) and irrevocable PaidAndEntitled / KeyEntitlement storage in pay_and_grant_key_right (insufficient balance reverts both)",
+      "Role separation (seller != buyer != custodian) and strict require_auth() per role",
+      "Binding of orig_commitment, preview_commitment, png_sha256, ciphertext_sha256, buyer_kem_pk_sha256, and salted envelope_commitment",
+      "Zero raw key or decryptable envelope ever placed in any simulation, mempool tx, on-chain storage, or event"
+    ],
+    "reliesOnCustodianTrust": [
+      "Confidentiality before finality: custodian must not leak CEK or keyEnvelope to buyer before on-chain payment finality",
+      "Liveness / availability after finality: custodian must remain reachable to deliver keyEnvelope once RPC confirms PaidAndEntitled",
+      "Non-collusion with seller/buyer: custodian independently verifies plaintext PNG, 128x72 RGB structure, and ciphertext AAD before calling attest_custody",
+      "PNG-to-Poseidon bridge: custodian checks decrypted PNG SHA-256 and 128x72 RGB SHA-256 against zk/soroban_proof_bundle.json while on-chain Groth16 verifies (orig_commitment, preview_commitment); full trustless verifiable encryption (SNARK over AES-GCM + Poseidon) is explicitly NOT claimed"
+    ]
+  },
+  "contract": {
+    "contractId": "CBYBSG2FZKHHPLGVOIREHS3BIJONII2SPJGTKXBVSDNFXD5B5JBCHRSM",
+    "wasmHashHex": "631ccc274b1c29a35b192cd1019a9e6e6eef5108766d581da25eec82f530314f",
+    "wasmSizeBytes": 12820,
+    "ttlExtendedToLedgers": 1000000,
+    "tokenContractId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "zkVerifierContractId": "CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA",
+    "zkVerifierVkSha256Hex": "d11277c0bf300b381cda2081edf16191c234ef7fca14b0f66f93dfed0e65beea",
+    "transactions": {
+      "uploadContractWasm": {
+        "status": "SUCCESS",
+        "hash": "6d238c9ee9ed117627ccf2dc98acf33520ce2d475f1d0a8768633add38c497d4",
+        "ledger": 6365270,
+        "feeChargedStroops": 32979,
+        "feeChargedXlm": "0.0032979",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/6d238c9ee9ed117627ccf2dc98acf33520ce2d475f1d0a8768633add38c497d4",
+        "durationMs": 5046,
+        "simulationInstructions": 12339178,
+        "simulationMinResourceFeeStroops": 39827
+      },
+      "createCustomContract": {
+        "status": "SUCCESS",
+        "hash": "dad4bae322d70d15d2d29384c5631dae1d5a697973982ee51ca629ac41fb5087",
+        "ledger": 6365271,
+        "feeChargedStroops": 89244,
+        "feeChargedXlm": "0.0089244",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/dad4bae322d70d15d2d29384c5631dae1d5a697973982ee51ca629ac41fb5087",
+        "durationMs": 3428,
+        "simulationInstructions": 823072,
+        "simulationMinResourceFeeStroops": 106823
+      },
+      "extendFootprintTtl": {
+        "status": "SUCCESS",
+        "hash": "a96e8565a54615ad84c37d4f84276e89aae23eef7f95dd30fa68ec677ba72ff9",
+        "ledger": 6365272,
+        "feeChargedStroops": 628337,
+        "feeChargedXlm": "0.0628337",
+        "horizonUrl": "https://horizon-testnet.stellar.org/transactions/a96e8565a54615ad84c37d4f84276e89aae23eef7f95dd30fa68ec677ba72ff9",
+        "durationMs": 5036,
+        "simulationInstructions": null,
+        "simulationMinResourceFeeStroops": null
+      }
+    }
+  },
+  "disposableTestnetAccounts": {
+    "fundingSource": "Stellar Testnet Friendbot (ephemeral in-memory keypairs; zero secrets stored or logged)",
+    "sellerPublicKey": "GDTIU3X24RTNPPWHRISQNVJNEBCIORVIXZAGWZ2KXRFCRH7WKQKN3M7V",
+    "buyerPublicKey": "GC57DBHSJTXO73FLSCG5BBGPKHNCZEL4B6AV5RF2UDUBERJN66D3E3T6",
+    "custodianPublicKey": "GAB72CKFONNLJBH3TFIUXMYFPTRLXRIZ6WUPBPBZHVUB4A2B3R3Z2AMG",
+    "wrongBuyerPublicKey": "GAWDY5SYWBQ6JCFAK5NEK7SL5HL5O6LTHB3KCPV5P4MGINSMKZ3OBR2Q",
+    "brokeBuyerPublicKey": "GCC3XSJLPR5LPNAI7JD3J23ZFISCRDFEGXLT3CQHDQ5LP5S25IKNTWCT",
+    "buyerKemPkSha256Hex": "f7d585eac2a5a4c98f0a1abdb6fdb7e7372c9b94a2104ee4f6c6810ca509422f",
+    "brokeBuyerKemPkSha256Hex": "b05fb268290669124d55051332b0aeae922a2b242dda6309889c25ee27dcaa1a",
+    "custodianKemPkSha256Hex": "d81e3b35c5fb533f83974f1fcdc00503d84c013fb859dcd8d7790c8429651b78"
+  },
+  "boundArtifacts": {
+    "originalPngFile": "fixtures/amara-original.png",
+    "originalPngBytes": 27788,
+    "originalPngSha256Hex": "4a58147732d0f262b0d47c1e6c50b6413958ebc40c6cc1b8a8f1127a6179a15c",
+    "originalRgbSha256Hex": "2ead53539b04016b463335ab2bdba7c027cec90de82076508c649594250c2d76",
+    "previewRgbSha256Hex": "4da0b5604dc9cadbc5c90b3670c5dd6f0c1ba533c865d418069a00af68b09a87",
+    "zkOrigCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
+    "zkPreviewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
+    "encryptedCiphertextFile": "delivery/artifacts/amara-original.enc.bin",
+    "encryptedCiphertextBytes": 27826,
+    "deal1CiphertextSha256Hex": "d582a55b4961a0351252b3946542abdc396553ced273c1186b3581a5139f08c1",
+    "deal1CiphertextIvHex": "16895be8454c56f35d271be6",
+    "deal1CiphertextAuthTagHex": "90f33c102102f4ab503a7246b23dd4ac",
+    "aeadAlgorithm": "AES-256-GCM (NIST SP 800-38D)",
+    "keyWrapAlgorithm": "ML-KEM-768 (FIPS 203) + HKDF-SHA256 (RFC 5869) + AES-256-GCM"
+  },
+  "deals": {
+    "nominalPaidDeal": {
+      "dealIdHex": "c893aeff351be5e26451a2b0346e18006d3c68421a4eca116515cd12d70b8998",
+      "buyerPublicKey": "GC57DBHSJTXO73FLSCG5BBGPKHNCZEL4B6AV5RF2UDUBERJN66D3E3T6",
+      "amountStroops": "250000000",
+      "amountXlm": "25.0000000",
+      "expiryLedger": 6965272,
+      "ciphertextSha256Hex": "d582a55b4961a0351252b3946542abdc396553ced273c1186b3581a5139f08c1",
+      "envelopeCommitmentHex": "215ae0598a05d1da7cd64cbc656c91392065ddda03a695325bd8442bc208b219",
+      "finalStatus": "PaidAndEntitled",
+      "sellerBalanceDeltaStroops": "250000000",
+      "buyerBalanceBeforeStroops": "100000000000",
+      "buyerBalanceAfterStroops": "99747834508",
+      "transactions": {
+        "createDeal": {
+          "status": "SUCCESS",
+          "hash": "24562bd051a5ab709b283cbd1970080f613d350d0a0ccef0d293357d25d9ce3e",
+          "ledger": 6365273,
+          "feeChargedStroops": 5074381,
+          "feeChargedXlm": "0.5074381",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/24562bd051a5ab709b283cbd1970080f613d350d0a0ccef0d293357d25d9ce3e",
+          "durationMs": 3430,
+          "simulationInstructions": 28608957,
+          "simulationMinResourceFeeStroops": 5837876
+        },
+        "attestCustody": {
+          "status": "SUCCESS",
+          "hash": "c89df8a79dde5013176dcdd492ee996bce54955d0e2e2357e3548881795cc963",
+          "ledger": 6365274,
+          "feeChargedStroops": 201233,
+          "feeChargedXlm": "0.0201233",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/c89df8a79dde5013176dcdd492ee996bce54955d0e2e2357e3548881795cc963",
+          "durationMs": 3420,
+          "simulationInstructions": 823127,
+          "simulationMinResourceFeeStroops": 235417
+        },
+        "wrongBuyerFailedAttempt": {
+          "status": "FAILED",
+          "hash": "13015714007662574e7c43075d8ffa700461ea42acf106c7a7f20a6c231cd0fd",
+          "ledger": 6365275,
+          "feeChargedStroops": 10322,
+          "feeChargedXlm": "0.0010322",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/13015714007662574e7c43075d8ffa700461ea42acf106c7a7f20a6c231cd0fd",
+          "durationMs": 3414,
+          "simulationInstructions": null,
+          "simulationMinResourceFeeStroops": null
+        },
+        "payAndGrantKeyRight": {
+          "status": "SUCCESS",
+          "hash": "24e67aba096a3fa91fcc91487bb04b004f6609010a99f78180ad3bc329a56459",
+          "ledger": 6365276,
+          "feeChargedStroops": 2165492,
+          "feeChargedXlm": "0.2165492",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/24e67aba096a3fa91fcc91487bb04b004f6609010a99f78180ad3bc329a56459",
+          "durationMs": 3423,
+          "simulationInstructions": 1056359,
+          "simulationMinResourceFeeStroops": 2493340
+        }
+      },
+      "offChainChecks": {
+        "prePaymentWithdrawalRefused": {
+          "code": "TX_NOT_CONFIRMED",
+          "message": "[TX_NOT_CONFIRMED] Payment transaction 0101010101010101010101010101010101010101010101010101010101010101 is not finalized on-chain"
+        },
+        "custodianTamperedCiphertextRefused": {
+          "code": "CIPHERTEXT_HASH_MISMATCH",
+          "message": "[CIPHERTEXT_HASH_MISMATCH] Ciphertext SHA-256 mismatch: expected d582a55b4961a0351252b3946542abdc396553ced273c1186b3581a5139f08c1, got 2d7b791e4c3d46e6f6bc89295f1f0397913c1834be35c666cad1ecf820cd858f"
+        },
+        "custodianRetouchedSubstitutionRefused": {
+          "code": "ON_CHAIN_BINDING_MISMATCH",
+          "message": "[ON_CHAIN_BINDING_MISMATCH] Field ciphertextSha256 mismatch: on-chain=d582a55b4961a0351252b3946542abdc396553ced273c1186b3581a5139f08c1 expected=7e7a98b54e0f63fa3d08cf2d861f3a7a7e103954bb14fde9675f7b1764856a96"
+        },
+        "wrongBuyerPostPaymentWithdrawalRefused": {
+          "code": "WRONG_BUYER",
+          "message": "[WRONG_BUYER] Requester GAWDY5SYWBQ6JCFAK5NEK7SL5HL5O6LTHB3KCPV5P4MGINSMKZ3OBR2Q is not bound buyer GC57DBHSJTXO73FLSCG5BBGPKHNCZEL4B6AV5RF2UDUBERJN66D3E3T6"
+        },
+        "replayedWithdrawalNonceRefused": {
+          "code": "REPLAYED_WITHDRAWAL_NONCE",
+          "message": "[REPLAYED_WITHDRAWAL_NONCE] Withdrawal nonce 59c5b7e76a87120dc634d9662bf75263 was already used"
+        },
+        "envelopeCommitmentMatchedOnChain": true,
+        "decryptedPngMatchesOriginalByteForByte": true,
+        "crashRecoveryWithCustodianRestartAndFreshNonceSucceeded": true
+      }
+    },
+    "failedPaymentDeal": {
+      "dealIdHex": "6978b2f88df466748f256cee05dbd5a6ee88724dd27d90924c0ebbd6acc44e14",
+      "buyerPublicKey": "GCC3XSJLPR5LPNAI7JD3J23ZFISCRDFEGXLT3CQHDQ5LP5S25IKNTWCT",
+      "amountStroops": "5000000000",
+      "amountXlm": "500.0000000",
+      "brokeBuyerBalanceBeforeAttemptStroops": "499999900",
+      "expiryLedger": 6965272,
+      "ciphertextSha256Hex": "c2cc033d9d868e97fd5bc6c3a3c943c61f3b48cb5ef001577fc1e1de4b9f4e23",
+      "envelopeCommitmentHex": "f3b2ade18f5b3b503294b91b47b6042c1925424c1b5392c7ca5d93c7deb83db6",
+      "finalStatus": "CustodyAttested",
+      "entitledAfterFailedPayment": false,
+      "transactions": {
+        "createDeal": {
+          "status": "SUCCESS",
+          "hash": "a819368dc31a393dc7d3e6ed4a353b51509deb64b2602f6384ed4cefa4ad8211",
+          "ledger": 6365277,
+          "feeChargedStroops": 5074353,
+          "feeChargedXlm": "0.5074353",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/a819368dc31a393dc7d3e6ed4a353b51509deb64b2602f6384ed4cefa4ad8211",
+          "durationMs": 3417,
+          "simulationInstructions": 28608957,
+          "simulationMinResourceFeeStroops": 5837844
+        },
+        "attestCustody": {
+          "status": "SUCCESS",
+          "hash": "cea262996e8fb5ce2e0702296d3e4c352e0e86721d531a00da433648dba6d712",
+          "ledger": 6365278,
+          "feeChargedStroops": 201232,
+          "feeChargedXlm": "0.0201232",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/cea262996e8fb5ce2e0702296d3e4c352e0e86721d531a00da433648dba6d712",
+          "durationMs": 3416,
+          "simulationInstructions": 823127,
+          "simulationMinResourceFeeStroops": 235416
+        },
+        "drainBuyerBalance": {
+          "status": "SUCCESS",
+          "hash": "b3ad31a434f6e9cde87931b7e557b6c3089508973864a5ebaec0b367d0dbfb7d",
+          "ledger": 6365279,
+          "feeChargedStroops": 100,
+          "feeChargedXlm": "0.0000100",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/b3ad31a434f6e9cde87931b7e557b6c3089508973864a5ebaec0b367d0dbfb7d",
+          "durationMs": 5035,
+          "simulationInstructions": null,
+          "simulationMinResourceFeeStroops": null
+        },
+        "failedPayInsufficientBalance": {
+          "status": "FAILED",
+          "hash": "b9b60fa44324020faf5ffc800554d04b9e36e93852139d074d2d3fce60f9f618",
+          "ledger": 6365280,
+          "feeChargedStroops": 11220,
+          "feeChargedXlm": "0.0011220",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/b9b60fa44324020faf5ffc800554d04b9e36e93852139d074d2d3fce60f9f618",
+          "durationMs": 3410,
+          "simulationInstructions": null,
+          "simulationMinResourceFeeStroops": null
+        }
+      },
+      "custodianRefusalOnFailedTx": {
+        "code": "TX_FAILED_ON_CHAIN",
+        "message": "[TX_FAILED_ON_CHAIN] Payment transaction b9b60fa44324020faf5ffc800554d04b9e36e93852139d074d2d3fce60f9f618 FAILED on-chain; key withheld"
+      }
+    },
+    "cancelledDeal": {
+      "dealIdHex": "a704fbd48a0321654809fca764935f97be888053eb1f9f3e93f9dbc79325c550",
+      "buyerPublicKey": "GC57DBHSJTXO73FLSCG5BBGPKHNCZEL4B6AV5RF2UDUBERJN66D3E3T6",
+      "amountStroops": "100000000",
+      "amountXlm": "10.0000000",
+      "expiryLedger": 6965272,
+      "ciphertextSha256Hex": "8e8e0ed3e3bcdd405d3e2557190412a32393c1c4fc9cc46906fb01362bf46c25",
+      "envelopeCommitmentHex": "9e48b5ea82d00cc6d8b5c453efc1cd29d4c9e1f43bada9197923e1663b61380a",
+      "finalStatus": "Cancelled",
+      "transactions": {
+        "createDeal": {
+          "status": "SUCCESS",
+          "hash": "01985adc1af4ea7bfc95e40dabc28db184d17fbf252f3e2eaa56e2c7f61b73ec",
+          "ledger": 6365281,
+          "feeChargedStroops": 5074325,
+          "feeChargedXlm": "0.5074325",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/01985adc1af4ea7bfc95e40dabc28db184d17fbf252f3e2eaa56e2c7f61b73ec",
+          "durationMs": 5029,
+          "simulationInstructions": 28608957,
+          "simulationMinResourceFeeStroops": 5837812
+        },
+        "attestCustody": {
+          "status": "SUCCESS",
+          "hash": "1d602a8d3a7576b715f80c26f75e588a526a6badb9b58a76ae6cabbb37dbf97f",
+          "ledger": 6365282,
+          "feeChargedStroops": 201231,
+          "feeChargedXlm": "0.0201231",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/1d602a8d3a7576b715f80c26f75e588a526a6badb9b58a76ae6cabbb37dbf97f",
+          "durationMs": 3544,
+          "simulationInstructions": 823127,
+          "simulationMinResourceFeeStroops": 235415
+        },
+        "cancelDeal": {
+          "status": "SUCCESS",
+          "hash": "3262bb992e9db2e189d99ede04db88aad48fc56d8a7704fee1783f1abfa10aa4",
+          "ledger": 6365283,
+          "feeChargedStroops": 6942,
+          "feeChargedXlm": "0.0006942",
+          "horizonUrl": "https://horizon-testnet.stellar.org/transactions/3262bb992e9db2e189d99ede04db88aad48fc56d8a7704fee1783f1abfa10aa4",
+          "durationMs": 5302,
+          "simulationInstructions": 801815,
+          "simulationMinResourceFeeStroops": 12063
+        }
+      },
+      "custodianRefusalOnCancelledDeal": {
+        "code": "NOT_ENTITLED_ON_CHAIN",
+        "message": "[NOT_ENTITLED_ON_CHAIN] On-chain deal is not in PaidAndEntitled state"
+      }
+    }
+  },
+  "simulatedRefusals": {
+    "zkRetouchedOrigCommitment": {
+      "error": "HostError: Error(Contract, #10)",
+      "contractErrorCode": 10
+    },
+    "zkUpscaledThumbnail": {
+      "error": "HostError: Error(Contract, #10)",
+      "contractErrorCode": 10
+    },
+    "zkTamperedProofNegA": {
+      "error": "HostError: Error(Contract, #10)",
+      "contractErrorCode": 10
+    },
+    "payBeforeCustodyAttestation": {
+      "error": "HostError: Error(Contract, #6)",
+      "contractErrorCode": 6
+    },
+    "wrongBuyerOnCustodyAttested": {
+      "error": "HostError: Error(Contract, #8)",
+      "contractErrorCode": 8
+    },
+    "ciphertextHashSubstitution": {
+      "error": "HostError: Error(Contract, #11)",
+      "contractErrorCode": 11
+    },
+    "envelopeCommitmentSubstitution": {
+      "error": "HostError: Error(Contract, #12)",
+      "contractErrorCode": 12
+    },
+    "replayPaymentOnPaidDeal": {
+      "error": "HostError: Error(Contract, #6)",
+      "contractErrorCode": 6
+    },
+    "cancelAfterPaymentIrrevocability": {
+      "error": "HostError: Error(Contract, #6)",
+      "contractErrorCode": 6
+    },
+    "payOnCancelledDeal": {
+      "error": "HostError: Error(Contract, #6)",
+      "contractErrorCode": 6
+    }
+  },
+  "keyLeakAudit": {
+    "scannedSubmittedTxCount": 14,
+    "keyMaterialAbsentFromAllTxXdrs": true,
+    "keyMaterialAbsentFromCiphertext": true,
+    "keyMaterialAbsentFromReceipt": true
+  },
+  "measurements": {
+    "wasmSizeBytes": 12820,
+    "originalPngBytes": 27788,
+    "encryptedContainerBytes": 27826,
+    "encryptionOverheadBytes": 38,
+    "localEncryptMs": 1.5,
+    "localDecryptAndMlKemUnwrapMs": 1.83,
+    "custodianRpcFinalityWithdrawMs": 556,
+    "createDealWithGroth16Instructions": 28608957,
+    "attestCustodyInstructions": 823127,
+    "payAndGrantInstructions": 1056359,
+    "totalRealTestnetFeesStroops": 18771391,
+    "totalRealTestnetFeesXlm": "1.8771391"
+  }
+}

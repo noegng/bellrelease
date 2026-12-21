@@ -68,6 +68,28 @@ The [proof](zk/proof.json), [public inputs](zk/public.json), [verification key](
 
 This checks consistency with the committed pixels. It cannot certify camera provenance or rule out an image enlarged before commitment. The escrow signs a PNG digest separately. It does not enforce this proof, encrypt the photo or exchange a decryption key for payment.
 
+## Encrypted delivery
+
+**What if the editor takes the original and refuses to pay?** In **See the proof → 5**, check a separate testnet sale where the agency can download encrypted bytes before paying. This path uses a direct purchase instead of the comic’s review period.
+
+1. Amara encrypts the PNG with AES-256-GCM. The [delivery contract](delivery/src/lib.rs) calls the preview verifier and records the image commitments, file hashes, buyer and recipient key fingerprint.
+2. A trusted [custodian](delivery/src/custodian.ts) checks the file against the demo reference, holds the buyer’s encrypted key envelope off-chain and records a salted commitment. The agency must obtain and check the ciphertext before paying.
+3. **Payment and the right to collect the key are atomic.** The same Soroban transaction transfers the fee to Amara and grants the buyer that right. A failed transfer grants nothing.
+4. After confirming settlement and entitlement, the custodian hands over the ML-KEM-768 wrapped key. The buyer decrypts the photo locally.
+
+| Recorded action | Testnet ledger |
+|---|---|
+| Verify the preview and open the sale | [6365273](https://stellar.expert/explorer/testnet/tx/24562bd051a5ab709b283cbd1970080f613d350d0a0ccef0d293357d25d9ce3e) |
+| Custodian confirms custody | [6365274](https://stellar.expert/explorer/testnet/tx/c89df8a79dde5013176dcdd492ee996bce54955d0e2e2357e3548881795cc963) |
+| Different buyer rejected | [6365275](https://stellar.expert/explorer/testnet/tx/13015714007662574e7c43075d8ffa700461ea42acf106c7a7f20a6c231cd0fd) |
+| 25 test XLM paid and key right granted | [6365276](https://stellar.expert/explorer/testnet/tx/24e67aba096a3fa91fcc91487bb04b004f6609010a99f78180ad3bc329a56459) |
+| Insufficient balance, no key right | [6365280](https://stellar.expert/explorer/testnet/tx/b9b60fa44324020faf5ffc800554d04b9e36e93852139d074d2d3fce60f9f618) |
+| Cancelled before payment, no key right | [6365283](https://stellar.expert/explorer/testnet/tx/3262bb992e9db2e189d99ede04db88aad48fc56d8a7704fee1783f1abfa10aa4) |
+
+**Trust boundary.** Actual key delivery happens after settlement. The custodian can see the file and must keep the key private and remain available. No live custody service is hosted. The test used separate roles in one local process with disposable keys. The public checker reads ledger state and the CLI also runs a fresh local encryption round trip. Neither recovers the historical secret. The sample photo itself is public.
+
+[Public receipt](delivery/receipt.json) · [Contract](https://stellar.expert/explorer/testnet/contract/CBYBSG2FZKHHPLGVOIREHS3BIJONII2SPJGTKXBVSDNFXD5B5JBCHRSM) · [Implementation and replay instructions](delivery/README.md)
+
 ## How to run
 
 With Node.js 22.12+ and pnpm, run the ten verification checks without a wallet, secrets or environment variables.
@@ -83,6 +105,8 @@ The checks cover the sample files, signatures, contract state, payment, rejectio
 
 | Task | Command |
 |---|---|
+| Verify encrypted delivery and retry the local round trip | `pnpm verify:delivery` |
+| Test the delivery contract | `cargo test --manifest-path delivery/Cargo.toml` |
 | Replay the four preview checks | `pnpm verify:preview` |
 | Test the independent verifier | `cargo test --manifest-path zk/contract/Cargo.toml` |
 | Start the comic locally | `pnpm --dir web install && pnpm web:dev` |

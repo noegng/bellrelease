@@ -495,3 +495,23 @@ resizeButton.onclick = async () => {
     resizeButton.disabled = false;
   }
 };
+
+const deliveryButton = document.querySelector<HTMLButtonElement>('#check-delivery')!;
+deliveryButton.onclick = async () => {
+  const output = document.getElementById('delivery-results')!;
+  deliveryButton.disabled = true;
+  output.textContent = 'Checking Horizon and the delivery contract…';
+  try {
+    const { checkDelivery } = await import('./delivery');
+    const results = await checkDelivery();
+    output.replaceChildren(...results.map(text => {
+      const row = document.createElement('div');
+      row.textContent = text;
+      return row;
+    }));
+  } catch {
+    output.textContent = 'Unable to confirm all records. Retry or inspect the recorded transactions.';
+  } finally {
+    deliveryButton.disabled = false;
+  }
+};

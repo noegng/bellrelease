@@ -8,6 +8,7 @@
     "test": "vitest run",
     "photo": "tsx scripts/make-photo.ts",
     "demo:setup": "tsx scripts/setup-and-demo.ts",
+    "verify:delivery": "tsx delivery/scripts/verify-delivery.ts",
     "verify:preview": "tsx scripts/verify-resize.ts",
     "verify": "tsx scripts/verify-demo.ts",
     "web:dev": "pnpm --dir web dev",

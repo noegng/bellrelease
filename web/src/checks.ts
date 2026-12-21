@@ -151,12 +151,12 @@ export async function runChecks(
       if (tx.source_account !== deployment.sellerPublicKey) {
         throw new Error(`release was submitted by ${tx.source_account}, expected Amara`);
       }
-      if (transfer.sellerCredited !== AMOUNT_STROOPS || transfer.contractDebited !== AMOUNT_STROOPS) {
+      if (transfer.sellerCredited !== AMOUNT_STROOPS || transfer.payerDebited !== AMOUNT_STROOPS) {
         throw new Error(
-          `Escrow −${formatXlm(transfer.contractDebited)} XLM, Amara +${formatXlm(transfer.sellerCredited)} XLM, expected ${formatXlm(AMOUNT_STROOPS)}`,
+          `Escrow −${formatXlm(transfer.payerDebited)} XLM, Amara +${formatXlm(transfer.sellerCredited)} XLM, expected ${formatXlm(AMOUNT_STROOPS)}`,
         );
       }
-      return `ledger ${tx.ledger} · escrow −${formatXlm(transfer.contractDebited)} XLM · Amara +${formatXlm(transfer.sellerCredited)} XLM`;
+      return `ledger ${tx.ledger} · escrow −${formatXlm(transfer.payerDebited)} XLM · Amara +${formatXlm(transfer.sellerCredited)} XLM`;
     },
     async () => {
       const sim = await simulateVerifyDelivery(await originalHash);
