@@ -8,3 +8,6 @@ out/
 *.sym
 contract/target/
 contract/test_snapshots/
+contract-hd/target/
+contract-hd/test_snapshots/
+prover/target/

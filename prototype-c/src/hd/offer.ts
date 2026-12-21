@@ -32,6 +32,7 @@ export async function createHdOffer(
   rgb: Uint8Array,
   geometry: HdGeometry,
   buyerPk: PubKey,
+  network: Buffer,
   offerBinding: bigint,
   opts: { prove: TileProver; concurrency: number; secrets?: HdSecrets; onTile?: (index: number, ms: number) => void },
 ): Promise<{ offer: HdOffer; preview: Uint8Array; keySecret: bigint }> {
@@ -39,14 +40,14 @@ export async function createHdOffer(
   const n = tileCount(geometry);
   const publics = Array.from({ length: n }, (_, i) => tilePublic(z, rgb, sealed, i));
   const root = manifestRoot(sealed, publics);
-  const binding = saleBinding(offerBinding, root);
+  const binding = saleBinding(network, offerBinding, root);
 
   const tiles: HdTileOffer[] = new Array(n);
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < n; i = next++) {
       const t0 = performance.now();
-      const { proof, publicSignals } = await opts.prove(tileWitness(z, rgb, sealed, i, binding), i);
+      const { proof, publicSignals } = await opts.prove(tileWitness(z, rgb, sealed, i, binding, publics[i]), i);
       if (publicSignals.join() !== tileSignals(sealed, publics[i]!, binding).join()) throw new Error(`tile ${i}: prover returned unexpected public signals`);
       tiles[i] = { ciphertext: sealed.ciphertexts[i]!.map(String), proof, publicSignals };
       opts.onTile?.(i, performance.now() - t0);

@@ -6,7 +6,7 @@ import { blockMean, checkGeometry, cropTile, tileCount, type HdGeometry } from '
 
 export const HD_PREVIEW_DOMAIN = 1005n;
 export const MANIFEST_DOMAIN = 'bellrelease-c:hd-manifest:v1';
-export const SALE_DOMAIN = 'bellrelease-c:hd-sale:v1';
+export const SALE_DOMAIN = 'bellrelease-c:hd-sale:v2';
 
 export interface HdSecrets {
   /** Released on chain by `claim`: one value opens every tile, only together with the agency's key. */
@@ -99,9 +99,17 @@ export function manifestRoot(c: SaleCommon, tiles: readonly TilePublic[]): Buffe
   return h.digest();
 }
 
-/** SHA-256(domain ‖ offerBinding(terms) ‖ manifestRoot), first byte cleared to stay a BN254 scalar. */
-export function saleBinding(offerBinding: bigint, root: Buffer): bigint {
-  const digest = createHash('sha256').update(SALE_DOMAIN).update(fe32(offerBinding)).update(root).digest();
+/** Network id of Stellar testnet: SHA-256 of its passphrase, what Soroban's `env.ledger().network_id()` returns. */
+export const networkId = (passphrase: string) => createHash('sha256').update(passphrase).digest();
+
+/**
+ * SHA-256(domain ‖ network id ‖ offerBinding(terms) ‖ manifestRoot), first byte cleared to stay a BN254
+ * scalar. The HD escrow (`contract-hd`, `fund_hd`) recomputes and stores it: one value ties the 225 proofs
+ * to this network, this contract and deal (inside offerBinding), these terms and this exact manifest.
+ */
+export function saleBinding(network: Buffer, offerBinding: bigint, root: Buffer): bigint {
+  if (network.length !== 32) throw new Error('network id must be 32 bytes');
+  const digest = createHash('sha256').update(SALE_DOMAIN).update(network).update(fe32(offerBinding)).update(root).digest();
   digest[0] = 0;
   return BigInt('0x' + digest.toString('hex'));
 }
@@ -112,8 +120,7 @@ export function tileSignals(c: SaleCommon, t: TilePublic, binding: bigint): stri
 }
 
 /** Full witness (private + public) for one tile. Never leaves the seller's machine. */
-export function tileWitness(z: Zkcp, rgb: Uint8Array, sealed: HdSealed, index: number, binding: bigint): Record<string, unknown> {
-  const t = tilePublic(z, rgb, sealed, index);
+export function tileWitness(z: Zkcp, rgb: Uint8Array, sealed: HdSealed, index: number, binding: bigint, t = tilePublic(z, rgb, sealed, index)): Record<string, unknown> {
   return {
     rgb: Array.from(cropTile(rgb, sealed.geometry, index), String),
     ciphertext: sealed.ciphertexts[index]!.map(String),

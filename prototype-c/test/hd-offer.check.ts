@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { groth16 } from 'snarkjs';
 import { openHdOffer, verifyHdOffer, type HdExpect } from '../src/hd/buyer.ts';
 import { createHdOffer, type HdOffer } from '../src/hd/offer.ts';
+import { networkId } from '../src/hd/sale.ts';
 import { blockMean } from '../src/hd/tiles.ts';
 import { createZkcp, type KeyPair, type Zkcp } from '../src/zkcp.ts';
 import { SMALL, smallTileSetup } from './hd-setup.ts';
@@ -17,6 +18,7 @@ let rgb: Uint8Array;
 let sale: Awaited<ReturnType<typeof createHdOffer>>;
 let other: Awaited<ReturnType<typeof createHdOffer>>;
 const BINDING = 0xb1d1n;
+const NETWORK = networkId('Test SDF Network ; September 2015');
 
 before(async () => {
   z = await createZkcp();
@@ -25,15 +27,15 @@ before(async () => {
   prove = (input) => groth16.fullProve(input, setup.wasm, setup.zkey);
   agency = z.newKeyPair();
   rgb = new Uint8Array(randomBytes(SMALL.width * SMALL.height * 3));
-  sale = await createHdOffer(z, rgb, SMALL, agency.pk, BINDING, { prove, concurrency: 1 });
+  sale = await createHdOffer(z, rgb, SMALL, agency.pk, NETWORK, BINDING, { prove, concurrency: 1 });
   // Same seller, same agency, other photo and other secret: a source of valid but foreign tiles.
-  other = await createHdOffer(z, new Uint8Array(randomBytes(rgb.length)), SMALL, agency.pk, BINDING, { prove, concurrency: 1 });
+  other = await createHdOffer(z, new Uint8Array(randomBytes(rgb.length)), SMALL, agency.pk, NETWORK, BINDING, { prove, concurrency: 1 });
 });
 after(async () => {
   await (globalThis as { curve_bn128?: { terminate(): Promise<void> } }).curve_bn128?.terminate();
 });
 
-const expect = (): HdExpect => ({ buyerPk: agency.pk, offerBinding: BINDING, geometry: SMALL, preview: sale.preview });
+const expect = (): HdExpect => ({ buyerPk: agency.pk, networkId: NETWORK, offerBinding: BINDING, geometry: SMALL, preview: sale.preview });
 const reason = async (offer: HdOffer, e = expect()) => {
   const r = await verifyHdOffer(z, vkey, offer, e);
   return r.ok ? 'ok' : r.reason;
@@ -90,7 +92,7 @@ test('refusé : tuile substituée dont le verrou est réécrit (preuve invalide)
   assert.equal(await reason(withTiles(t), { ...expect(), preview: previewWithTile(2) }), 'tile 0: sale binding differs');
 });
 
-test('refusé : chiffré altéré, aperçu différent, autre agence, autres termes', async () => {
+test('refusé : chiffré altéré, aperçu différent, autre agence, autres termes, autre réseau', async () => {
   const t = [...sale.offer.tiles];
   const ct = [...t[0]!.ciphertext];
   ct[3] = (BigInt(ct[3]!) + 1n).toString();
@@ -101,6 +103,7 @@ test('refusé : chiffré altéré, aperçu différent, autre agence, autres term
   assert.equal(await reason(sale.offer, { ...expect(), preview }), 'tile 3: preview differs from the one shown');
   assert.equal(await reason(sale.offer, { ...expect(), buyerPk: z.newKeyPair().pk }), 'sealed for another recipient');
   assert.equal(await reason(sale.offer, { ...expect(), offerBinding: BINDING + 1n }), 'tile 0: sale binding differs');
+  assert.equal(await reason(sale.offer, { ...expect(), networkId: networkId('Public Global Stellar Network ; September 2015') }), 'tile 0: sale binding differs');
   assert.equal(await reason(sale.offer, { ...expect(), geometry: { ...SMALL, logBlock: 1 } }), 'geometry differs');
 });
 

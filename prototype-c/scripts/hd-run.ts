@@ -2,28 +2,31 @@
 //   agency keygen → seller seals 225 tiles under one release secret → proves every tile (child processes)
 //   → agency verifies the whole offer before funding (+ refusals on the real offer)
 //   → keySecret revealed (as `claim` would publish it) → agency decrypts and compares every byte.
-// No chain here: see RAPPORT-HD.md §5 for the Soroban integration and its limits.
-//   HD_CONCURRENCY=3 HD_PHOTO=out/hd/aldrin-1920x1080.png node scripts/hd-run.ts
-import { fork, type ChildProcess } from 'node:child_process';
+// No chain here (the sale is bound to testnet's network id): `pnpm hd:testnet` runs it against the escrow.
+//   node scripts/hd-run.ts                          native prover (default, RAPPORT-HD.md §4)
+//   HD_PROVER=legacy HD_CONCURRENCY=3 node scripts/hd-run.ts   reference of 21 Dec. (snarkjs, 3 processes)
 import { createHash } from 'node:crypto';
+import os from 'node:os';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Groth16ProofJson } from 'snarkjs';
 import { loadScenario, offerBinding } from '../src/binding.ts';
 import { openHdOffer, verifyHdOffer, type HdExpect } from '../src/hd/buyer.ts';
-import { createHdOffer, type HdOffer, type TileProver } from '../src/hd/offer.ts';
+import { createHdOffer, type HdOffer } from '../src/hd/offer.ts';
+import { poolConcurrency, poolFromEnv, startPool } from '../src/hd/pool.ts';
+import { networkId } from '../src/hd/sale.ts';
 import { HD_1080P } from '../src/hd/tiles.ts';
 import { decodePngRgb } from '../src/png.ts';
 import { BUILD_DIR, FIXTURES_DIR, OUT_DIR, PROTO_ROOT } from '../src/paths.ts';
+import { PASSPHRASE } from '../src/testnet.ts';
 import { createZkcp } from '../src/zkcp.ts';
 import { encodePng } from '../../scripts/lib/png.ts';
 
 const photo = process.env.HD_PHOTO ?? join(OUT_DIR, 'hd', 'aldrin-1920x1080.png');
 if (!existsSync(photo)) throw new Error('run `pnpm hd:photo` first, or set HD_PHOTO to a 1920×1080 RGB PNG');
-const concurrency = Number(process.env.HD_CONCURRENCY ?? 3);
 const circuitDir = join(BUILD_DIR, 'zkcp_tile_128x72');
 const wasm = join(circuitDir, 'zkcp_tile_128x72_js', 'zkcp_tile_128x72.wasm');
 const zkey = join(circuitDir, 'zkcp_tile_128x72_final.zkey');
+const pool = poolFromEnv(wasm, zkey);
 const vkey = JSON.parse(readFileSync(join(FIXTURES_DIR, 'hd-vkey.json'), 'utf8'));
 const dir = join(OUT_DIR, 'hd');
 mkdirSync(dir, { recursive: true });
@@ -38,47 +41,29 @@ const report: Record<string, unknown> = {
   date: new Date().toISOString(),
   photo: { pngSha256: sha(png), rgbSha256: sha(rgb), width, height },
   geometry: HD_1080P,
-  concurrency,
+  prover: { ...pool, wasm: undefined, zkey: undefined },
+  machine: { cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model, memGiB: Math.round(os.totalmem() / 2 ** 30), loadAverageAtStart: os.loadavg() },
 };
 
 const z = await createZkcp();
 const terms = loadScenario();
 const binding = offerBinding(terms);
+const network = networkId(PASSPHRASE);
 
 // 1. Agency key pair: only the public key goes to the seller.
 const agency = z.newKeyPair();
 
-// 2. Seller: one child process per concurrent proof.
-type Proved = { index: number; proof: Groth16ProofJson; publicSignals: string[]; ms: number; maxRssMiB: number };
-const children: ChildProcess[] = Array.from({ length: concurrency }, () => fork(join(PROTO_ROOT, 'scripts/hd-prove-worker.ts'), [wasm, zkey]));
-const idle = [...children];
-const waiting: ((c: ChildProcess) => void)[] = [];
-const acquire = () => idle.pop() ?? new Promise<ChildProcess>((r) => waiting.push(r));
-const release = (c: ChildProcess) => (waiting.length ? waiting.shift()!(c) : idle.push(c));
-const tileMs: number[] = [];
-let workerPeakMiB = 0;
-const prove: TileProver = async (input, index) => {
-  const child = await acquire();
-  try {
-    const r = await new Promise<Proved>((resolve, reject) => {
-      child.once('message', (m) => resolve(m as Proved));
-      child.once('exit', (code) => reject(new Error(`prover exited (${code}) on tile ${index}`)));
-      child.send({ index, input });
-    });
-    child.removeAllListeners('exit');
-    tileMs.push(r.ms);
-    workerPeakMiB = Math.max(workerPeakMiB, r.maxRssMiB);
-    if (tileMs.length % 25 === 0) console.log(`${tileMs.length}/225 tiles proven`);
-    return r;
-  } finally {
-    release(child);
-  }
-};
-
+// 2. Seller: seal, commit and prove the 225 tiles (timed from here, prover start-up included).
 let t0 = performance.now();
-const { offer, preview, keySecret } = await createHdOffer(z, rgb, HD_1080P, agency.pk, binding, { prove, concurrency });
-for (const c of children) c.disconnect();
-const sorted = [...tileMs].sort((a, b) => a - b);
+const provers = await startPool(pool);
+let proven = 0;
+const { offer, preview, keySecret } = await createHdOffer(z, rgb, HD_1080P, agency.pk, network, binding, {
+  prove: provers.prove,
+  concurrency: poolConcurrency(pool),
+  onTile: () => ++proven % 25 === 0 && console.log(`${proven}/225 tiles proven`),
+});
+provers.close();
+const sorted = [...provers.stats.tileMs].sort((a, b) => a - b);
 report.prove = {
   wallSeconds: secs(t0),
   tileSeconds: {
@@ -86,8 +71,9 @@ report.prove = {
     median: +(sorted[sorted.length >> 1]! / 1000).toFixed(2),
     max: +(sorted.at(-1)! / 1000).toFixed(2),
   },
-  workerPeakRssMiB: workerPeakMiB,
+  proverPeakRssMiB: provers.stats.poolPeakRssMiB,
   parentPeakRssMiB: mib(),
+  loadAverageAtEnd: os.loadavg(),
 };
 const offerPath = join(dir, 'offer.json');
 writeFileSync(offerPath, JSON.stringify(offer));
@@ -100,7 +86,7 @@ report.offer = {
 };
 
 // 3. Agency, before funding: whole-offer verification, then refusals on the same real offer.
-const expect: HdExpect = { buyerPk: agency.pk, offerBinding: binding, geometry: HD_1080P, preview };
+const expect: HdExpect = { buyerPk: agency.pk, networkId: network, offerBinding: binding, geometry: HD_1080P, preview };
 t0 = performance.now();
 const check = await verifyHdOffer(z, vkey, offer, expect);
 report.verifySeconds = secs(t0);
@@ -125,6 +111,7 @@ report.refusals = {
   previewOnePixelChanged: await reason(offer, { ...expect, preview: retouched }),
   otherAgency: await reason(offer, { ...expect, buyerPk: z.newKeyPair().pk }),
   otherTerms: await reason(offer, { ...expect, offerBinding: offerBinding({ ...terms, amount: terms.amount + 1n }) }),
+  otherNetwork: await reason(offer, { ...expect, networkId: networkId('Public Global Stellar Network ; September 2015') }),
 };
 
 // 4. Reveal (the value `claim` publishes) → decryption by the agency only.
@@ -146,6 +133,7 @@ report.recovered = {
 };
 report.parentPeakRssMiB = mib();
 
-writeFileSync(join(PROTO_ROOT, 'results', 'hd-measures.json'), JSON.stringify(report, null, 1) + '\n');
+const resultFile = process.env.HD_RESULT ?? `hd-measures-${pool.mode}.json`;
+writeFileSync(join(PROTO_ROOT, 'results', resultFile), JSON.stringify(report, null, 1) + '\n');
 console.log(JSON.stringify(report, null, 1));
 process.exit(0);

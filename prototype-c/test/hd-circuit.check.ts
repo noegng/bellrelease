@@ -20,7 +20,7 @@ function scenario() {
   const rgb = new Uint8Array(randomBytes(G.width * G.height * 3));
   const buyer = z.newKeyPair();
   const sealed = sealHd(z, rgb, G, buyer.pk);
-  const binding = saleBinding(123n, Buffer.alloc(32, 7));
+  const binding = saleBinding(Buffer.alloc(32, 1), 123n, Buffer.alloc(32, 7));
   return { rgb, buyer, sealed, binding };
 }
 

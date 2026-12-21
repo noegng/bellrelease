@@ -6,6 +6,8 @@ import { placeTile, previewOfTile, tileCount, type HdGeometry } from './tiles.ts
 
 export interface HdExpect {
   buyerPk: PubKey;
+  /** Network the escrow runs on (`networkId(passphrase)`). */
+  networkId: Buffer;
   /** `offerBinding(terms)` of the deal the agency is about to fund. */
   offerBinding: bigint;
   geometry: HdGeometry;
@@ -13,7 +15,7 @@ export interface HdExpect {
   preview: Uint8Array;
 }
 
-export type HdCheck = { ok: true; keyLock: bigint; manifestRoot: Buffer; saleBinding: bigint } | { ok: false; reason: string };
+export type HdCheck = { ok: true; keyLock: bigint; manifestRoot: Buffer; saleBinding: bigint; tileCount: number } | { ok: false; reason: string };
 
 const sameGeometry = (a: HdGeometry, b: HdGeometry) =>
   a.width === b.width && a.height === b.height && a.tileW === b.tileW && a.tileH === b.tileH && a.logBlock === b.logBlock;
@@ -54,14 +56,14 @@ export async function verifyHdOffer(z: Zkcp, vkey: unknown, offer: HdOffer, expe
   }
 
   const root = manifestRoot(common, publics);
-  const expected = saleBinding(expect.offerBinding, root);
+  const expected = saleBinding(expect.networkId, expect.offerBinding, root);
   const wrong = bindings.findIndex((b) => b !== expected);
   if (wrong >= 0) return { ok: false, reason: `tile ${wrong}: sale binding differs` };
 
   for (const [i, tile] of offer.tiles.entries()) {
     if (!(await groth16.verify(vkey, tile.publicSignals, tile.proof))) return { ok: false, reason: `tile ${i}: invalid Groth16 proof` };
   }
-  return { ok: true, keyLock: common.keyLock, manifestRoot: root, saleBinding: expected };
+  return { ok: true, keyLock: common.keyLock, manifestRoot: root, saleBinding: expected, tileCount: offer.tiles.length };
 }
 
 /** Agency, after `claim` made keySecret public: decrypts and reassembles the exact RGB bytes. */

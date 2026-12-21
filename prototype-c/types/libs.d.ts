@@ -23,10 +23,16 @@ declare module 'circomlibjs' {
 declare module 'snarkjs' {
   export const groth16: {
     fullProve(input: Record<string, unknown>, wasm: string, zkey: string): Promise<{ proof: Groth16ProofJson; publicSignals: string[] }>;
+    prove(zkey: string | MemFile, witness: string | MemFile, logger?: unknown): Promise<{ proof: Groth16ProofJson; publicSignals: string[] }>;
     verify(vkey: unknown, publicSignals: readonly string[], proof: Groth16ProofJson): Promise<boolean>;
   };
+  /** fastfile in-memory file: snarkjs reads (and writes) `data` instead of a path. */
+  export interface MemFile {
+    type: 'mem';
+    data: Uint8Array;
+  }
   export const wtns: {
-    calculate(input: Record<string, unknown>, wasm: string, out: { type: 'mem' } | string): Promise<void>;
+    calculate(input: Record<string, unknown>, wasm: string | MemFile, out: { type: 'mem'; data?: Uint8Array } | string): Promise<void>;
   };
   export const zKey: {
     newZKey(r1cs: string, ptau: string, out: string): Promise<unknown>;
