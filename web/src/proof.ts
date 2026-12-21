@@ -458,12 +458,12 @@ async function runAudit(): Promise<void> {
   });
 
   const passed = results.filter((r) => r.status === 'pass').length;
-  summary.textContent = `${passed}/${CHECK_NAMES.length} checks passed · ${new Date().toISOString().slice(11, 19)} UTC`;
+  summary.textContent = passed === CHECK_NAMES.length ? 'Records match' : 'Review discrepancies';
   summary.className = `panel-sub ${passed === CHECK_NAMES.length ? 'ok' : 'bad'}`;
   const auditBadge = document.getElementById('audit-badge');
   if (auditBadge) {
     auditBadge.className = `tag ${passed === CHECK_NAMES.length ? 'pass' : 'fail'}`;
-    auditBadge.textContent = `${passed}/${CHECK_NAMES.length} PASS`;
+    auditBadge.textContent = passed === CHECK_NAMES.length ? 'Records match' : 'Review discrepancies';
   }
   if (results.some((r) => r.status === 'fail' && r.network)) {
     el('banner-text').textContent =

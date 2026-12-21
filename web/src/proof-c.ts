@@ -107,7 +107,7 @@ function render(): void {
   const badge = document.getElementById('c-checks-badge');
   if (badge) {
     badge.className = `tag ${passed === checks.length ? 'pass' : 'fail'}`;
-    badge.textContent = `${passed}/${checks.length} PASS`;
+    badge.textContent = passed === checks.length ? 'Records match' : 'Review discrepancies';
   }
   el('c-checks').replaceChildren(
     ...checks.map((c) => {

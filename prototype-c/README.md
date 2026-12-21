@@ -4,7 +4,7 @@
 
 ## Vérifier la vente HD
 
-Depuis ce dossier, avec Node.js 24 et pnpm, exécuter `pnpm install --frozen-lockfile`, puis `pnpm hd:verify`. Internet suffit après installation. Aucun portefeuille, compilateur ni fichier privé requis. Résultat attendu sur le déploiement enregistré **28/28**, ou **29/29** si le Wasm local produit par `pnpm contract-hd:build` est présent. Son empreinte doit alors correspondre au code déployé. Les 225 preuves sont toujours vérifiées localement.
+Depuis ce dossier, avec Node.js 24 et pnpm, exécuter `pnpm install --frozen-lockfile`, puis `pnpm hd:verify`. Internet suffit après installation. Aucun portefeuille, compilateur ni fichier privé requis. Si le Wasm local produit par `pnpm contract-hd:build` est présent, le vérificateur compare son empreinte au code déployé. Les 225 preuves sont toujours vérifiées localement.
 
 Pour la suite complète `pnpm test`, prévoir Circom 2.2.3 dans le PATH et Rust avec Cargo. Alimenter le cache avec `cargo fetch --locked --manifest-path prover/Cargo.toml` avant la compilation hors ligne du prouveur natif. Au premier lancement, la préparation Groth16 de test (puissance 14) prend plusieurs minutes. Sur un clone vierge, la suite initiale a pris 4 min 59 s sur un Mac Apple Silicon, contre 18 à 23 s avec les caches. Les deux suites HD réutilisent ensuite les mêmes clés dans `build/`. Aucun build du contrat requis.
 
@@ -25,7 +25,7 @@ Contrôler avant chaque démo et prévoir une nouvelle extension si la marge ava
 - le deal B a expiré puis a été remboursé sans que son secret quitte jamais le processus ;
 - 11 refus ont été observés par simulation et 1 refus est inclus sur la chaîne.
 
-`pnpm testnet:verify` contrôle ces résultats sans aucune clé (43/43). Détails, frais et soldes : [RAPPORT.md](RAPPORT.md) §3 et §7.
+`pnpm testnet:verify` contrôle ces résultats sans aucune clé. Détails, frais et soldes : [RAPPORT.md](RAPPORT.md) §3 et §7.
 
 **Ce qui reste à faire** : cérémonie de phase 2 à une seule contribution, aucune protection post-quantique de la confidentialité. La sécurité de l’échéance repose sur une hypothèse de disponibilité : une transaction `claim` doit être incluse dans la fenêtre de révélation. C’est une forte atténuation, pas une garantie absolue. Voir [RAPPORT.md](RAPPORT.md) §3 et §4.
 
@@ -64,8 +64,8 @@ pnpm install --frozen-lockfile    # bibliothèques publiées : snarkjs 0.7.6, ci
 # Vérifications rapides, sans artefact lourd (fixture publique versionnée)
 pnpm typecheck
 pnpm test                         # suite complète de tests node:test (petit circuit compilé à la volée, preuve réelle 128×72 versionnée)
-cargo test --offline --manifest-path contract/Cargo.toml   # 23 tests Soroban + 1 test e2e ignoré hors pnpm e2e
-pnpm testnet:verify               # sans clé, 4 s mesurées : relit le testnet (RPC, Horizon en secours) et refait 43 contrôles
+cargo test --offline --manifest-path contract/Cargo.toml
+pnpm testnet:verify               # sans clé, 4 s mesurées : relit le testnet (RPC, Horizon en secours) et vérifie les reçus
 
 # Chaîne complète (environ 9 min la première fois, 4,5 à 5 Go de RAM)
 pnpm circuit:build                # circom --O2 : 455 200 contraintes, environ 47 s
@@ -79,7 +79,7 @@ stellar contract build --manifest-path contract/Cargo.toml       # bellrelease_z
 pnpm testnet:run                  # réécrit deployments/testnet.json et deployments/offer-deal-*.json
 
 # Extension HD 1920×1080 (RAPPORT-HD.md §4 bis, §5 et §7)
-cargo test --offline --manifest-path contract-hd/Cargo.toml       # 15 tests du séquestre HD isolé
+cargo test --offline --manifest-path contract-hd/Cargo.toml
 pnpm hd:verify                    # sans clé : relit la vente HD testnet, revérifie les 225 preuves publiques
 pnpm hd:run                       # 225 preuves fraîches en local, prouveur natif (prover/, build cargo hors ligne)
 pnpm hd:testnet                   # nouvelle instance HD testnet : vente A, remboursement B, canari C
