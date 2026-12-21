@@ -34,7 +34,7 @@ const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string
   lock: { title: 'Refunds blocked, key still private', detail: 'Before revealing the key, BellRelease paused refunds on Stellar so Amara keeps time to collect her payment.', step: 'lock' },
   refused: { title: 'Refund refused', detail: 'After the original deadline, a refund simulation was refused while refunds were blocked.' },
   claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency rebuilt the exact original file.', step: 'claim' },
-  proof: { title: 'Real sale on Stellar testnet', detail: 'See Amara’s payment, then try a separate demo of post-quantum signatures (ML-DSA).' },
+  proof: { title: 'Real sale on Stellar testnet', detail: 'Verify Amara’s payment yourself on #proof, then compare it with Sale B, refunded.' },
 };
 
 async function loadStamp(id: StampId): Promise<Stamp> {

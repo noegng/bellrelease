@@ -36,7 +36,7 @@
           <div class="ending" id="ending" hidden>
             <div class="tool-row">
               <button type="button" id="replay">Replay</button>
-              <a class="story-button primary" href="#proof">See the testnet proof</a>
+              <a class="story-button primary" id="ending-verify" href="#proof">Verify the 25 test XLM payment →</a>
               <a class="story-button" href="https://github.com/noegng/bellrelease" target="_blank" rel="noopener">GitHub ↗</a>
             </div>
           </div>
@@ -78,9 +78,11 @@
               <p class="summary-sub">Paid after deadline · exact PNG rebuilt</p>
             </div>
             <div class="summary-cell summary-action">
-              <p class="summary-label">Live Horizon check</p>
-              <p class="summary-sub" id="c-reread-note">Checking recorded transactions…</p>
-              <button type="button" class="primary" id="c-reread">Re-verify on testnet</button>
+              <p class="summary-label">Your check · live on Horizon</p>
+              <button type="button" class="primary" id="c-verify-a">Verify the 25 test XLM payment</button>
+              <p class="summary-sub" id="c-verify-a-note" aria-live="polite">Not checked yet. Reads Stellar testnet now; signs nothing.</p>
+              <button type="button" id="c-verify-b" disabled>Compare with Sale B’s refund</button>
+              <p class="summary-sub" id="c-verify-b-note" aria-live="polite"></p>
             </div>
           </div>
         </section>
@@ -94,11 +96,16 @@
               </div>
               <span class="tag pass">NO CUSTODIAN</span>
             </div>
+            <p class="panel-sub" id="c-legend">
+              <strong>Recorded</strong> tags replay what the run logged on 21&nbsp;December.
+              <strong>Live</strong> tags appear only when you press a check: they show what Horizon returns now.
+            </p>
             <ol class="replay" id="c-steps"></ol>
             <p class="timeline-strip mono" id="c-timeline"></p>
 
             <div class="result-box">
-              <h3>What the agency received</h3>
+              <h3>Payment, then local decryption</h3>
+              <p id="c-payment"></p>
               <p id="c-decrypt"></p>
             </div>
 
@@ -115,7 +122,7 @@
             </details>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="c-b-panel">
             <p class="panel-kicker">What if Amara never delivers?</p>
             <h2 id="c-b-title">Sale B: refunded, key kept private</h2>
             <p class="panel-sub">

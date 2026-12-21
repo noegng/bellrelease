@@ -1,5 +1,6 @@
 // Section 1 of the proof view: prototype C's sale A (the comic) and sale B (refunded), from the recorded
 // run, with an on-demand re-read of every transaction from Horizon. Reads only; nothing is signed.
+import { COMPARE_B_LABEL, decryptionText, liveSummary, paymentText, VERIFY_A_LABEL, type LiveRead } from './participate';
 import { liveVerdict, replayChecks, report, saleA, saleB, type ReplayStep } from './replay';
 import { horizonTransaction, NetworkError } from './stellar';
 
@@ -20,9 +21,9 @@ function tag(tone: 'pass' | 'fail' | 'wait' | 'idle', label: string): HTMLSpanEl
 }
 
 const STATUS_TAG: Record<ReplayStep['status'], [tone: 'pass' | 'fail' | 'idle', label: string]> = {
-  SUCCESS: ['pass', 'SUCCESS'],
-  FAILED: ['fail', 'FAILED'],
-  REFUSED_IN_SIMULATION: ['idle', 'SIMULATED'],
+  SUCCESS: ['pass', 'RECORDED · SUCCESS'],
+  FAILED: ['fail', 'RECORDED · FAILED'],
+  REFUSED_IN_SIMULATION: ['idle', 'RECORDED · SIMULATED'],
 };
 
 const liveCells = new Map<ReplayStep, HTMLElement>();
@@ -50,7 +51,7 @@ function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
         a.textContent = `${short(s.hash)} ↗`;
         const live = document.createElement('span');
         live.className = 'replay-live';
-        live.textContent = 'Not checked yet';
+        live.textContent = 'Live: not checked yet';
         liveCells.set(s, live);
         foot.append(`Ledger ${fmt(s.ledger)} · `, a, ' · ', live);
       } else {
@@ -62,33 +63,32 @@ function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
   );
 }
 
-async function reread(): Promise<void> {
-  const button = el<HTMLButtonElement>('c-reread');
-  const note = el('c-reread-note');
+// The reader runs the final check: each press reads one sale's recorded transactions from Horizon now.
+async function verify(sale: 'A' | 'B'): Promise<void> {
+  const steps = (sale === 'A' ? saleA : saleB).steps;
+  const button = el<HTMLButtonElement>(sale === 'A' ? 'c-verify-a' : 'c-verify-b');
+  const note = el(sale === 'A' ? 'c-verify-a-note' : 'c-verify-b-note');
   button.disabled = true;
-  note.textContent = 'Checking Horizon…';
-  let match = 0;
-  let total = 0;
-  let unreachable = 0;
-  await Promise.all(
-    [...liveCells].map(async ([s, cell]) => {
-      total += 1;
+  note.replaceChildren(tag('wait', 'CHECKING'), ' Reading Horizon now…');
+  const reads = await Promise.all(
+    [...liveCells].filter(([s]) => steps.includes(s)).map(async ([s, cell]): Promise<LiveRead> => {
       cell.replaceChildren(tag('wait', 'CHECKING'));
       try {
-        const tx = await horizonTransaction(s.hash!);
-        const verdict = liveVerdict(s, tx);
-        if (verdict === 'match') match += 1;
-        cell.replaceChildren(verdict === 'match' ? tag('pass', 'CONFIRMED') : tag('fail', 'DIFFERS'));
+        const verdict = liveVerdict(s, await horizonTransaction(s.hash!));
+        cell.replaceChildren(verdict === 'match' ? tag('pass', 'CONFIRMED LIVE') : tag('fail', 'DIFFERS LIVE'));
+        return verdict;
       } catch (err) {
-        unreachable += 1;
         cell.replaceChildren(tag('idle', 'UNREAD'), ` ${err instanceof NetworkError ? 'Horizon unreachable' : 'Not found'}`);
+        return 'unread';
       }
     }),
   );
-  note.textContent = unreachable
-    ? `${match}/${total} confirmed · ${unreachable} unread`
-    : `${match}/${total} confirmed live on Horizon`;
+  const summary = liveSummary(sale, reads);
+  note.replaceChildren(tag(summary.tone, summary.tone === 'pass' ? 'LIVE' : summary.tone === 'fail' ? 'DIFFERS' : 'UNREAD'), ` ${summary.text}`);
   button.disabled = false;
+  button.textContent = sale === 'A' ? 'Check again' : 'Check Sale B again';
+  if (sale === 'A') el<HTMLButtonElement>('c-verify-b').disabled = false;
+  else el('c-b-panel').scrollIntoView({ block: 'nearest' });
 }
 
 function render(): void {
@@ -100,9 +100,8 @@ function render(): void {
   renderSteps(el('c-steps'), saleA.steps);
   el('c-timeline').textContent =
     `Deadline ledger ${fmt(saleA.claimDeadline)} · locked at ${fmt(saleA.steps[1]!.ledger)} (until ${fmt(saleA.revealDeadline)}) · paid at ${fmt(saleA.steps[3]!.ledger)}`;
-  const d = saleA.decryption;
-  el('c-decrypt').textContent =
-    `Using the key published on Stellar, the agency decrypted ${fmt(d.bytes)} RGB bytes and rebuilt a PNG matching the original SHA-256 (${short(d.rebuiltPngSha256)}). Another agency key fails.`;
+  el('c-payment').textContent = paymentText();
+  el('c-decrypt').textContent = decryptionText();
   const checks = replayChecks(report);
   const passed = checks.filter((c) => c.ok).length;
   const badge = document.getElementById('c-checks-badge');
@@ -126,8 +125,10 @@ function render(): void {
     `${saleB.keyDisclosures} key leaks found across ${saleB.scanned.requests} RPC requests, ${saleB.scanned.transactions} transactions and ${saleB.scanned.events} contract events.`;
   el('c-window').textContent = fmt(report.contract.revealWindowLedgers);
   el('c-margin').textContent = fmt(saleA.margin);
-  el('c-reread').addEventListener('click', () => void reread());
+  el('c-verify-a').textContent = VERIFY_A_LABEL;
+  el('c-verify-b').textContent = COMPARE_B_LABEL;
+  el('c-verify-a').addEventListener('click', () => void verify('A'));
+  el('c-verify-b').addEventListener('click', () => void verify('B'));
 }
 
 render();
-void reread();
