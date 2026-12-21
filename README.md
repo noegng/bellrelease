@@ -71,6 +71,37 @@ pnpm hd:verify
 
 The verifier checks the published proofs, offer binding, payment and refund. If you compiled the contract locally it also compares the Wasm hash. Only the buyer can repeat the decryption. Testnet resets can invalidate live records.
 
+## Try it with your own photo
+
+A fresh clone needs a one-time setup first: Circom 2.2.3, Rust, a 604 MB public Powers of Tau download, then about 5 minutes to build the circuit and proving key ([steps in prototype-c/README.md](prototype-c/README.md#essayer-avec-votre-propre-photo-local-hors-ligne)). After that you can run the proof, verification and decryption flow offline on any photo:
+
+```sh
+cd prototype-c
+pnpm hd:try /path/to/photo.jpg --fit quick --check
+pnpm hd:try /path/to/photo.jpg --fit quick
+```
+
+`--check` validates the image, prerequisites and time estimate in under a second. `--fit quick` creates an isolated 256 × 144 RGB copy (4 tiles) and runs in about 10–15 s with the native Rust prover (about 10–13 min for `--fit 1920x1080`, 225 tiles).
+
+**What the output proves.** Locally generated Groth16 proofs bind the encrypted tiles to the 8 × 8 block-averaged preview, tampered offers are rejected before acceptance, and only the matching agency key recovers the exact RGB pixels. Your original file is never modified, all outputs stay inside the gitignored `prototype-c/out/user-runs/` folder, and no secret is printed or written.
+
+**What it does not prove.** No network call or Stellar testnet sale takes place: buyer keys, sale terms and key release are simulated in memory. As with the live sale, proofs verify the preview-to-encrypted-pixels relationship, not fine detail hidden by the 8 × 8 reduction, authorship or authenticity (and with `--fit`, the proof covers the resized RGB copy).
+
+<details>
+<summary>Sample output (--fit quick)</summary>
+
+```text
+[SIMULATION LOCALE] Aucun envoi réseau, aucune transaction Stellar.
+Photo      : 256×144 (4 tuile(s) 128×72, aperçu 32×18) · copie isolée préparée, original intact
+=== Résumé de l’essai local (simulation sans réseau) ===
+Preuves    : 4 tuile(s) en 7.39 s (pic prouveur 1382 Mio)
+Vérif.     : 0.23 s · 8/8 refus simulés conformes
+Déchiffr.  : 0.26 s · RGB identique = true · autre clé refusée = true
+Sécurité   : original intact, sortie isolée hors git, aucun secret affiché.
+```
+
+</details>
+
 <details>
 <summary>Repository structure and reproduction</summary>
 

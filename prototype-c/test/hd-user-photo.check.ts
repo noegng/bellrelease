@@ -8,6 +8,12 @@ import { join } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { encodePng } from '../../scripts/lib/png.ts';
 import {
+  checkUserTrialPrerequisites,
+  loadLocalTrialVkey,
+  needsExternalFitConverter,
+  prepareFittedPhotoWithFallback,
+} from '../scripts/hd-run.ts';
+import {
   checkHdPrerequisites,
   estimateRunTime,
   parseHdRunArgs,
@@ -376,4 +382,119 @@ test('CLI hd-run.ts : --help et rejet propre des entrées invalides et sorties s
       return e.status === 1 && /git|out\//i.test(e.stderr ?? '');
     },
   );
+
+  const badTxt = join(tmpDir, 'not-an-image.txt');
+  writeFileSync(badTxt, 'plain text');
+  assert.throws(
+    () =>
+      execFileSync(process.execPath, [script, '--user', badTxt, '--fit', 'quick', '--check'], {
+        encoding: 'utf8',
+        stdio: 'pipe',
+      }),
+    (err: unknown) => {
+      const e = err as { status?: number; stderr?: string };
+      return e.status === 1 && /format d’image non reconnu/i.test(e.stderr ?? '');
+    },
+  );
+});
+
+test('prérequis clone neuf (hd-run) : signale circom, hd:try:setup, cache cargo et convertisseur --fit', () => {
+  const missingWasm = join(tmpDir, 'absent.wasm');
+  const missingZkey = join(tmpDir, 'absent.zkey');
+  const missingBin = join(tmpDir, 'absent-prover');
+
+  const noTools = checkUserTrialPrerequisites({
+    wasm: missingWasm,
+    zkey: missingZkey,
+    mode: 'native',
+    nativeProverPath: missingBin,
+    fitNeedsConverter: { width: 256, height: 144, photoPath: '/tmp/a.jpg' },
+    probes: {
+      hasCircom: () => false,
+      hasCargo: () => false,
+      hasOfflineCargoCache: () => false,
+      hasSips: () => false,
+      hasFfmpeg: () => false,
+    },
+  });
+  assert.equal(noTools.length, 4);
+  assert.ok(noTools.some((m) => /circom/i.test(m) && /pnpm hd:build/.test(m)));
+  assert.ok(noTools.some((m) => /powersOfTau28_hez_final_19\.ptau/.test(m) && /pnpm hd:try:setup/.test(m)));
+  assert.ok(noTools.some((m) => /HD_PROVER=legacy/.test(m)));
+  assert.ok(noTools.some((m) => /sips.*ffmpeg/i.test(m)));
+
+  const missingCargoCache = checkUserTrialPrerequisites({
+    wasm: setup.wasm,
+    zkey: setup.zkey,
+    mode: 'native',
+    nativeProverPath: missingBin,
+    fitNeedsConverter: { width: 256, height: 144, photoPath: '/tmp/a.jpg' },
+    probes: {
+      hasCargo: () => true,
+      hasOfflineCargoCache: () => false,
+      hasSips: () => false,
+      hasFfmpeg: () => true,
+    },
+  });
+  assert.equal(missingCargoCache.length, 1);
+  assert.match(missingCargoCache[0]!, /cargo fetch --locked --manifest-path prover\/Cargo\.toml/);
+
+  const readyOffline = checkUserTrialPrerequisites({
+    wasm: setup.wasm,
+    zkey: setup.zkey,
+    mode: 'native',
+    nativeProverPath: missingBin,
+    fitNeedsConverter: { width: 256, height: 144, photoPath: '/tmp/a.jpg' },
+    probes: {
+      hasCargo: () => true,
+      hasOfflineCargoCache: () => true,
+      hasSips: () => false,
+      hasFfmpeg: () => true,
+    },
+  });
+  assert.deepEqual(readyOffline, []);
+});
+
+test('hd-run : dérivation locale de la clé de vérification depuis la zkey et secours ffmpeg pour --fit', async () => {
+  const derivedVkey = await loadLocalTrialVkey(setup.zkey);
+  assert.deepEqual(derivedVkey, setup.vkey);
+
+  const exactRgba = makeCustomPng(256, 144, 8, 6, 0);
+  assert.equal(needsExternalFitConverter(exactRgba, 'png', { width: 256, height: 144 }), false);
+  const wrongSizePng = encodePng(300, 200, new Uint8Array(randomBytes(300 * 200 * 3)));
+  assert.equal(needsExternalFitConverter(wrongSizePng, 'png', { width: 256, height: 144 }), true);
+  assert.equal(needsExternalFitConverter(Buffer.from([0xff, 0xd8, 0xff]), 'jpeg', { width: 256, height: 144 }), true);
+
+  const src = join(tmpDir, 'ffmpeg-src-300x200.png');
+  writeFileSync(src, wrongSizePng);
+  const beforeSha = sha256(wrongSizePng);
+
+  assert.throws(
+    () =>
+      prepareFittedPhotoWithFallback(src, { width: 256, height: 144 }, join(tmpDir, 'no-conv'), {
+        hasSips: () => false,
+        hasFfmpeg: () => false,
+      }),
+    /sips.*ffmpeg/i,
+  );
+
+  let ffmpegAvailable = false;
+  try {
+    execFileSync('ffmpeg', ['-version'], { stdio: 'ignore' });
+    ffmpegAvailable = true;
+  } catch {
+    ffmpegAvailable = false;
+  }
+  if (ffmpegAvailable) {
+    const outDir = join(tmpDir, 'ffmpeg-out');
+    const prepared = prepareFittedPhotoWithFallback(src, { width: 256, height: 144 }, outDir, {
+      hasSips: () => false,
+      hasFfmpeg: () => true,
+    });
+    assert.equal(prepared.validated.width, 256);
+    assert.equal(prepared.validated.height, 144);
+    assert.equal(prepared.validated.tileCount, 4);
+    assert.ok(prepared.preparedCopyPath.startsWith(outDir));
+    assert.equal(sha256(readFileSync(src)), beforeSha);
+  }
 });

@@ -26,34 +26,57 @@ pnpm hd:try /chemin/vers/ma-photo.jpg --fit 1920x1080    # 1920×1080 (225 tuile
 
 `HD_PHOTO=/chemin/vers/ma-photo.png pnpm hd:run` utilise le même mode isolé et n’écrase plus `out/hd/` ni `results/`.
 
-**Ce qui est simulé et garanti :**
-- **Aucune requête réseau, aucune transaction Stellar** : la paire de clés agence, les termes de vente (`fixtures/scenario.json`) et la révélation de la clé (`claim`) sont simulés en mémoire.
+**Ce qui est prouvé et ce qui ne l’est pas :**
+- **Prouvé localement** : les tuiles chiffrées correspondent exactement aux octets RGB dont la moyenne par blocs 8×8 donne l’aperçu généré, les offres altérées sont refusées, et seule la clé privée d’agence correspondante récupère les octets RGB identiques après révélation.
+- **Non prouvé / simulé** : **aucune requête réseau, aucune vente Stellar testnet** — la paire de clés agence, les termes de vente (`fixtures/scenario.json`) et la révélation de la clé (`claim`) sont simulés en mémoire. Comme pour la vente réelle, les preuves n’attestent ni les détails perdus par la réduction 8×8, ni l’auteur ou l’authenticité de la scène.
 - **Original intact** : la photo fournie n’est jamais modifiée. Avec `--fit`, une copie convertie/recadrée est écrite uniquement dans le dossier de sortie isolé ; la preuve porte alors sur les octets RGB de cette copie.
 - **Sortie isolée hors git** : chaque essai écrit dans `out/user-runs/<horodatage>-<nom>/` (`offer.json`, `preview-*.png`, `decrypted-*.png`, `report.json`), déjà ignoré par `.gitignore`. `--out` refuse tout chemin suivi par git ainsi que `out/hd/`.
 - **Aucun secret affiché ni écrit** : ni `keySecret`, ni la clé privée agence, ni la clé éphémère ne figurent dans le journal ou les fichiers générés.
 
-**Prérequis (une seule fois sur la machine) :**
-- Node.js 24, `pnpm install --frozen-lockfile`, Circom 2.2.3 et Rust/Cargo (cache hors ligne déjà alimenté pour `prover/`).
-- Artefacts du circuit `ZkcpTile(128, 72, 3)` dans `build/zkcp_tile_128x72/` :
+**Prérequis (une seule fois sur un clone neuf) :**
+- Node.js 24, `pnpm install --frozen-lockfile`, Circom 2.2.3 et Rust/Cargo (ou `HD_PROVER=legacy` sans Rust, plus lent et ≈ 5,2 Go RAM par processus).
+- Les artefacts du circuit `ZkcpTile(128, 72, 3)` (`build/zkcp_tile_128x72/`, dont la `zkey` de 322 Mo) ne sont pas dans git. Les préparer une seule fois (≈ 5 min) :
   ```bash
-  pnpm hd:build
-  PTAU=/chemin/powersOfTau28_hez_final_19.ptau pnpm hd:setup
+  pnpm hd:build                                                   # ≈ 30–50 s (Circom 2.2.3)
+  curl -LO https://circom.info/powersOfTau28_hez_final_19.ptau    # 604 Mo (BLAKE2b-512 vérifié)
+  PTAU=./powersOfTau28_hez_final_19.ptau pnpm hd:try:setup        # ≈ 4–5 min (clé locale dans build/, laisse fixtures/hd-vkey.json intact)
+  cargo fetch --locked --manifest-path prover/Cargo.toml          # une fois pour la compilation hors ligne du prouveur natif
   ```
-- Sans prouveur natif, `HD_PROVER=legacy HD_CONCURRENCY=3` utilise snarkjs (plus lent, ≈ 5,2 Go par processus).
+  `pnpm hd:try:setup` écrit la clé de vérification locale dans `build/zkcp_tile_128x72/vkey.json` afin de ne pas modifier `fixtures/hd-vkey.json` et de garder `pnpm hd:verify` valide. `pnpm hd:try` dérive automatiquement la clé de vérification depuis la `zkey` locale.
+
+**Exemple de sortie attendue (`--fit quick`, 4 tuiles) :**
+
+```text
+[SIMULATION LOCALE] Aucun envoi réseau, aucune transaction Stellar.
+Simulé     : clé agence, termes de vente (fixture) et révélation de clé en mémoire.
+Photo      : 256×144 (4 tuile(s) 128×72, aperçu 32×18) · copie isolée préparée, original intact
+Estimation : ≈ 12 s à 18 s (native) · ≈ 1,5 Go RAM (prouveur natif) + ≈ 0,5 à 1 Go (Node)
+Sortie     : out/user-runs/2026-12-21T20-03-48-amara-original-851b (isolée, ignorée par git)
+1/4 tuiles prouvées
+...
+4/4 tuiles prouvées
+
+=== Résumé de l’essai local (simulation sans réseau) ===
+Preuves    : 4 tuile(s) en 7.39 s (pic prouveur 1382 Mio)
+Vérif.     : 0.23 s · 8/8 refus simulés conformes
+Déchiffr.  : 0.26 s · RGB identique = true · autre clé refusée = true
+Fichiers   : out/user-runs/.../preview-32x18.png, .../decrypted-256x144.png, .../offer.json, .../report.json
+Sécurité   : original intact, sortie isolée hors git, aucun secret affiché.
+```
 
 **Formats, dimensions et temps indicatifs (prouveur natif, Apple Silicon 10 cœurs, ≈ 1,5 Go RAM prouveur) :**
 
 | Dimensions (multiples de `128×72`) | Tuiles | Aperçu | Durée indicative (natif) |
 |---|---|---|---|
 | `128×72` | 1 | `16×9` | ≈ 4 à 7 s |
-| `256×144` (`--fit quick`) | 4 | `32×18` | ≈ 11 à 18 s |
+| `256×144` (`--fit quick`) | 4 | `32×18` | ≈ 10 à 18 s |
 | `1280×720` (`--fit 720p`) | 100 | `160×90` | ≈ 4 à 6 min |
 | `1920×1080` (`--fit 1080p`) | 225 | `240×135` | ≈ 9 à 14 min |
 
 **Erreurs fréquentes :**
-- *Format non supporté (JPEG, HEIC, WebP) ou PNG RGBA (canal alpha) / 16 bits / entrelacé* : le circuit prouve un PNG RGB 8 bits non entrelacé. Relancer avec `--fit quick` ou `--fit 1920x1080` (sur macOS via `sips`, ou conversion pure Node pour un PNG RGBA/gris aux bonnes dimensions ; sous Linux sans `sips`, la commande `ffmpeg` équivalente est indiquée dans le message).
+- *Format non supporté (JPEG, HEIC, WebP) ou PNG RGBA (canal alpha) / 16 bits / entrelacé* : le circuit prouve un PNG RGB 8 bits non entrelacé. Relancer avec `--fit quick` ou `--fit 1920x1080` (sur macOS via `sips`, repli automatique sur `ffmpeg` si `sips` est absent, ou conversion pure Node pour un PNG RGBA/gris déjà aux bonnes dimensions ; si ni `sips` ni `ffmpeg` n’est installé, la commande de conversion est indiquée dès `--check`).
 - *Dimensions invalides* : largeur et hauteur doivent être des multiples exacts de `128×72` (plafond 3840×2160). Utiliser `--fit <W>x<H>`.
-- *Circuit ou `zkey` absent* : lancer `pnpm hd:build` puis `PTAU=... pnpm hd:setup` (vérifiable avant lancement avec `--check`).
+- *Circuit, `zkey` ou cache Cargo absent* : détectés dès `--check` avec les commandes exactes (`pnpm hd:build`, `PTAU=... pnpm hd:try:setup`, `cargo fetch --locked --manifest-path prover/Cargo.toml` ou `HD_PROVER=legacy`).
 - *Dossier `--out` refusé* : choisir un dossier sous `out/` ou en dehors du dépôt git afin de ne jamais exposer de fichiers privés dans git.
 
 ### Maintenir la démo

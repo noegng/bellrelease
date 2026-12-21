@@ -16,6 +16,7 @@
     "hd:photo": "node scripts/hd-photo.ts",
     "hd:build": "node scripts/hd-build.ts",
     "hd:setup": "CIRCUIT=zkcp_tile_128x72 VKEY=hd-vkey.json node scripts/setup-groth16.ts",
+    "hd:try:setup": "CIRCUIT=zkcp_tile_128x72 VKEY=../build/zkcp_tile_128x72/vkey.json node scripts/setup-groth16.ts",
     "hd:run": "node scripts/hd-run.ts",
     "hd:try": "node scripts/hd-run.ts --user",
     "hd:bench": "node scripts/hd-bench.ts",

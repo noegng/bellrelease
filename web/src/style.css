@@ -885,8 +885,11 @@ tbody th {
 .tile-demo :is(img, canvas) {
   display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: auto;
   aspect-ratio: 16 / 9;
+  object-fit: cover;
   border: 1px solid var(--line-strong);
 }
 .tile-demo canvas {

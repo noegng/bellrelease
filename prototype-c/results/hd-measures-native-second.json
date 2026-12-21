@@ -1,0 +1,172 @@
+{
+ "date": "2026-12-21T20:11:25.633Z",
+ "command": "/usr/bin/time -l pnpm hd:try out/hd-second/contrast-texture-1920x1080.png --out out/hd-second/run",
+ "simulation": {
+  "localOnly": true,
+  "networkRequests": 0,
+  "stellarTransaction": false,
+  "simulatedSteps": [
+   "agency-keypair",
+   "scenario-terms",
+   "claim-key-reveal-without-escrow"
+  ],
+  "note": "Essai local uniquement : aucune transaction Stellar, aucun appel réseau. Clé agence, termes et révélation de clé sont simulés en mémoire."
+ },
+ "photo": {
+  "description": "Scène synthétique déterministe 1920×1080 à fort contraste et haute fréquence (damier chromatique 64×64 à 8 couleurs, anneaux concentriques, rayures diagonales, micro-damier 2×2 et grain pseudo-aléatoire par pixel)",
+  "generatorScript": "scripts/hd-gen-second-photo.ts",
+  "seed": "0xb311f012",
+  "pngBytes": 6222418,
+  "pngSha256": "4c761608155877d53f1e8f9a901b50464d0ce685db38299510e428eb575128aa",
+  "rgbSha256": "8ef9889f309a1dde5a68a074ad621eef7db044c1854685c8a9bef3e87c022a2e",
+  "width": 1920,
+  "height": 1080,
+  "tileCount": 225,
+  "stats": {
+   "meanRgb": [
+    130.2,
+    129,
+    135.8
+   ],
+   "stdDevLuma": 65
+  }
+ },
+ "geometry": {
+  "width": 1920,
+  "height": 1080,
+  "tileW": 128,
+  "tileH": 72,
+  "logBlock": 3
+ },
+ "prover": {
+  "mode": "native",
+  "processes": 1,
+  "inFlight": 2,
+  "threads": "default (10)"
+ },
+ "machine": {
+  "cpus": 10,
+  "cpuModel": "Apple M5",
+  "memGiB": 24,
+  "loadAverageAtStart": [
+   3.37939453125,
+   2.599609375,
+   2.5771484375
+  ],
+  "loadSamplesDuringRun": [
+   {
+    "utc": "2026-12-21T20:05:27Z",
+    "loadAverage": [
+     9.92,
+     4.43,
+     3.25
+    ]
+   },
+   {
+    "utc": "2026-12-21T20:06:27Z",
+    "loadAverage": [
+     12.14,
+     5.8,
+     3.83
+    ]
+   },
+   {
+    "utc": "2026-12-21T20:07:27Z",
+    "loadAverage": [
+     17.17,
+     8.24,
+     4.86
+    ]
+   },
+   {
+    "utc": "2026-12-21T20:08:27Z",
+    "loadAverage": [
+     20.58,
+     11.03,
+     6.14
+    ]
+   },
+   {
+    "utc": "2026-12-21T20:09:27Z",
+    "loadAverage": [
+     25.23,
+     14.08,
+     7.61
+    ]
+   },
+   {
+    "utc": "2026-12-21T20:10:27Z",
+    "loadAverage": [
+     21.55,
+     15.02,
+     8.4
+    ]
+   }
+  ],
+  "loadAverageAfterExit": [
+   11.61,
+   13.46,
+   8.25
+  ]
+ },
+ "prove": {
+  "wallSeconds": 371.22,
+  "wallSecondsPerTile": 1.65,
+  "tileSeconds": {
+   "min": 2.24,
+   "median": 2.89,
+   "max": 8.39
+  },
+  "proverPeakRssMiB": 1407,
+  "parentPeakRssMiB": 432,
+  "loadAverageAtEnd": [
+   20.912109375,
+   15.10205078125,
+   8.50830078125
+  ]
+ },
+ "offer": {
+  "bytes": 16342712,
+  "manifestRoot": "498b4dd43f8c080ad452264a3983c47e31d89017a99da93f035e635309360a47",
+  "keyLock": "4675402038735589917595796162948488555443858599819822526038401047875597584305",
+  "previewSha256": "aa13df620b7a1e7cf5061e9521681b4ee648b534fac9399fdb7fcf18ed418c14"
+ },
+ "verifyOk": true,
+ "verifySeconds": 7.65,
+ "refusals": {
+  "swappedTiles": "tile 17: out of place",
+  "omittedLastTile": "tile count differs",
+  "duplicatedTile": "tile 200: out of place",
+  "alteredCiphertext": "tile 100: ciphertext does not match its commitment",
+  "previewOnePixelChanged": "tile 112: preview differs from the one shown",
+  "otherAgency": "sealed for another recipient",
+  "otherTerms": "tile 0: sale binding differs",
+  "otherNetwork": "tile 0: sale binding differs"
+ },
+ "decryptSeconds": 15.47,
+ "recovered": {
+  "bytes": 6220800,
+  "rgbSha256": "8ef9889f309a1dde5a68a074ad621eef7db044c1854685c8a9bef3e87c022a2e",
+  "identicalRgb": true,
+  "otherAgencyKeyRefused": true
+ },
+ "parentPeakRssMiB": 829,
+ "processTime": {
+  "realSeconds": 418.56,
+  "userCpuSeconds": 2540.11,
+  "sysCpuSeconds": 22.73,
+  "maxRssBytes": 1496711168
+ },
+ "comparisonVsAldrinNative": {
+  "referenceFile": "results/hd-measures-native.json",
+  "proveWallSecondsDelta": -390.16,
+  "proveWallSecondsPercent": -51.24,
+  "tileMedianSecondsDelta": -3.73,
+  "tileMaxSecondsDelta": 0.63,
+  "proverPeakRssMiBDelta": -128,
+  "parentPeakRssMiBDelta": -105,
+  "verifySecondsDelta": -3.15,
+  "decryptSecondsDelta": -8.62,
+  "offerBytesDelta": 627
+ }
+}

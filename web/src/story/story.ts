@@ -1,11 +1,13 @@
 // The comic's controller: navigation, the reader's moves, speech bubbles, sounds and proof stamps.
 // Every stamp points to prototype C's recorded testnet sale A; opening one only reads Horizon.
 import { renderPhoto } from '../../../scripts/lib/photo';
+import nasaPreviewUrl from '../../../prototype-c/deployments/hd-preview-deal-1.png?url';
 import { saleA, type ReplayStep } from '../hd-replay';
 import { stepTarget } from '../route';
 import { horizonTransaction, NetworkError } from '../stellar';
 import { H, W } from './art';
 import { Diorama } from './diorama';
+import { mountWhereFlow } from './flow';
 import type { Cue } from './music';
 import { drawScene, makeAssets, type FrameOut } from './scenes';
 import { SCENES, type Action, type ActKey, type Bubble, type StampId } from './script';
@@ -80,6 +82,12 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
   const next = el<HTMLButtonElement>('next');
   const dots = el('dots');
   const backToStory = el<HTMLAnchorElement>('back-to-story');
+
+  mountWhereFlow(ending);
+  // Ensure the NASA preview resolves in both `vite dev` (outside web/ root) and production builds.
+  for (const img of Array.from(document.querySelectorAll<HTMLImageElement>('[data-tile-demo] img'))) {
+    if (img.getAttribute('src')?.includes('hd-preview-deal-1.png')) img.src = nasaPreviewUrl;
+  }
 
   const ctx = canvas.getContext('2d')!;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -288,13 +296,16 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
     canvas.dataset.interactive = scene < SCENES.length - 1 ? 'true' : 'false';
     buildBubbles();
     buildButtons();
-    ending.hidden = scene !== SCENES.length - 1;
+    const isEnding = scene === SCENES.length - 1;
+    comic.dataset.ending = String(isEnding);
+    ending.hidden = !isEnding;
     prev.disabled = scene === 0;
-    next.hidden = scene === SCENES.length - 1;
+    next.hidden = isEnding;
     dotButtons.forEach((b, k) => (k === scene ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
     const hash = `#scene-${scene + 1}`;
     if (location.hash !== hash) history.replaceState(null, '', hash);
     backToStory.href = hash;
+    if (window.scrollY > 0) window.scrollTo(0, 0);
     render();
   }
 

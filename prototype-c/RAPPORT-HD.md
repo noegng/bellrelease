@@ -1,7 +1,7 @@
 # Rapport · Extension HD du prototype C (tuiles ZKCP, 1920×1080, photo réelle)
 
 > 21 déc. 2026 · Stellar **testnet** uniquement (nouveau contrat isolé, comptes éphémères financés par Friendbot, aucun fonds réel) · Apple Silicon, 10 cœurs, 24 Go.
-> Mesures brutes : [results/hd-measures.json](results/hd-measures.json) (référence), [results/hd-measures-native.json](results/hd-measures-native.json), [results/hd-prover-benchmarks.json](results/hd-prover-benchmarks.json), [deployments/hd-testnet.json](deployments/hd-testnet.json). Code : `circuits/zkcp_tile_lib.circom`, `src/hd/`, `prover/`, `contract-hd/`, `scripts/hd-*.ts`, tests `test/hd-*.check.ts`.
+> Mesures brutes : [results/hd-measures.json](results/hd-measures.json) (référence), [results/hd-measures-native.json](results/hd-measures-native.json), [results/hd-measures-native-second.json](results/hd-measures-native-second.json), [results/hd-prover-benchmarks.json](results/hd-prover-benchmarks.json), [deployments/hd-testnet.json](deployments/hd-testnet.json). Code : `circuits/zkcp_tile_lib.circom`, `src/hd/`, `prover/`, `contract-hd/`, `scripts/hd-*.ts`, tests `test/hd-*.check.ts`.
 
 ## 1. Verdict
 
@@ -222,3 +222,28 @@ Le prouveur natif est compilé par `cargo build --release --offline` à partir d
 Réduire le pool Rayon de 10 à 8 threads ne donne aucun gain reproductible. Sur les quatre mêmes tuiles en tête de la première rangée, la moyenne par lot passe de 23,86 à 27,14 s. L’ordre 10/8/8/10 inverse le classement entre les deux paires sous charge externe. On garde le réglage existant.
 
 [Mesures brutes et commande](results/hd-p2-threads.json) sur copie isolée, deux preuves en vol et secrets frais à chaque passage. Le chronomètre inclut le scellement et exclut le démarrage du pool et la vérification. Les 16 preuves ont passé la vérification snarkjs. Aucun nouveau parcours complet de 225 tuiles ni extrapolation.
+
+## 9. P1 · Seconde image Full HD (scène texturée à fort contraste)
+
+Mesures brutes : [results/hd-measures-native-second.json](results/hd-measures-native-second.json). Pour vérifier la représentativité sur un contenu visuellement très différent de la photo lunaire d’Aldrin (grands aplats sombres et combinaison blanche), une seconde image `1920×1080` RGB 8 bits est générée de façon déterministe hors git par [`scripts/hd-gen-second-photo.ts`](scripts/hd-gen-second-photo.ts) (graine `0xb311f012` : damier chromatique 64×64 à 8 couleurs saturées/sombres/claires, anneaux concentriques, rayures diagonales, micro-damier 2×2 et grain déterministe par pixel ; moyennes RGB `[130,2, 129,0, 135,8]`, écart-type luminance `65,0` ; PNG SHA-256 `4c761608…28aa`, RGB SHA-256 `8ef9889f…2a2e`).
+
+**Protocole identique.** Même prouveur natif (`mode: native`, `processes: 1`, `inFlight: 2`, 10 threads Rayon par défaut), même circuit `ZkcpTile(128, 72, 3)`, même zkey et même clé de vérification, secrets frais, sans réseau ni transaction Stellar :
+
+```bash
+node scripts/hd-gen-second-photo.ts
+/usr/bin/time -l pnpm hd:try out/hd-second/contrast-texture-1920x1080.png --out out/hd-second/run
+```
+
+| Indicateur | Aldrin (`hd-measures-native.json`) | Scène texturée (`hd-measures-native-second.json`) | Écart |
+|---|---|---|---|
+| Preuves (225 tuiles, temps mural) | 761,38 s (12 min 41 s) | **371,22 s (6 min 11 s)** | −390,16 s (−51,2 %) |
+| Temps mural moyen par preuve | 3,38 s/tuile | **1,65 s/tuile** | −1,73 s/tuile |
+| Par tuile (min / médiane / max, 2 en vol) | 3,88 / 6,62 / 7,76 s | **2,24 / 2,89 / 8,39 s** | −1,64 / −3,73 / **+0,63 s** |
+| Pic mémoire prouveur natif (`ps`) | 1 535 Mio | **1 407 Mio** | −128 Mio |
+| Pic mémoire parent (preuve / global) | 484 / 934 Mio | **432 / 829 Mio** | −52 / −105 Mio |
+| Vérification locale (225 Groth16 + manifeste) | OK, 10,8 s | **OK, 7,65 s** (8/8 refus conformes) | −3,15 s |
+| Déchiffrement + recomposition RGB | 24,09 s (RGB identique) | **15,47 s** (6 220 800 octets identiques, autre clé refusée) | −8,62 s |
+| Taille de l’offre JSON | 16 342 085 octets | 16 342 712 octets | +627 octets |
+| Processus entier (`/usr/bin/time -l`) | 829 s réelles (3 800 s user, 70 s sys) | **418,56 s réelles** (2 540,11 s user, 22,73 s sys, max RSS 1 427 Mio) | −410,4 s réelles |
+
+**Conditions et lecture de l’écart.** Même machine (Apple M5, 10 cœurs, 24 Gio RAM), mais charge initiale plus basse : `load average` à **3,38 / 2,60 / 2,58** au départ (contre 7,17 / 7,55 / 9,99 sur Aldrin, pris pendant qu’un jeu sous Wine tournait). Pendant la génération, les relevés `uptime` toutes les 60 s montent de 9,92 à **25,23** (1 min) puis retombent à 20,91 en fin de preuve et 11,61 après sortie du processus. Le gain mural (−51,2 %) ne vient pas d’un contenu « plus facile » — le circuit R1CS est fixe à 383 641 contraintes et le coût Groth16 est quasi indépendant des pixels — mais d’une charge externe moindre au démarrage. Inversement, le pic isolé d’une tuile est légèrement moins bon (8,39 s contre 7,76 s), cohérent avec la montée de charge observée vers la fin du run. Sur une image très texturée sans aplats sombres, l’intégralité du pipeline (225 preuves, vérification acheteur, 8 refus, déchiffrement bit-à-bit exact et empreinte mémoire ≈ 1,4 Gio) reste stable et conforme.

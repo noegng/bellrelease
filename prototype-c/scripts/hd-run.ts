@@ -7,25 +7,36 @@
 //   pnpm hd:try /chemin/photo.jpg --fit quick        isolated 256×144 copy (4 tiles), original untouched
 //   pnpm hd:try /chemin/photo.png --check            validate format, dimensions, prerequisites & time
 //   pnpm hd:run                                      reference 1920×1080 Aldrin run → out/hd/ & results/
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { zKey } from 'snarkjs';
 import {
   checkHdPrerequisites,
   estimateRunTime,
   parseHdRunArgs,
   runLocalHdPipeline,
 } from '../src/hd/local-run.ts';
+import { NATIVE_PROVER } from '../src/hd/native.ts';
 import {
   detectImageFormat,
+  inspectPngHeader,
   parseFitTarget,
   prepareFittedPhoto,
   resolveIsolatedOutDir,
   validatePhotoFile,
+  type ImageFormat,
+  type PreparedPhoto,
   type ValidatedPhoto,
 } from '../src/hd/photo.ts';
-import { poolFromEnv } from '../src/hd/pool.ts';
+import { poolFromEnv, type PoolOptions } from '../src/hd/pool.ts';
 import { HD_1080P, tileCount } from '../src/hd/tiles.ts';
 import { BUILD_DIR, FIXTURES_DIR, OUT_DIR, PROTO_ROOT } from '../src/paths.ts';
+
+const PTAU_URL = 'https://circom.info/powersOfTau28_hez_final_19.ptau';
+const PURE_NODE_PNG_COLOR_TYPES = new Set([0, 2, 4, 6]);
 
 function usage(): string {
   return [
@@ -45,6 +56,12 @@ function usage(): string {
     '  --check            Contrôle préalable sans génération de preuves',
     '  -h, --help         Affiche cette aide',
     '',
+    'Prérequis (une seule fois sur un clone neuf) :',
+    '  pnpm hd:build',
+    `  curl -LO ${PTAU_URL}`,
+    '  PTAU=./powersOfTau28_hez_final_19.ptau pnpm hd:try:setup',
+    '  cargo fetch --locked --manifest-path prover/Cargo.toml   (ou HD_PROVER=legacy sans Rust)',
+    '',
     'Garanties locales :',
     '  - Original jamais modifié ; sortie isolée dans out/user-runs/... (ignoré par git).',
     '  - Zéro requête réseau, zéro transaction Stellar ; agence, termes et révélation simulés en mémoire.',
@@ -52,13 +69,183 @@ function usage(): string {
   ].join('\n');
 }
 
-function assertFileExistsForCheck(photoPath: string): { absPath: string; format: string } {
+function commandWorks(cmd: string, args: string[]): boolean {
+  try {
+    execFileSync(cmd, args, { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hasOfflineCargoCache(): boolean {
+  try {
+    const rustcInfo = execFileSync('rustc', ['-vV'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const host = /^host:\s*(\S+)/m.exec(rustcInfo)?.[1];
+    if (!host) return false;
+    execFileSync(
+      'cargo',
+      [
+        'metadata',
+        '--format-version',
+        '1',
+        '--offline',
+        '--locked',
+        '--filter-platform',
+        host,
+        '--manifest-path',
+        join(PROTO_ROOT, 'prover', 'Cargo.toml'),
+      ],
+      { stdio: 'ignore' },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export interface UserTrialPrereqOptions {
+  wasm: string;
+  zkey: string;
+  mode: PoolOptions['mode'];
+  nativeProverPath?: string;
+  fitNeedsConverter?: { width: number; height: number; photoPath: string };
+  probes?: {
+    hasCircom?: () => boolean;
+    hasCargo?: () => boolean;
+    hasOfflineCargoCache?: () => boolean;
+    hasSips?: () => boolean;
+    hasFfmpeg?: () => boolean;
+  };
+}
+
+export function checkUserTrialPrerequisites(opts: UserTrialPrereqOptions): string[] {
+  const missing: string[] = [];
+  const hasCircom = opts.probes?.hasCircom ?? (() => commandWorks('circom', ['--version']));
+  const hasCargo = opts.probes?.hasCargo ?? (() => commandWorks('cargo', ['--version']) && commandWorks('rustc', ['--version']));
+  const hasCargoCache = opts.probes?.hasOfflineCargoCache ?? hasOfflineCargoCache;
+  const hasSips = opts.probes?.hasSips ?? (() => commandWorks('sips', ['--version']));
+  const hasFfmpeg = opts.probes?.hasFfmpeg ?? (() => commandWorks('ffmpeg', ['-version']));
+  const nativePath = opts.nativeProverPath ?? NATIVE_PROVER;
+
+  if (!existsSync(opts.wasm)) {
+    if (hasCircom()) {
+      missing.push(
+        `Circuit HD absent (${displayPath(opts.wasm)}, non versionné dans git) → lancer une fois : pnpm hd:build (≈ 30–50 s)`,
+      );
+    } else {
+      missing.push(
+        `Circuit HD absent (${displayPath(opts.wasm)}) et « circom » introuvable dans le PATH → installer Circom 2.2.3 puis lancer : pnpm hd:build`,
+      );
+    }
+  }
+
+  if (!existsSync(opts.zkey)) {
+    missing.push(
+      `Clé de preuve HD absente (${displayPath(opts.zkey)}, non versionnée dans git) → télécharger pot19 (604 Mo) puis lancer une fois (≈ 4–5 min) : ` +
+        `curl -LO ${PTAU_URL} && PTAU=./powersOfTau28_hez_final_19.ptau pnpm hd:try:setup`,
+    );
+  }
+
+  if (opts.mode === 'native' && !existsSync(nativePath)) {
+    if (!existsSync(join(PROTO_ROOT, 'prover', 'Cargo.toml')) || !hasCargo()) {
+      missing.push(
+        'Prouveur natif non compilé et Rust/Cargo indisponible → installer Rust (https://rustup.rs) ou lancer sans Rust avec HD_PROVER=legacy (plus lent, ≈ 5,2 Go RAM par processus)',
+      );
+    } else if (!hasCargoCache()) {
+      missing.push(
+        'Prouveur natif non compilé et cache Cargo hors ligne incomplet → lancer une fois : cargo fetch --locked --manifest-path prover/Cargo.toml (ou utiliser HD_PROVER=legacy)',
+      );
+    }
+  }
+
+  if (opts.fitNeedsConverter && !hasSips() && !hasFfmpeg()) {
+    const { width, height, photoPath } = opts.fitNeedsConverter;
+    missing.push(
+      `Outil « sips » (macOS) ou « ffmpeg » absent pour convertir/recadrer avec --fit → convertir en PNG RGB 8 bits ${width}×${height} ` +
+        `(ex. ffmpeg -i "${photoPath}" -vf "scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}" -pix_fmt rgb24 photo-rgb.png) puis relancer sans --fit`,
+    );
+  }
+
+  return missing;
+}
+
+export function needsExternalFitConverter(
+  bytes: Uint8Array,
+  format: ImageFormat,
+  target: { width: number; height: number },
+): boolean {
+  if (format !== 'png') return true;
+  try {
+    const h = inspectPngHeader(bytes);
+    return !(
+      h.width === target.width &&
+      h.height === target.height &&
+      h.bitDepth === 8 &&
+      h.interlace === 0 &&
+      PURE_NODE_PNG_COLOR_TYPES.has(h.colorType)
+    );
+  } catch {
+    return true;
+  }
+}
+
+export function prepareFittedPhotoWithFallback(
+  photoPath: string,
+  target: { width: number; height: number },
+  outDir: string,
+  probes?: { hasSips?: () => boolean; hasFfmpeg?: () => boolean },
+): PreparedPhoto {
+  const absPath = resolve(photoPath);
+  const bytes = readFileSync(absPath);
+  const format = detectImageFormat(bytes);
+  const needsExt = needsExternalFitConverter(bytes, format, target);
+  const hasSips = probes?.hasSips ?? (() => commandWorks('sips', ['--version']));
+  const hasFfmpeg = probes?.hasFfmpeg ?? (() => commandWorks('ffmpeg', ['-version']));
+
+  if (!needsExt || hasSips()) {
+    return prepareFittedPhoto(photoPath, target, outDir);
+  }
+  if (!hasFfmpeg()) {
+    throw new Error(
+      `Outils « sips » (macOS) et « ffmpeg » absents pour --fit : convertir manuellement en PNG RGB 8 bits ${target.width}×${target.height}, ` +
+        `par ex. ffmpeg -i "${absPath}" -vf "scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}" -pix_fmt rgb24 photo-rgb.png`,
+    );
+  }
+
+  mkdirSync(outDir, { recursive: true });
+  const dstPath = join(outDir, `prepared-${target.width}x${target.height}.png`);
+  const vf = `scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}`;
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', absPath, '-vf', vf, '-frames:v', '1', '-pix_fmt', 'rgb24', dstPath], {
+    stdio: 'pipe',
+  });
+  const validated = validatePhotoFile(dstPath);
+  return {
+    validated,
+    preparedCopyPath: dstPath,
+    sourcePath: absPath,
+    sourceFormat: format,
+    sourceSha256: createHash('sha256').update(bytes).digest('hex'),
+    note: 'Fichier original intact ; copie isolée convertie via ffmpeg. La preuve et le déchiffrement portent sur les octets RGB de cette copie.',
+  };
+}
+
+export async function loadLocalTrialVkey(zkeyPath: string): Promise<unknown> {
+  return zKey.exportVerificationKey(zkeyPath);
+}
+
+function assertFileExistsForCheck(photoPath: string): { absPath: string; format: ImageFormat; bytes: Buffer } {
   const absPath = resolve(photoPath);
   if (!existsSync(absPath)) throw new Error(`Fichier photo introuvable : ${photoPath}`);
   const st = statSync(absPath);
   if (!st.isFile()) throw new Error(`Le chemin indiqué n’est pas un fichier régulier : ${photoPath}`);
   if (st.size === 0) throw new Error(`Fichier photo vide (0 octet) : ${photoPath}`);
-  return { absPath, format: detectImageFormat(readFileSync(absPath)) };
+  const bytes = readFileSync(absPath);
+  const format = detectImageFormat(bytes);
+  if (format === 'unknown') {
+    throw new Error(`Format d’image non reconnu pour ${photoPath} : fournir un PNG, JPEG, HEIC ou WebP valide.`);
+  }
+  return { absPath, format, bytes };
 }
 
 function displayPath(p: string): string {
@@ -78,7 +265,6 @@ async function main(): Promise<void> {
   const zkey = join(circuitDir, 'zkcp_tile_128x72_final.zkey');
   const vkeyPath = join(FIXTURES_DIR, 'hd-vkey.json');
   const pool = poolFromEnv(wasm, zkey);
-  const missing = checkHdPrerequisites({ wasm, zkey, vkey: vkeyPath, mode: pool.mode });
 
   if (args.userMode) {
     const photoArg = args.photoPath!;
@@ -87,15 +273,25 @@ async function main(): Promise<void> {
     if (args.checkOnly) {
       let dims: { width: number; height: number };
       let modeLabel: string;
+      let fitNeedsConverter: { width: number; height: number; photoPath: string } | undefined;
       if (args.fit) {
         dims = parseFitTarget(args.fit);
         const src = assertFileExistsForCheck(photoArg);
         modeLabel = `copie isolée via --fit (${src.format.toUpperCase()} → PNG RGB 8 bits ${dims.width}×${dims.height}, original intact)`;
+        if (needsExternalFitConverter(src.bytes, src.format, dims)) {
+          fitNeedsConverter = { width: dims.width, height: dims.height, photoPath: src.absPath };
+        }
       } else {
         const v = validatePhotoFile(photoArg);
         dims = { width: v.width, height: v.height };
         modeLabel = `lecture directe PNG RGB 8 bits ${dims.width}×${dims.height} (original intact)`;
       }
+      const missing = checkUserTrialPrerequisites({
+        wasm,
+        zkey,
+        mode: pool.mode,
+        ...(fitNeedsConverter ? { fitNeedsConverter } : {}),
+      });
       const tiles = tileCount({ ...HD_1080P, width: dims.width, height: dims.height });
       const est = estimateRunTime(tiles, pool.mode, pool.processes);
       console.log('[SIMULATION LOCALE · CONTRÔLE PRÉALABLE] Aucun envoi réseau, aucune transaction Stellar.');
@@ -113,6 +309,20 @@ async function main(): Promise<void> {
       return;
     }
 
+    let fitNeedsConverter: { width: number; height: number; photoPath: string } | undefined;
+    if (args.fit) {
+      const dims = parseFitTarget(args.fit);
+      const src = assertFileExistsForCheck(photoArg);
+      if (needsExternalFitConverter(src.bytes, src.format, dims)) {
+        fitNeedsConverter = { width: dims.width, height: dims.height, photoPath: src.absPath };
+      }
+    }
+    const missing = checkUserTrialPrerequisites({
+      wasm,
+      zkey,
+      mode: pool.mode,
+      ...(fitNeedsConverter ? { fitNeedsConverter } : {}),
+    });
     if (missing.length > 0) {
       throw new Error(`Prérequis manquants :\n  - ${missing.join('\n  - ')}`);
     }
@@ -120,7 +330,7 @@ async function main(): Promise<void> {
     let validated: ValidatedPhoto;
     let preparedCopy: { path: string; sourceFormat: string; sourceSha256: string; note: string } | undefined;
     if (args.fit) {
-      const prepared = prepareFittedPhoto(photoArg, parseFitTarget(args.fit), outDir);
+      const prepared = prepareFittedPhotoWithFallback(photoArg, parseFitTarget(args.fit), outDir);
       validated = prepared.validated;
       preparedCopy = {
         path: displayPath(prepared.preparedCopyPath),
@@ -142,7 +352,9 @@ async function main(): Promise<void> {
     console.log(`Estimation : ${est.label} (${pool.mode}) · ${est.ramNote}`);
     console.log(`Sortie     : ${displayPath(outDir)} (isolée, ignorée par git)`);
 
-    const vkey = JSON.parse(readFileSync(vkeyPath, 'utf8'));
+    // Derive the verification key directly from the local zkey so local trials work after
+    // `pnpm hd:try:setup` without overwriting git-tracked `fixtures/hd-vkey.json`.
+    const vkey = await loadLocalTrialVkey(zkey);
     const { report, files } = await runLocalHdPipeline({
       photo: validated,
       outDir,
@@ -163,6 +375,7 @@ async function main(): Promise<void> {
   }
 
   // Reference 1920×1080 Aldrin run (`pnpm hd:run` without user photo).
+  const missing = checkHdPrerequisites({ wasm, zkey, vkey: vkeyPath, mode: pool.mode });
   const defaultPhoto = join(OUT_DIR, 'hd', 'aldrin-1920x1080.png');
   if (!existsSync(defaultPhoto)) {
     throw new Error('Photo de référence absente : lancer `pnpm hd:photo`, ou essayer votre photo avec `pnpm hd:try /chemin/photo.png`.');
@@ -187,10 +400,21 @@ async function main(): Promise<void> {
   console.log(JSON.stringify(report, null, 1));
 }
 
-try {
-  await main();
-  process.exit(process.exitCode ?? 0);
-} catch (err) {
-  console.error(`Erreur : ${(err as Error).message}`);
-  process.exit(1);
+function isDirectEntry(): boolean {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+  }
+}
+
+if (isDirectEntry()) {
+  try {
+    await main();
+    process.exit(process.exitCode ?? 0);
+  } catch (err) {
+    console.error(`Erreur : ${(err as Error).message}`);
+    process.exit(1);
+  }
 }
