@@ -13,6 +13,8 @@
 
 **Ce qui reste à faire** : cérémonie de phase 2 à une seule contribution, aucune protection post-quantique de la confidentialité. La sécurité de l’échéance repose sur une hypothèse de disponibilité : une transaction `claim` doit être incluse dans la fenêtre de révélation. C’est une forte atténuation, pas une garantie absolue. Voir [RAPPORT.md](RAPPORT.md) §3 et §4.
 
+**Extension HD (locale, 21 déc.)** : photo réelle 1920×1080 découpée en 225 tuiles 128×72, une preuve Groth16 par tuile, toutes liées au même secret de libération, à la même agence et à la même vente. L’agence vérifie l’ensemble avant de financer, puis déchiffre les 6 220 800 octets exacts. Pas encore intégrée au séquestre Soroban. Voir [RAPPORT-HD.md](RAPPORT-HD.md).
+
 Ce dossier est isolé : il ne modifie ni la démo, ni les contrats, ni les tests existants du dépôt. Il réutilise en lecture seule `zk/circuits/resize_2x2_bound_lib.circom`, `fixtures/amara-*.png` et `scripts/lib/png.ts`.
 
 ## Protocole

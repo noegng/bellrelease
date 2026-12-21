@@ -1,0 +1,51 @@
+{
+ "date": "2026-12-21T16:17:56.092Z",
+ "photo": {
+  "pngSha256": "4ca7da51e183a4aecab4bbffabb869984884e6d077d70e7a4e9b2832d0b712d3",
+  "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+  "width": 1920,
+  "height": 1080
+ },
+ "geometry": {
+  "width": 1920,
+  "height": 1080,
+  "tileW": 128,
+  "tileH": 72,
+  "logBlock": 3
+ },
+ "concurrency": 3,
+ "prove": {
+  "wallSeconds": 1713.78,
+  "tileSeconds": {
+   "min": 20.82,
+   "median": 22.21,
+   "max": 25.29
+  },
+  "workerPeakRssMiB": 5370,
+  "parentPeakRssMiB": 329
+ },
+ "offer": {
+  "bytes": 16342419,
+  "manifestRoot": "f680765ea7417c3a152a71d7ddf8e1e002f2f89af6d142e019cfc2c6403ab881",
+  "keyLock": "19377397738106303728300256144729972008420428455400226188965110859930987869624",
+  "previewSha256": "59e8ed220890dbfa05d3fe0b64c5e67accd9c4d9063cf643e4263edd62d8f398"
+ },
+ "verifySeconds": 7.13,
+ "refusals": {
+  "swappedTiles17and18": "tile 17: out of place",
+  "omittedLastTile": "tile count differs",
+  "duplicatedTile": "tile 200: out of place",
+  "alteredCiphertextTile100": "tile 100: ciphertext does not match its commitment",
+  "previewOnePixelChanged": "tile 97: preview differs from the one shown",
+  "otherAgency": "sealed for another recipient",
+  "otherTerms": "tile 0: sale binding differs"
+ },
+ "decryptSeconds": 15.38,
+ "recovered": {
+  "bytes": 6220800,
+  "rgbSha256": "658020ad16c2adfabf2698cfd3689ba8b5e940a854ef19ba93ae49a8269bd904",
+  "identicalRgb": true,
+  "otherAgencyKeyRefused": true
+ },
+ "parentPeakRssMiB": 702
+}
