@@ -34,6 +34,14 @@ declare module 'snarkjs' {
     exportVerificationKey(zkey: string): Promise<unknown>;
     verifyFromR1cs(r1cs: string, ptau: string, zkey: string): Promise<boolean>;
   };
+  export const powersOfTau: {
+    newAccumulator(curve: unknown, power: number, out: string): Promise<unknown>;
+    contribute(input: string, out: string, name: string, entropy: string): Promise<unknown>;
+    preparePhase2(input: string, out: string): Promise<unknown>;
+  };
+  export const curves: {
+    getCurveFromName(name: string): Promise<{ terminate(): Promise<void> }>;
+  };
   export interface Groth16ProofJson {
     pi_a: string[];
     pi_b: string[][];
