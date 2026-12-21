@@ -126,7 +126,7 @@ Paiement conditionnel à connaissance nulle (ZKCP, Maxwell 2011/2016), dans la v
 
 ## Reproduire
 
-Prérequis déjà présents sur la machine : Node 24 (exécution directe des fichiers `.ts`), pnpm, `circom 2.2.3`, Rust avec `soroban-sdk 30.1.0` dans le cache cargo et `stellar-cli 30.1.0` (uniquement pour produire le `.wasm`).
+Prérequis à installer : Node 24 (exécution directe des fichiers `.ts`), pnpm, `circom 2.2.3`, Rust avec `soroban-sdk 30.1.0` dans le cache cargo et `stellar-cli 30.1.0` (uniquement pour produire le `.wasm`).
 
 ```bash
 cd prototype-c
@@ -157,7 +157,7 @@ pnpm hd:testnet                   # nouvelle instance HD testnet : vente A, remb
 ```
 
 `pnpm testnet:verify` s’appuie sur `deployments/testnet.json`. Il vérifie notamment :
-- le Wasm déployé est identique au build local ;
+- le Wasm déployé est identique au build local, si ce build est présent ;
 - chaque transaction a le statut et le ledger attendus ;
 - les termes on-chain sont liés à la preuve, et la preuve Groth16 est valide ;
 - les engagements sont égaux à `zk/public.json` ;
@@ -167,7 +167,7 @@ pnpm hd:testnet                   # nouvelle instance HD testnet : vente A, remb
 
 Ce script ne peut pas refaire le déchiffrement, car la clé privée de l’agence n’est pas publiée. Le testnet est réinitialisé périodiquement : les contrôles en ligne échoueront alors, mais les hashes et offres restent dans `deployments/`.
 
-Le fichier `ptau` est celui de la cérémonie publique Hermez (pot19, `https://circom.info/powersOfTau28_hez_final_19.ptau`, 604 062 872 octets). Sur cette machine, il se trouve déjà dans `zk-comparison/a-full/work/`. Après un nouveau setup, il faut relancer `export-vk.ts` puis `pnpm e2e --write-fixture`, car la fixture est liée à la clé de vérification.
+Le fichier `ptau` est celui de la cérémonie publique Hermez (pot19, `https://circom.info/powersOfTau28_hez_final_19.ptau`, 604 062 872 octets). Après un nouveau setup, il faut relancer `export-vk.ts` puis `pnpm e2e --write-fixture`, car la fixture est liée à la clé de vérification.
 
 ## Fichiers
 

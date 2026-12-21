@@ -162,9 +162,9 @@ Le détail figure dans `refusals`.
 
 **Comptabilité exacte.** Amara +25,990354 XLM, agence −26,3032001 XLM (prix et frais), séquestre à 0 à la fin. 9 transactions, 21 simulations. Aucune clé secrète dans `deployments/hd-testnet.json` ni dans le journal : le script le contrôle avant d’écrire.
 
-**Vérificateur public.** `pnpm hd:verify` relit l’instance sans compte ni secret et donne 29/29 PASS. Il contrôle :
+**Vérificateur public.** `pnpm hd:verify` relit l’instance sans compte ni secret et donne 28/28 PASS sur un clone neuf (29/29 si le Wasm a été compilé avec `pnpm contract-hd:build`). Il contrôle :
 - le réseau ;
-- le hachage du wasm déployé, comparé à la compilation locale ;
+- le hachage du wasm déployé, comparé à la compilation locale si elle existe ;
 - la clé de vérification nommée par le contrat ;
 - les 9 transactions ;
 - les termes de A et de B sur la chaîne ;
@@ -174,7 +174,7 @@ Le détail figure dans `refusals`.
 - la fenêtre de révélation respectée ;
 - B remboursée, sans clé, avec un `key_lock` et un manifeste différents de A ;
 - le séquestre à 0 ;
-- 11 refus simulés.
+- 3 refus encore rejouables après règlement (sur les 11 enregistrés pendant la vente).
 
 **Ce qui est vérifié hors chaîne.** La validité des 225 preuves Groth16 et le lien entre l’offre publiée et `manifest_root`. Le contrat ne fait que stocker cette racine et renvoyer la liaison. Le vérificateur public ne déchiffre pas l’image : il faudrait la clé privée Baby Jubjub de l’agence. L’égalité RGB a été constatée par le script de vente côté agence (`decryption` dans `hd-testnet.json`). Un tiers la tient des preuves : chaque chiffré correspond à la tuile engagée sous ce `key_lock`. Vérifier les 225 tuiles sur Soroban (extrapolation, non mesurée) demanderait au moins 75 transactions, à environ 29 M d’instructions par preuve et au plafond de 100 M (à vérifier sur la configuration réseau courante).
 
@@ -189,18 +189,18 @@ Le détail figure dans `refusals`.
 - **Vérification hors chaîne.** Voir §5 : la chaîne n’atteste ni la validité des preuves ni le contenu de l’image. Elle atteste le financement, la liaison, la publication de la clé et le paiement.
 - **Unicité du `key_lock`.** Elle est garantie par instance de contrat seulement. Un vendeur qui réutiliserait un secret sur une autre instance le divulguerait ; le script tire un secret frais par vente.
 - **Mesures de performance.** Prises sous charge externe (charge moyenne 7 à 30). Le temps CPU de la référence n’a pas été relevé, et les ventes testnet ont utilisé une variante du prouveur retirée ensuite (§4 bis).
-- **Démo déployée.** Elle n’est ni modifiée ni remplacée : le contrat HD est une nouvelle instance, et `setup-groth16.ts` a seulement reçu deux variables d’environnement facultatives, avec des valeurs par défaut inchangées. `pnpm testnet:verify` passe toujours 43/43.
+- **Démo déployée.** Elle n’est ni modifiée ni remplacée : le contrat HD est une nouvelle instance, et `setup-groth16.ts` a seulement reçu deux variables d’environnement facultatives, avec des valeurs par défaut inchangées. `pnpm testnet:verify` passe toujours : 42/42 sur un clone neuf, 43/43 avec le build Wasm local.
 
 ## 7. Reproduire
 
 ```bash
 cd prototype-c
-pnpm install
+pnpm install --frozen-lockfile
 pnpm typecheck && pnpm test        # 63 tests, dont prouveur natif et liaison de financement
 pnpm contract-hd:test              # 15 tests du contrat HD (cargo)
 
 # Vérifier la vente testnet publiée, sans compte ni secret
-pnpm hd:verify                     # 29 contrôles
+pnpm hd:verify                     # 28 contrôles (29 avec le Wasm local)
 
 # Rejouer la génération (photo réelle, secrets frais)
 pnpm hd:photo                      # NASA AS11-40-5903 (domaine public, SHA-256 épinglé), recadrée avec sips
