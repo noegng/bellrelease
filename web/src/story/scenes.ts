@@ -415,7 +415,17 @@ const agencyMove: Draw = (ctx, r, image, a, f) => {
   const screen = r.project(MONITOR);
   if (check >= 0 && parcel && screen) {
     if (check < 1.2 || !f.animate) drawBeam(ctx, parcel.x, parcel.y, screen.x, screen.y, seg(check, 0, 0.9), P.match);
-    if (check >= 1.1) drawLabel(ctx, 'MATCH', screen.x, screen.y - 40, P.match, 2, seg(check, 1.1, 1.3));
+    if (check < 1.1 && f.animate) {
+      // The HD proof covers a 15 × 15 grid. The comic replays its progress.
+      const checked = Math.floor(225 * seg(check, 0, 1));
+      ctx.save();
+      for (let tile = 0; tile < 225; tile++) {
+        ctx.fillStyle = tile < checked ? '#86efbe' : '#392c28';
+        ctx.fillRect(Math.round(screen.x) - 30 + (tile % 15) * 4, Math.round(screen.y) - 15 + Math.floor(tile / 15) * 2, 3, 1);
+      }
+      ctx.restore();
+    }
+    if (check >= 1.1) drawLabel(ctx, 'HD MATCH', screen.x, screen.y - 40, P.match, 2, seg(check, 1.1, 1.3));
   } else if (check < 0 && blink(f) && parcel) {
     drawLabel(ctx, 'YOUR MOVE', parcel.x, parcel.y - 30, P.tungsten);
   }
@@ -455,7 +465,7 @@ const behindTheScenes: Draw = (ctx, r, image, a, f) => {
   const locked = f.t >= 0.6;
   const send = seg(f.t, 3.8, 4.7);
   const sent = f.t >= 4.7;
-  const hand = lerp(0.68, 0.82, seg(f.t, 0.6, 2.0)) + (f.animate ? seg(f.t, 2.0, 30) * 0.06 : 0);
+  const hand = lerp(0.48, 0.61, seg(f.t, 0.6, 2.0)) + (f.animate ? seg(f.t, 2.0, 30) * 0.06 : 0);
   const pull = seg(f.t, 2.0, 2.2) - seg(f.t, 2.3, 2.7);
   const refusedFlash = f.t > 2.2 && f.t < 3.2 && blink(f, 6);
   const keyAt: V3 | undefined = sent ? undefined : send > 0 ? lerp3(AMARA_HAND, SAFE_LEFT, easeInOut(send)) : AMARA_HAND;

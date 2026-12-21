@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { COMPARE_B_LABEL, decryptionText, liveSummary, paymentText, VERIFY_A_LABEL } from '../src/participate';
-import { saleA, saleB } from '../src/replay';
+import { saleA, saleB } from '../src/hd-replay';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const textOf = (fragment: string) => fragment.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();

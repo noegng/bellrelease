@@ -1,7 +1,7 @@
 // Section 1 of the proof view: prototype C's sale A (the comic) and sale B (refunded), from the recorded
 // run, with an on-demand re-read of every transaction from Horizon. Reads only; nothing is signed.
 import { COMPARE_B_LABEL, decryptionText, liveSummary, paymentText, VERIFY_A_LABEL, type LiveRead } from './participate';
-import { liveVerdict, replayChecks, report, saleA, saleB, type ReplayStep } from './replay';
+import { liveVerdict, replayChecks, report, saleA, saleB, type ReplayStep } from './hd-replay';
 import { horizonTransaction, NetworkError } from './stellar';
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {

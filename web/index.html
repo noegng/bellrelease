@@ -62,10 +62,10 @@
         <section class="masthead">
           <h1>The real Stellar sale behind the comic.</h1>
           <p class="lede">
-            Every scene replays <strong>Sale A</strong> on Stellar testnet (Protocol&nbsp;30): no custodian,
-            a zero-knowledge proof checked by the contract before payment, and a refund lock that let Amara
-            get paid after the original deadline.
+            The comic illustrates a rescue. The actual <strong>Full HD sale</strong> used this NASA photo of Buzz Aldrin.
+            The buyer checked 225 proofs locally before locking the fee on Stellar.
           </p>
+          <img src="../prototype-c/deployments/hd-preview-deal-1.png" width="240" height="135" alt="Buyer’s preview of Buzz Aldrin on the Moon, NASA AS11-40-5903" />
           <div class="proof-summary">
             <div class="summary-cell">
               <p class="summary-label">Soroban contract</p>
@@ -75,7 +75,7 @@
             <div class="summary-cell">
               <p class="summary-label">Sale A outcome</p>
               <p class="summary-value"><span class="num" id="c-amount"></span> test XLM paid</p>
-              <p class="summary-sub">Paid after deadline · exact PNG rebuilt</p>
+              <p class="summary-sub">Paid · 1920 × 1080 pixels recovered</p>
             </div>
             <div class="summary-cell summary-action">
               <p class="summary-label">Your check · live on Horizon</p>
@@ -116,8 +116,8 @@
               </summary>
               <ul class="checks" id="c-checks"></ul>
               <p class="panel-sub">
-                From a clone: <code>pnpm --dir prototype-c install &amp;&amp; pnpm --dir prototype-c testnet:verify</code>
-                (43 checks passed). <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT.md" target="_blank" rel="noopener">Full technical report (FR) ↗</a>
+                From a clone: <code>pnpm --dir prototype-c install &amp;&amp; pnpm --dir prototype-c hd:verify</code>
+                (29 checks passed). <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT-HD.md" target="_blank" rel="noopener">Full technical report (FR) ↗</a>
               </p>
             </details>
           </div>
@@ -126,7 +126,7 @@
             <p class="panel-kicker">What if Amara never delivers?</p>
             <h2 id="c-b-title">Sale B: refunded, key kept private</h2>
             <p class="panel-sub">
-              Separate testnet sale. Never locked, so the agency got its <span class="num" id="c-b-amount"></span> test XLM back after the deadline.
+              Separate testnet sale. The seller never claimed payment, so the agency got its <span class="num" id="c-b-amount"></span> test XLM back after the deadline.
             </p>
             <ol class="replay" id="c-b-steps"></ol>
             <p class="panel-sub" id="c-b-disclosure"></p>
@@ -137,7 +137,7 @@
             <h2>Next steps</h2>
             <ul class="limits-list">
               <li><strong>Protect payment during outages.</strong> Test recovery if payment stalls after the secret becomes visible. After <span class="num" id="c-window"></span> ledgers, refunds reopen and the buyer could get both the photo and a refund. Sale A settled with <span class="num" id="c-margin"></span> ledgers to spare.</li>
-              <li><strong>Speed up Full HD delivery.</strong> A separate Full HD sale settled on testnet after the buyer checked 225 proofs locally. This testnet sale uses classical encryption for a 128 × 72 image. The buyer can share it after decryption.</li>
+              <li><strong>Speed up Full HD delivery.</strong> Reduce the time the photographer spends generating the proofs. This sale uses classical encryption. The buyer can share it after decryption.</li>
               <li><strong>Share the setup.</strong> Invite independent contributors to a Groth16 ceremony. The current setup used one local contribution.</li>
               <li><strong>Plan for network resets.</strong> Keep receipts available when testnet history expires. The records are in <code>prototype-c/deployments/</code>.</li>
             </ul>
@@ -348,7 +348,7 @@
 
         <footer class="foot">
           <p>
-            Sale A recorded <span class="mono" id="c-date"></span> · Earlier escrow deployed <span class="mono" id="deployed-at"></span> · CLI: <code>pnpm verify</code>
+            Sale A recorded <span class="mono" id="c-date"></span> · Earlier escrow deployed <span class="mono" id="deployed-at"></span> · HD: <code>pnpm --dir prototype-c hd:verify</code>
           </p>
         </footer>
       </div>

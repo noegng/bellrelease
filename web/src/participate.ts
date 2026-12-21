@@ -1,6 +1,6 @@
 // Words for the reader's own final check on #proof: what to press, and what a live Horizon read means
 // next to the recorded replay. Pure, so the copy is tested; proof-c.ts wires it to the page.
-import { saleA, saleB } from './replay';
+import { saleA, saleB } from './hd-replay';
 
 export type LiveRead = 'match' | 'mismatch' | 'unread';
 export type Summary = { tone: 'pass' | 'fail' | 'idle'; text: string };
@@ -33,5 +33,5 @@ export const paymentText = (): string =>
 
 export const decryptionText = (): string => {
   const d = saleA.decryption;
-  return `Decryption: the agency then decrypted ${fmt(d.bytes)} RGB bytes on the agency’s own computer, with that key and its private key, and rebuilt a PNG with the original SHA-256 (${d.rebuiltPngSha256.slice(0, 8)}…). Another agency key fails. Nothing is decrypted on Stellar, and this page decrypts nothing: the agency’s private key is never published.`;
+  return `Decryption: the agency then decrypted ${fmt(d.bytes)} RGB bytes on the agency’s own computer, with that key and its private key, and matched the original RGB checksum (${d.rgbSha256.slice(0, 8)}…). Another agency key fails. Nothing is decrypted on Stellar, and this page decrypts nothing: the agency’s private key is never published.`;
 };

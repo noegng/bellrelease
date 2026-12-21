@@ -41,7 +41,7 @@ export interface SceneInfo {
 export const SCENES: readonly SceneInfo[] = [
   {
     title: 'Hold the front page',
-    caption: 'Amara has the only photo of tonight’s rescue. The paper wants the original before it pays. Would you send it?',
+    caption: 'Amara has the only photo of tonight’s rescue. The paper wants the Full HD original before it pays. Would you send it?',
     alt: 'Close on a newspaper layout table at the agency’s night desk, under an amber lamp. The front page is ready to print, except for a big blank hole where the photo should be. The camera pulls back: the editor stands by the desk, the wall clock nears press time. Editor: “Hold the front page!”',
     bubbles: [{ who: 'editor', text: 'Hold the front page!', at: 2.4 }],
     cues: [[0.4, 'tick'], [1.4, 'tick'], [2.4, 'thud']],
@@ -79,15 +79,15 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Your move: the agency',
-    caption: 'You are the editor. Check that the encrypted parcel holds the photo behind the preview. Then lock the price in the strongbox, a Stellar contract that checks the same proof.',
-    alt: 'At the night desk, the sealed parcel sits next to the screen showing the preview. When you check, a beam links the parcel to the preview and the word Match lights up. When you lock the price, coins drop into the strongbox and its lamp turns amber. Editor: “It matches.” Editor: “Price locked.”',
+    caption: 'You’re the editor. Check every tile of the encrypted Full HD photo against the preview. Then lock the fee on Stellar.',
+    alt: 'At the night desk, the sealed parcel sits next to the screen showing the preview. When you check, a beam links the parcel to the preview and a grid fills tile by tile and HD Match lights up. When you lock the price, coins drop into the strongbox and its lamp turns amber. Editor: “It matches.” Editor: “Price locked.”',
     bubbles: [
       { who: 'editor', text: 'It matches.', at: 1.2, act: 'check' },
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
-      { key: 'check', label: 'Check parcel against preview', done: 'Checked: it matches', hint: 'Compares the encrypted original with the preview, without opening it.' },
-      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'The contract checks the proof again before it accepts the money.', requires: 'check' },
+      { key: 'check', label: 'Check every tile', done: 'Checked: it matches', hint: 'The editor’s computer checks the proofs without opening the photo.' },
+      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Stellar ties the payment to the exact offer you checked.', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },
     cues: [],
@@ -107,8 +107,8 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Behind the scenes',
-    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Even if the deadline passes during delivery, Amara still has time to collect her payment.',
-    alt: 'Both rooms cut open around the strongbox. First, a padlock snaps onto Amara’s side of the strongbox while she still holds the key, opening extra time past the deadline mark. Both clocks pass the deadline; on the agency’s side, the refund lever bounces back and the strongbox flashes red. Editor: “Refund?” Then the key flies from Amara’s hand into the strongbox and both lamps turn green. Amara: “Key sent.”',
+    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Watch what happens when the agency tries to take the money back.',
+    alt: 'Both rooms cut open around the strongbox. First, a padlock snaps onto Amara’s side of the strongbox while she still holds the key, opening extra time past the deadline mark. The clocks tick; on the agency’s side, the refund lever bounces back and the strongbox flashes red. Editor: “Refund?” Then the key flies from Amara’s hand into the strongbox and both lamps turn green. Amara: “Key sent.”',
     bubbles: [
       { who: 'editor', text: 'Refund?', at: 2.2 },
       { who: 'amara', text: 'Key sent.', at: 3.9 },
@@ -118,8 +118,8 @@ export const SCENES: readonly SceneInfo[] = [
     length: 9,
   },
   {
-    title: 'Same instant',
-    caption: 'One transaction, two rooms. The strongbox pays Amara and hands over the key. Only the agency can use it to decrypt the photo.',
+    title: 'Paid. Now open the photo.',
+    caption: 'Stellar pays Amara and reveals a secret. The editor’s computer combines it with the agency’s private key to open the Full HD photo.',
     alt: 'A double page split by the wall. Left, in the red darkroom: coins pour from the strongbox into Amara’s hands, under the words Payment received. Right, at the amber desk: the scrambled parcel clears row by row and the photo is decrypted on the screen. Amara: “Paid.” Editor: “Her shot.”',
     bubbles: [
       { who: 'amara', text: 'Paid.', at: 2.2 },
@@ -131,7 +131,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Front page. Photo by Amara.',
-    caption: 'How did the editor know what was inside? A ZK proof showed that the encrypted photo matched the preview. Stellar verified it before the agency locked in the payment.',
+    caption: 'The editor checked every tile with zero-knowledge proofs before paying. Now the full picture is on the front page. Want to check the payment yourself?',
     alt: 'The same front page on the same table, framed exactly as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
     bubbles: [{ who: 'editor', text: 'Print it.', at: 1.2 }],
     stamp: { id: 'proof', at: 2.6 },

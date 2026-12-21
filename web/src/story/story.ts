@@ -1,7 +1,7 @@
 // The comic's controller: navigation, the reader's moves, speech bubbles, sounds and proof stamps.
 // Every stamp points to prototype C's recorded testnet sale A; opening one only reads Horizon.
 import { renderPhoto } from '../../../scripts/lib/photo';
-import { saleA, type ReplayStep } from '../replay';
+import { saleA, type ReplayStep } from '../hd-replay';
 import { horizonTransaction, NetworkError } from '../stellar';
 import { H, W } from './art';
 import { Diorama } from './diorama';
@@ -30,10 +30,10 @@ const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)
 // ---------------------------------------------------------------- stamps: the replay, read live
 
 const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string }> = {
-  fund: { title: 'Proof checked, price locked', detail: 'The contract verified the proof before accepting the agency’s money.', step: 'fund' },
+  fund: { title: 'Proof checked, price locked', detail: 'The agency checked every tile locally. Stellar locked the fee for that offer.', step: 'fund' },
   lock: { title: 'Refunds blocked, key still private', detail: 'Before revealing the key, BellRelease paused refunds on Stellar so Amara keeps time to collect her payment.', step: 'lock' },
-  refused: { title: 'Refund refused', detail: 'After the original deadline, a refund simulation was refused while refunds were blocked.' },
-  claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency rebuilt the exact original file.', step: 'claim' },
+  refused: { title: 'Refund refused', detail: 'The contract rejected a simulated refund before the deadline.' },
+  claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency recovered every Full HD pixel.', step: 'claim' },
   proof: { title: 'Real sale on Stellar testnet', detail: 'Verify Amara’s payment yourself on #proof, then compare it with Sale B, refunded.' },
 };
 
