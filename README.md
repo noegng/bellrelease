@@ -40,13 +40,15 @@ pnpm testnet:verify
 
 Expected result on the recorded deployment: **43/43 checks pass**. Testnet resets can invalidate the records. See the [reproduction guide](prototype-c/README.md) for local tests and proof generation.
 
-## Full HD · local benchmark
+## Full HD on Stellar testnet
 
-On a 1920 × 1080 photo, the seller generated 225 proofs in 28 min 34 s. The buyer checked them locally in 7.1 s and recovered identical RGB pixels in 15.4 s. The PNG encoding can differ. This benchmark uses a local release secret. The deployed contract does not accept HD offers yet. [Measurements](prototype-c/results/hd-measures.json) · [Reproduce the benchmark](prototype-c/RAPPORT-HD.md)
+A separate [Soroban escrow](prototype-c/contract-hd) settled a 1920 × 1080 sale. The buyer checked 225 proofs locally before signing. Soroban binds the payment to the offer digest and release secret. The buyer used the published secret and its private key to recover all 6,220,800 RGB bytes exactly.
+
+Run `pnpm hd:verify` from `prototype-c` to check the published offer, [payment](https://stellar.expert/explorer/testnet/tx/93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe) and [separate refund](https://stellar.expert/explorer/testnet/tx/96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086). Only the buyer can repeat the decryption.
 
 ## Next steps
 
-- **Bring Full HD to Stellar.** The current testnet sale covers every pixel of a 128 × 72 image. The next step is to tie payment to the exact Full HD offer the buyer verified locally.
+- **Shorten preparation time.** On the same photo, the native prover reduced generation from 28 min 34 s to 12 min 41 s in a local benchmark. [Measurements and reproduction](prototype-c/RAPPORT-HD.md)
 - **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
 - **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution.
 
