@@ -1,22 +1,36 @@
-# BellRelease · The price of a single pixel
+# BellRelease · Hold the front page
 
-At midnight, freelance photographer Amara captures a rescue on a flooded pier. A news agency wants the shot for the morning edition. They’ve never worked together.
+Dawn edition. The front page of the *Harbour Post* is set, except for a blank hole where the photo should be. Freelance photographer Amara has the only shot of the night’s pier rescue. The agency has the money. Neither wants to send first.
 
-“Send the original and we’ll pay,” says the editor. Amara has heard that before. But would you pay for a photo you’ve only seen as a preview?
+In this 60-second comic you play both sides: as the agency, check that Amara’s encrypted file holds the photo behind her preview, then lock the price; as Amara, reserve the payment before the deadline without giving away the key, then release it. Payment and photo cross in one Stellar transaction.
 
-BellRelease lets the agency put the fee in escrow before Amara shares the original. Try swapping a single pixel, then take the editor’s seat and decide whether to pay.
-
-**[Play Amara’s story →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
-
+**[Play “Hold the front page” →](https://noegng.github.io/bellrelease/)** · 60 seconds · No wallet required
 
 ---
 
-## How it works
+## What the comic replays
+
+Every move replays **sale A of [prototype C](prototype-c/README.md)**, run on Stellar testnet (Protocol 30) on 21 December 2026, with no custodian:
+
+| Comic | Testnet record |
+|---|---|
+| The agency checks the proof and locks 25 test XLM; the contract verifies the Groth16 proof before taking the money | [`65ac17da…14a9`](https://stellar.expert/explorer/testnet/tx/65ac17dae99c3f6432313f9761a66522b5b33b83f2f04a987f983e7b477714a9) · ledger 6366388 |
+| Amara reserves the payment, no secret sent; refunds pause until ledger 6367110 | [`e92154ce…ed93`](https://stellar.expert/explorer/testnet/tx/e92154cefc4b94bcf487d98515d4628e65e0061043e389872a05448db227ed93) · ledger 6366390 |
+| The original deadline (ledger 6366525) passes; a refund is refused | Simulation only, `ClaimWindowOpen` at ledger 6366526 |
+| Amara releases the key: she is paid and the agency rebuilds the exact PNG | [`bccc97f3…ec16`](https://stellar.expert/explorer/testnet/tx/bccc97f372d419b21f87251237031e538177bfc7bba711854d717b16d078ec16) · ledger 6366527 |
+
+Sale B is kept apart: never reserved, it was [refunded](https://stellar.expert/explorer/testnet/tx/816a0f097d4ba3cefa9d28d4fbc2177fbe9b1173c1623ec8c654ff0cec4d09b3) after its deadline and its key never left the seller’s process. The page’s **See the proof → 1** re-reads these transactions from Horizon; `pnpm --dir prototype-c testnet:verify` re-checks the contract, terms and proofs from a clone.
+
+**Limits.** The reservation opens a finite window (720 ledgers, about an hour): if no payment is included before it ends, the key is public and the agency can still be refunded. The circuit’s trusted setup has a single local contribution. Confidentiality is classical (Groth16 on BN254, Baby Jubjub), not post-quantum. Details: [prototype-c/RAPPORT.md](prototype-c/RAPPORT.md) (French).
+
+The sections below document earlier, separate experiments on other contracts.
+
+## Signed-delivery escrow (earlier version)
 
 A signed email can help the editor check a file. It can’t set aside Amara’s fee or give her a way to claim it if the editor stops replying. BellRelease connects those two parts of the deal.
 
 1. **Funding.** The agency locks the fee in a Stellar smart contract. Both parties can check the amount, signing keys and deadlines before Amara sends the full-resolution photo.
-2. **Digital delivery.** Amara shares the file through the agency’s upload portal in the story. The browser computes its SHA-256 digest locally. Amara signs a message binding that digest to the network, contract and deal. The contract records the signed digest and starts the review window. A substituted file won’t match her signature.
+2. **Digital delivery.** Amara shares the file through an upload portal. The browser computes its SHA-256 digest locally. Amara signs a message binding that digest to the network, contract and deal. The contract records the signed digest and starts the review window. A substituted file won’t match her signature.
 3. **Review.** The editor can approve that exact version for immediate payment or contest it to freeze the funds. If the review period expires without a dispute, Amara can claim the fee herself.
 4. **Receipt.** The two signatures use different contexts so a delivery signature cannot double as approval. Anyone with the file and the receipt can check both signatures offline.
 
@@ -47,13 +61,13 @@ Amara’s story is fictional. **Every transaction below was signed and recorded 
 
 **Check the refusal.** [Horizon’s transaction record](https://horizon-testnet.stellar.org/transactions/faba7603ec9a99eddd0a14aff40923a3c47fbb06e5105df6fc68bd9a32420dfe) shows `successful: false` at ledger 6356806. RPC diagnostics returned `Error(Crypto, InvalidInput)` on 20 December 2026 UTC. The original passed in the next ledger and payment followed at ledger 6356808.
 
-**What happens when you click?** The comic sends your edit’s digest to a live, read-only simulation. It creates no transaction. The “Recorded refusal” button opens the signed example above. The [setup script](scripts/setup-and-demo.ts) creates a separate funded deal for these simulations. If that deal has already been delivered, the comic checks the signature against the paid deal instead.
+**What happens when you click?** The comic itself sends nothing: its stamps only read Horizon. In **See the proof → 3**, the file checker sends your file’s digest to a live, read-only simulation against the paid deal. The [setup script](scripts/setup-and-demo.ts) created a separate funded deal for delivery simulations.
 
 [Contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CDB32GNHCKZSO5RXDJ3LWI4O7E5SXVSMCOQF5G4QHRLMAZVGUF5LBEQO) · [Deployment details](deployments/testnet.json) · [Transaction hashes and signatures](deployments/testnet-proof.json)
 
 ## Preview proof
 
-Can the editor check the preview before receiving the original? In **See the proof → 4**, replay four examples against an [independent Soroban verifier](https://stellar.expert/explorer/testnet/contract/CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA). Each transaction succeeded. The boolean returned by the contract tells you whether the proof passed.
+Can the editor check the preview before receiving the original? In **See the proof → 5**, replay four examples against an [independent Soroban verifier](https://stellar.expert/explorer/testnet/contract/CBJ4QNT5CXGZVQAK7WIHJHOIFZC73EWGRHLBE7TTVPMX4ZRNWWH2B7WA). Each transaction succeeded. The boolean returned by the contract tells you whether the proof passed.
 
 | Recorded input | Verifier result |
 |---|---|
@@ -70,7 +84,7 @@ This checks consistency with the committed pixels. It cannot certify camera prov
 
 ## Encrypted delivery
 
-**What if the editor takes the original and refuses to pay?** In **See the proof → 5**, check a separate testnet sale where the agency can download encrypted bytes before paying. This path uses a direct purchase instead of the comic’s review period.
+**What if the editor takes the original and refuses to pay?** In **See the proof → 6**, check a separate testnet sale where the agency can download encrypted bytes before paying. This path relies on a trusted custodian; prototype C, replayed by the comic, removes it.
 
 1. Amara encrypts the PNG with AES-256-GCM. The [delivery contract](delivery/src/lib.rs) calls the preview verifier and records the image commitments, file hashes, buyer and recipient key fingerprint.
 2. A trusted [custodian](delivery/src/custodian.ts) checks the file against the demo reference, holds the buyer’s encrypted key envelope off-chain and records a salted commitment. The agency must obtain and check the ciphertext before paying.
@@ -113,9 +127,9 @@ The checks cover the sample files, signatures, contract state, payment, rejectio
 | Run TypeScript tests | `pnpm test` |
 | Run contract tests | `cargo test` |
 
-## Scope and limits
+## Scope and limits of the signed-delivery escrow
 
-- The upload portal is part of the story. File transfer happens outside Stellar. The contract cannot confirm that the editor received or opened the file.
+- File transfer happens outside Stellar. The contract cannot confirm that the editor received or opened the file.
 - A valid receipt identifies the signed file. It cannot detect deepfakes, establish authorship or judge the quality of the work.
 - There is no independent arbitrator. A disputed deal stays frozen until the agency signs a release.
 - This prototype uses test XLM. No newsroom trial has been documented.
