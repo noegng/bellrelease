@@ -46,27 +46,22 @@ export async function createOffer(z: Zkcp, pngPath: string, buyerPk: PubKey, ter
   };
 }
 
-/** What the seller reads back from the chain before deciding to reveal `keySecret`. */
+/** What the seller reads back from the chain before locking or revealing `keySecret`. */
 export interface ObservedDeal {
-  state: 'Funded' | 'Claimed' | 'Refunded' | 'Missing';
+  state: 'Funded' | 'ClaimLocked' | 'Claimed' | 'Refunded' | 'Missing';
   seller: string;
   buyer: string;
   token: string;
   amount: bigint;
   claimDeadlineLedger: number;
   keyLock: bigint;
+  /** Set once the seller's `lock_claim` is final: last ledger at which `claim` pays. */
+  revealDeadlineLedger?: number;
 }
 
 export type RevealDecision = { reveal: true } | { reveal: false; reason: string };
 
-/**
- * The claim transaction exposes keySecret as soon as it is simulated or broadcast, even if it then fails.
- * Reveal only when the escrow is already funded with the agreed terms and enough ledgers remain for the
- * claim (or anyone replaying it) to land before the deadline; after the deadline a visible key + refund
- * would hand the photo to the agency for free.
- */
-export function revealDecision(deal: ObservedDeal, terms: DealTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): RevealDecision {
-  if (deal.state !== 'Funded') return { reveal: false, reason: `escrow is ${deal.state}` };
+function termsMismatch(deal: ObservedDeal, terms: DealTerms, keyLock: bigint): string | undefined {
   const mismatch = (
     [
       ['seller', deal.seller === terms.seller],
@@ -77,7 +72,55 @@ export function revealDecision(deal: ObservedDeal, terms: DealTerms, keyLock: bi
       ['keyLock', deal.keyLock === keyLock],
     ] as const
   ).find(([, ok]) => !ok);
-  if (mismatch) return { reveal: false, reason: `${mismatch[0]} differs from the offer` };
+  return mismatch && `${mismatch[0]} differs from the offer`;
+}
+
+/**
+ * The claim transaction exposes keySecret as soon as it is simulated or broadcast, even if it then fails.
+ * Reveal only when the escrow holds the agreed terms and enough ledgers remain for the claim (or anyone
+ * replaying it) to land before the window closes; afterwards a visible key + refund would hand the photo
+ * to the agency for free. The window is the claim deadline while `Funded`, the reveal deadline once locked.
+ */
+export function revealDecision(deal: ObservedDeal, terms: DealTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): RevealDecision {
+  if (deal.state !== 'Funded' && deal.state !== 'ClaimLocked') return { reveal: false, reason: `escrow is ${deal.state}` };
+  const mismatch = termsMismatch(deal, terms, keyLock);
+  if (mismatch) return { reveal: false, reason: mismatch };
+  if (deal.state === 'ClaimLocked') {
+    if (deal.revealDeadlineLedger === undefined) return { reveal: false, reason: 'locked escrow without reveal deadline' };
+    if (currentLedger + safetyLedgers > deal.revealDeadlineLedger) return { reveal: false, reason: 'too close to the reveal deadline' };
+    return { reveal: true };
+  }
   if (currentLedger + safetyLedgers > deal.claimDeadlineLedger) return { reveal: false, reason: 'too close to the claim deadline' };
   return { reveal: true };
+}
+
+export type SellerStep = { step: 'lock' } | { step: 'reveal' } | { step: 'stop'; reason: string };
+
+/**
+ * Seller protocol, evaluated on state read from a final ledger: lock first (no secret, safe until the last
+ * ledger of the claim window), reveal only once the lock is final and the reveal window still has margin.
+ */
+export function sellerStep(deal: ObservedDeal, terms: DealTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): SellerStep {
+  if (deal.state === 'Funded') {
+    const mismatch = termsMismatch(deal, terms, keyLock);
+    if (mismatch) return { step: 'stop', reason: mismatch };
+    if (currentLedger > deal.claimDeadlineLedger) return { step: 'stop', reason: 'claim window closed: never reveal, the agency may refund' };
+    return { step: 'lock' };
+  }
+  if (deal.state !== 'ClaimLocked') return { step: 'stop', reason: `escrow is ${deal.state}` };
+  const d = revealDecision(deal, terms, keyLock, currentLedger, safetyLedgers);
+  return d.reveal ? { step: 'reveal' } : { step: 'stop', reason: d.reason };
+}
+
+export type RetryDecision = { next: 'done' } | { next: 'retry' } | { next: 'lost'; reason: string };
+
+/**
+ * After a reveal attempt that failed or is not yet included: the key may already be public, so resubmitting
+ * (with RPC simulation and a higher fee) costs nothing more in secrecy; it pays as long as the window is open.
+ */
+export function retryDecision(deal: ObservedDeal, currentLedger: number): RetryDecision {
+  if (deal.state === 'Claimed') return { next: 'done' };
+  if (deal.state !== 'ClaimLocked' && deal.state !== 'Funded') return { next: 'lost', reason: `escrow is ${deal.state}` };
+  const end = deal.state === 'ClaimLocked' ? deal.revealDeadlineLedger ?? -1 : deal.claimDeadlineLedger;
+  return currentLedger <= end ? { next: 'retry' } : { next: 'lost', reason: 'reveal window missed: key public, agency may refund' };
 }
