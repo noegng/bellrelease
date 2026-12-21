@@ -6,15 +6,10 @@
   display: none !important;
 }
 
-body[data-view='story'] {
+body[data-view='story'],
+body[data-view='proof'] {
   background: #0e0708;
   color: #f2e8d5;
-}
-
-/* The proof view reads like the agency's paper archive. */
-body[data-view='proof'] {
-  --paper: #f4efe4;
-  --sheet: #fffdf8;
 }
 
 .visually-hidden {
@@ -93,6 +88,7 @@ body[data-view='proof'] {
   text-decoration: none;
 }
 .story-skip:hover {
+  color: var(--dark);
   background: var(--brass);
   border-color: var(--brass);
 }
@@ -390,20 +386,6 @@ body[data-view='proof'] {
   text-align: center;
   font-size: 0.8125rem;
   color: var(--dim);
-}
-
-/* ---------- proof view chrome ---------- */
-
-.proof-bar {
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 1rem 1.25rem 0;
-  font: 600 0.9375rem/1 var(--mono);
-}
-.proof-bar a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 
 /* ---------- narrow screens ---------- */

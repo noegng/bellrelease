@@ -38,7 +38,7 @@ function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
       head.append(tag(...STATUS_TAG[s.status]), ' ', strong);
       const detail = document.createElement('p');
       detail.className = 'replay-detail';
-      detail.textContent = `Ledger ${fmt(s.ledger)} · ${s.detail}`;
+      detail.textContent = s.detail;
       const foot = document.createElement('p');
       foot.className = 'replay-foot';
       if (s.hash) {
@@ -50,11 +50,11 @@ function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
         a.textContent = `${short(s.hash)} ↗`;
         const live = document.createElement('span');
         live.className = 'replay-live';
-        live.textContent = 'Not read yet';
+        live.textContent = 'Not checked yet';
         liveCells.set(s, live);
-        foot.append(`${s.label} · `, a, ' · ', live);
+        foot.append(`Ledger ${fmt(s.ledger)} · `, a, ' · ', live);
       } else {
-        foot.textContent = `${s.label} · no transaction: a refused call is only simulated, never sent.`;
+        foot.textContent = `Ledger ${fmt(s.ledger)} · simulated only (refused calls are never submitted).`;
       }
       li.append(head, detail, foot);
       return li;
@@ -66,49 +66,52 @@ async function reread(): Promise<void> {
   const button = el<HTMLButtonElement>('c-reread');
   const note = el('c-reread-note');
   button.disabled = true;
-  note.textContent = 'Reading Horizon…';
+  note.textContent = 'Checking Horizon…';
   let match = 0;
   let total = 0;
   let unreachable = 0;
   await Promise.all(
     [...liveCells].map(async ([s, cell]) => {
       total += 1;
-      cell.replaceChildren(tag('wait', 'READING'));
+      cell.replaceChildren(tag('wait', 'CHECKING'));
       try {
         const tx = await horizonTransaction(s.hash!);
         const verdict = liveVerdict(s, tx);
         if (verdict === 'match') match += 1;
-        cell.replaceChildren(
-          verdict === 'match' ? tag('pass', 'SAME NOW') : tag('fail', 'DIFFERS'),
-          ` Horizon: ${tx.successful ? 'successful' : 'failed'}, ledger ${fmt(tx.ledger)}`,
-        );
+        cell.replaceChildren(verdict === 'match' ? tag('pass', 'CONFIRMED') : tag('fail', 'DIFFERS'));
       } catch (err) {
         unreachable += 1;
-        cell.replaceChildren(tag('idle', 'UNREAD'), ` ${err instanceof NetworkError ? 'Horizon unreachable' : 'Not found (testnet reset?)'}`);
+        cell.replaceChildren(tag('idle', 'UNREAD'), ` ${err instanceof NetworkError ? 'Horizon unreachable' : 'Not found'}`);
       }
     }),
   );
-  note.textContent = `${match} of ${total} recorded transactions read back identical${unreachable ? `; ${unreachable} could not be read` : ''}.`;
+  note.textContent = unreachable
+    ? `${match}/${total} confirmed · ${unreachable} unread`
+    : `${match}/${total} confirmed live on Horizon`;
   button.disabled = false;
 }
 
 function render(): void {
   const contract = el<HTMLAnchorElement>('c-contract');
   contract.href = report.contract.explorer;
-  contract.textContent = short(report.contract.id);
+  contract.textContent = `${short(report.contract.id)} ↗`;
   el('c-amount').textContent = saleA.amountXlm;
   el('c-date').textContent = new Date(report.date).toUTCString().replace(/:\d\d GMT$/, ' UTC');
   renderSteps(el('c-steps'), saleA.steps);
   el('c-timeline').textContent =
-    `Original deadline: ledger ${fmt(saleA.claimDeadline)}. Reserved at ledger ${fmt(saleA.steps[1]!.ledger)}, which froze refunds until ledger ${fmt(saleA.revealDeadline)}. ` +
-    `Paid at ledger ${fmt(saleA.steps[3]!.ledger)}: after the original deadline, inside the reserved window.`;
+    `Deadline ledger ${fmt(saleA.claimDeadline)} · locked at ${fmt(saleA.steps[1]!.ledger)} (until ${fmt(saleA.revealDeadline)}) · paid at ${fmt(saleA.steps[3]!.ledger)}`;
   const d = saleA.decryption;
   el('c-decrypt').textContent =
-    `The agency read the published key from the ledger, decrypted ${fmt(d.bytes)} RGB bytes and rebuilt a PNG whose SHA-256 ` +
-    `(${short(d.rebuiltPngSha256)}) equals the original file’s. Another agency key fails. This decryption is checked on the agency side: ` +
-    'the public can check the proof and the key lock, not the decryption, because the agency’s key stays private.';
+    `Using the key published on Stellar, the agency decrypted ${fmt(d.bytes)} RGB bytes and rebuilt a PNG matching the original SHA-256 (${short(d.rebuiltPngSha256)}). Another agency key fails.`;
+  const checks = replayChecks(report);
+  const passed = checks.filter((c) => c.ok).length;
+  const badge = document.getElementById('c-checks-badge');
+  if (badge) {
+    badge.className = `tag ${passed === checks.length ? 'pass' : 'fail'}`;
+    badge.textContent = `${passed}/${checks.length} PASS`;
+  }
   el('c-checks').replaceChildren(
-    ...replayChecks(report).map((c) => {
+    ...checks.map((c) => {
       const li = document.createElement('li');
       const name = document.createElement('p');
       name.className = 'check-name';
@@ -120,7 +123,7 @@ function render(): void {
   el('c-b-amount').textContent = saleB.amountXlm;
   renderSteps(el('c-b-steps'), saleB.steps);
   el('c-b-disclosure').textContent =
-    `Key of sale B found in ${saleB.keyDisclosures} places: scanned ${saleB.scanned.requests} RPC requests, ${saleB.scanned.transactions} included transactions and ${saleB.scanned.events} contract events.`;
+    `${saleB.keyDisclosures} key leaks found across ${saleB.scanned.requests} RPC requests, ${saleB.scanned.transactions} transactions and ${saleB.scanned.events} contract events.`;
   el('c-window').textContent = fmt(report.contract.revealWindowLedgers);
   el('c-margin').textContent = fmt(saleA.margin);
   el('c-reread').addEventListener('click', () => void reread());

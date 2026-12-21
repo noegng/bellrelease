@@ -90,18 +90,18 @@ function buildSaleA(r: Report) {
     margin: A.preReveal.ledgersOfMargin,
     decryption: A.decryption,
     steps: [
-      txStep('fund', 'The agency checks the proof and locks the price', A.fund, `Funds ${xlm(A.amountStroops)} XLM. The contract verifies the Groth16 proof before taking the money.`),
-      txStep('lock', 'Amara reserves the payment, secret kept', A.lock, `lock_claim carries no secret. Refunds pause until ledger ${A.revealDeadlineLedger}.`),
+      txStep('fund', 'Agency verifies ZK proof & locks price', A.fund, `Locks ${xlm(A.amountStroops)} test XLM only after the contract verifies the Groth16 proof.`),
+      txStep('lock', 'BellRelease blocks refunds (key kept private)', A.lock, `No secret sent. Refunds stay paused until ledger ${A.revealDeadlineLedger}.`),
       {
         key: 'refundRefused',
         label: refused?.label ?? 'agency refunds A after the claim deadline while locked',
-        story: 'The deadline passes; a refund is refused',
+        story: 'Deadline passes · refund refused',
         ledger: refused?.latestLedger ?? A.claimDeadlineLedger + 1,
         status: 'REFUSED_IN_SIMULATION' as const,
         href: '#c-limits',
-        detail: `Simulated, not sent: ${refused?.error ?? 'ClaimWindowOpen'} (ClaimWindowOpen). Original deadline was ledger ${A.claimDeadlineLedger}.`,
+        detail: `Simulated after deadline (${A.claimDeadlineLedger}): rejected with ClaimWindowOpen.`,
       },
-      txStep('claim', 'Amara releases the key: paid, photo decrypted', claim, 'One transaction pays Amara and publishes the release key. Only the agency’s key turns it into the photo.'),
+      txStep('claim', 'Amara paid · agency decrypts photo', claim, 'One transaction pays Amara and reveals the release key; only the agency can decrypt.'),
     ] satisfies ReplayStep[],
   };
 }
