@@ -1,3 +1,4 @@
+import { checkTile } from '../tile';
 // The comic's controller: navigation, the reader's moves, speech bubbles, sounds and proof stamps.
 // Every stamp points to prototype C's recorded testnet sale A; opening one only reads Horizon.
 import { renderPhoto } from '../../../scripts/lib/photo';
@@ -268,8 +269,24 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
     moveHint.textContent = pending?.hint ?? (SCENES[scene]!.actions ? 'Done. Press Next to continue.' : '');
   }
 
+  let rejected = false;
+
+  function checkPreview(changed: boolean): boolean {
+    const { actual, expected } = checkTile(changed);
+    rejected = actual !== expected;
+    if (rejected) {
+      moveHint.textContent = 'Rejected. One pixel differs in the center tile. No payment locked. Check the original to continue.';
+      buttons.get('check')?.focus();
+    }
+    return !rejected;
+  }
+
   function act(key: ActKey): void {
     if (acts[key] !== undefined) return;
+    if (key === 'check') {
+      if (!checkPreview(false)) return;
+      moveButtons.querySelector('[data-preview]')?.remove();
+    }
     acts[key] = motion.matches ? 0 : sceneTime(performance.now());
     syncButtons();
     if (motion.matches) {
@@ -283,6 +300,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
   }
 
   function buildButtons(): void {
+    rejected = false;
     buttons.clear();
     const actions = SCENES[scene]!.actions;
     moves.hidden = !actions;
@@ -300,6 +318,14 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
         return b;
       }),
     );
+    if (buttons.has('check')) {
+      const altered = document.createElement('button');
+      altered.type = 'button';
+      altered.dataset.preview = 'altered';
+      altered.textContent = 'Try altered';
+      altered.addEventListener('click', () => checkPreview(true));
+      buttons.get('check')!.after(altered);
+    }
     syncButtons();
   }
 
@@ -338,6 +364,10 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
   function advance(): void {
     const pending = (SCENES[scene]!.actions ?? []).find(ready);
     if (pending) {
+      if (rejected) {
+        buttons.get('check')?.focus();
+        return;
+      }
       act(pending.key);
       return;
     }

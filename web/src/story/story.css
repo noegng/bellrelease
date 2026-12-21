@@ -801,3 +801,11 @@ body[data-view='proof'] {
     transition: none;
   }
 }
+
+/* Let the two preview choices fit above the payment action on narrow screens. */
+@media (max-width: 560px) {
+  #move-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  #move-buttons button { width: 100%; min-width: 0; height: auto; min-height: 44px; padding: .5rem .3rem; line-height: 1.25; font-size: .875rem; }
+  #move-buttons button:last-child { grid-column: 1 / -1; }
+  #move-buttons button:disabled:first-child { grid-column: 1 / -1; }
+}

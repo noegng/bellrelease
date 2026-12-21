@@ -35,7 +35,21 @@ pnpm hd:try /chemin/vers/ma-photo.jpg --fit 1920x1080    # 1920×1080 (225 tuile
 
 **Prérequis (une seule fois sur un clone neuf) :**
 - Node.js 24, `pnpm install --frozen-lockfile`, Circom 2.2.3 et Rust/Cargo (ou `HD_PROVER=legacy` sans Rust, plus lent et ≈ 5,2 Go RAM par processus).
-- Les artefacts du circuit `ZkcpTile(128, 72, 3)` (`build/zkcp_tile_128x72/`, dont la `zkey` de 322 Mo) ne sont pas dans git. Les préparer une seule fois (≈ 5 min) :
+- Les artefacts du circuit `ZkcpTile(128, 72, 3)` (`build/zkcp_tile_128x72/`, dont la `zkey` de 322 Mo) ne sont pas dans git. Deux options sur un clone neuf, depuis `prototype-c`.
+
+**Option rapide · [clé publique de la démo](https://github.com/noegng/bellrelease/releases/tag/hd-proving-key-v1)**. Les commandes suivantes vérifient le téléchargement avant de le placer dans le dossier du circuit. Utiliser un dossier neuf pour conserver toute autre clé locale.
+
+```bash
+set -e
+pnpm hd:build
+key=zkcp_tile_128x72_final.zkey
+curl -fL "https://github.com/noegng/bellrelease/releases/download/hd-proving-key-v1/$key" -o "$key"
+echo "bacb18c14d39faeb17fa4a133252d394a2b094a1e1f2e02ca7dc0fdbc371db95  $key" | shasum -a 256 -c -
+mv -n "$key" build/zkcp_tile_128x72/
+cargo fetch --locked --manifest-path prover/Cargo.toml
+```
+
+**Option indépendante · générer sa propre clé locale**
   ```bash
   pnpm hd:build                                                   # ≈ 30–50 s (Circom 2.2.3)
   curl -LO https://circom.info/powersOfTau28_hez_final_19.ptau    # 604 Mo (BLAKE2b-512 vérifié)

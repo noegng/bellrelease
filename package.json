@@ -10,7 +10,12 @@
     "demo:setup": "tsx scripts/setup-and-demo.ts",
     "verify:delivery": "tsx delivery/scripts/verify-delivery.ts",
     "verify:preview": "tsx scripts/verify-resize.ts",
-    "verify": "tsx scripts/verify-demo.ts",
+    "verify:legacy": "tsx scripts/verify-demo.ts",
+    "hd:install": "pnpm --dir prototype-c install --frozen-lockfile",
+    "verify": "pnpm --dir prototype-c hd:verify",
+    "hd:verify": "pnpm verify",
+    "hd:try": "pnpm --dir prototype-c hd:try",
+    "test:hd": "pnpm --dir prototype-c test",
     "web:dev": "pnpm --dir web dev",
     "web:build": "pnpm --dir web build"
   },

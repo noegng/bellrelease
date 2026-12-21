@@ -88,8 +88,8 @@ export const SCENES: readonly SceneInfo[] = [
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
-      { key: 'check', label: 'Replay local check', done: 'Checked: it matches', hint: 'The editor’s computer checks the proofs without opening the photo.' },
-      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Stellar ties the payment to the offer you checked.', requires: 'check' },
+      { key: 'check', label: 'Check original', done: 'Original matches', hint: 'Pick a preview. Your browser checks one tile of the NASA sale. The full sale is a replay.' },
+      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Tile matched. In the recorded sale, the editor checked every proof before paying.', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },
     cues: [],
@@ -133,7 +133,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Front page. Photo by Amara.',
-    caption: 'The editor checked the proofs against the preview before paying. Now the full picture is on the front page. Check the real testnet payment for a NASA photo.',
+    caption: 'Amara sees her name under the rescue photo. The paper has its front page, and she’s been paid. Check the testnet payment for the NASA photo below.',
     alt: 'The same front page on the same table, framed just as at the start. The rescue photo now fills the hole, with the credit Photo: Amara. Printed copies stack up beside it. Editor: “Print it.”',
     bubbles: [{ who: 'editor', text: 'Print it.', at: 1.2 }],
     stamp: { id: 'proof', at: 2.6 },
