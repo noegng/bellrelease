@@ -107,7 +107,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Behind the scenes',
-    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. Stellar rejects a simulated refund before the deadline.',
+    caption: 'Before revealing the key, BellRelease temporarily blocks refunds. While the lock is active, Stellar would reject any refund request from the agency.',
     alt: 'Both rooms cut open around the strongbox. First, a padlock snaps onto Amara’s side of the strongbox while she still holds the key, opening extra time past the deadline mark. The clocks tick; on the agency’s side, the refund lever bounces back and the strongbox flashes red. Editor: “Refund?” Then the key flies from Amara’s hand into the strongbox and both lamps turn green. Amara: “Key sent.”',
     bubbles: [
       { who: 'editor', text: 'Refund?', at: 2.2 },

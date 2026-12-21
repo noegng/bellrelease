@@ -32,7 +32,7 @@ const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)
 const STAMP_TEXT: Record<StampId, { title: string; detail: string; step?: string }> = {
   fund: { title: 'Proof checked, price locked', detail: 'The agency checked every tile locally. Stellar locked the fee for that offer.', step: 'fund' },
   lock: { title: 'Refunds blocked, key still private', detail: 'Before revealing the key, BellRelease paused refunds on Stellar so Amara keeps time to collect her payment.', step: 'lock' },
-  refused: { title: 'Refund refused', detail: 'The contract rejected a simulated refund before the deadline.' },
+  refused: { title: 'Refund refused', detail: 'The agency can’t get its money back while the lock is active.' },
   claim: { title: 'Paid and decrypted', detail: 'One transaction paid Amara and published the release key; the agency recovered every Full HD pixel.', step: 'claim' },
   proof: { title: 'Real sale on Stellar testnet', detail: 'Verify Amara’s payment yourself on #proof, then compare it with Sale B, refunded.' },
 };
