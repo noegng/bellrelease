@@ -11,18 +11,23 @@ const RESERVE = 20_000_000n;
 /** Half the longest window a buyer accepts, so the probe always has a valid deadline. */
 const PROBE_WINDOW = 360;
 
-/** Pure: the fee to offer given today's price for a whole new sale, or why the seller cannot afford to claim. */
-export function chooseClaimFee(newSaleFee: number, balance: bigint): { ok: true; resourceFee: number } | { ok: false; reason: string } {
-  const resourceFee = Math.max(CLAIM_RESOURCES.resourceFee, newSaleFee);
+// Keep the reserve and inclusion fee outside the resource budget.
+export function chooseClaimFee(feeOffer: number, balance: bigint): { ok: true; resourceFee: number } | { ok: false; reason: string } {
+  const resourceFee = Math.max(CLAIM_RESOURCES.resourceFee, feeOffer);
   const needed = BigInt(resourceFee + INCLUSION_FEE) + RESERVE;
   return balance >= needed ? { ok: true, resourceFee } : { ok: false, reason: `the seller account needs ${needed} stroops to cover today's network fees, it has ${balance}` };
 }
 
-/**
- * Simulating `claim` would show the key to the RPC. A new sale stores two whole entries where a claim adds 32 bytes to
- * one, so its simulated fee, which carries no secret, is a safe ceiling. The unused part is returned by the network.
- */
-export async function claimFee(net: RecordingRpc, contract: string, seller: string, otherAccount: string): Promise<ReturnType<typeof chooseClaimFee>> {
+// The recorded spike cost 5.52M stroops for claim vs 133.70M for fund_hd.
+// Budget 1/8 of the public storage probe initially, then double on retry.
+// This is an estimate, never a guarantee. Never simulate a private key.
+export function claimBudget(probe: number, balance: bigint, retry: boolean) {
+  const estimate = Math.ceil(probe / (retry ? 4 : 8));
+  const available = Number(balance - RESERVE - BigInt(INCLUSION_FEE));
+  return chooseClaimFee(retry ? Math.min(available, estimate) : estimate, balance);
+}
+
+export async function claimFee(net: RecordingRpc, contract: string, seller: string, otherAccount: string, retry = false): Promise<ReturnType<typeof chooseClaimFee>> {
   const random = () => Buffer.concat([Buffer.alloc(1), randomBytes(31)]);
   const args = hdFundArgs(
     { contract, dealId: randomBytes(8).readBigUInt64BE(), seller: otherAccount, buyer: seller, token: NATIVE_SAC, amount: 1n, claimDeadlineLedger: (await net.latestLedger()) + PROBE_WINDOW },
@@ -30,5 +35,5 @@ export async function claimFee(net: RecordingRpc, contract: string, seller: stri
   );
   const { rec } = await net.simulate(await net.build(seller, net.call(contract, 'fund_hd', ...args)), 'price of storage today');
   if (!rec.ok || !rec.minResourceFee) return { ok: false, reason: `today's network fees are unknown: ${rec.error}` };
-  return chooseClaimFee(Number(rec.minResourceFee), await xlmBalance(net.server, seller));
+  return claimBudget(Number(rec.minResourceFee), await xlmBalance(net.server, seller), retry);
 }

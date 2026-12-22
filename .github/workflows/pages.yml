@@ -48,7 +48,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
           pnpm typecheck
-          node --test test/hd-tiles.check.ts test/hd-escrow.check.ts test/claim-tx.check.ts test/lock-reveal.check.ts test/claim-fee.check.ts test/receipt.check.ts test/two-sided.check.ts
+          node --test test/hd-tiles.check.ts test/hd-escrow.check.ts test/claim-tx.check.ts test/lock-reveal.check.ts test/claim-fee.check.ts test/resume.check.ts test/receipt.check.ts test/two-sided.check.ts
 
       - name: HD Soroban contract tests
         run: cargo test --manifest-path prototype-c/contract-hd/Cargo.toml

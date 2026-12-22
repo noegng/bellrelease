@@ -93,7 +93,7 @@ The refused refund shown during sale A was a read-only simulation, made before t
 | Seller’s first claim, with too low a fee: [failed](https://stellar.expert/explorer/testnet/tx/4301134dc041b3e976bdf2e6d87d720fe6153837cb4b21c3573265a916a08e56) | 6,384,211 |
 | Seller retries with `pnpm sale claim`: [paid](https://stellar.expert/explorer/testnet/tx/44b48111d4c1ddd2418d2ff073c8a1d78b18cfb4ee70801c68dcdde675d7a2f3) | 6,384,227 |
 
-The failed claim was a bug this run exposed. Storage on testnet had become over 100 times dearer that day, and our tool still offered a fixed fee, so the key was public before the payment landed. The pause kept the refund closed and the retry was paid. `pnpm sale claim` now checks the day’s price, and that the seller can afford it, before sending the key. We ran both sides of this small test sale (4 tiles, 5 test XLM). [Full record](prototype-c/deployments/refund-pause.json).
+The failed claim was a bug this run exposed. Storage on testnet had become over 100 times dearer that day, and our tool still offered a fixed fee, so the key was public before the payment landed. The pause kept the refund closed and the retry was paid. `pnpm sale claim` now estimates fees from a public funding simulation without revealing the key. It budgets one eighth of that quote initially and one quarter on retry, with a 0.2 XLM floor and 2 XLM held in reserve. The retry budget is capped by available funds. This estimate can still fall short. We ran both sides of this small test sale (4 tiles, 5 test XLM). [Full record](prototype-c/deployments/refund-pause.json).
 
 ### Full HD measurements
 
@@ -187,7 +187,7 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 ## Design choices and next steps
 
 - **Shorten preparation time.** Measure preparation time on a photographer’s laptop before a deadline.
-- **Protect payment during outages.** Once the key has been sent, `pnpm sale claim` keeps retrying until the last ledger of the window. If payment still misses it, the buyer could receive both the photo and a refund. We recovered from one failed claim this way, but have not tested a real network outage.
+- **Protect payment during outages.** After a confirmed failure, `pnpm sale claim` rereads the ledger and retries once. On a timeout, network error or another failure, rerun it immediately before the reveal deadline. A saved funding attempt is checked against the ledger when the buyer reruns `pnpm sale fund`, even after the offer expires. If payment still misses it, the buyer could receive both the photo and a refund. We recovered from one failed claim this way, but have not tested a real network outage.
 - **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution. Whoever kept its secret could forge a proof for a photo that does not match, so do not use this setup with real money.
 - **Next contract version.** A stranger who learns a sale number or key commitment before funding can occupy it with a tiny deposit. The seller then has to prepare a new offer. Tying both to the buyer’s account would prevent it. See [known limits](CONTRACTS.md#known-limits).
 

@@ -7,15 +7,15 @@ import { parseArgs } from 'node:util';
 import { Keypair, rpc, scValToNative } from '@stellar/stellar-sdk';
 import { encodePng } from '../../scripts/lib/png.ts';
 import { offerBinding, type SaleTerms } from '../src/binding.ts';
-import { CLAIM_RESOURCES, buildClaimTx } from '../src/chain.ts';
+import { CLAIM_RESOURCES, buildClaimTx, bytes32 } from '../src/chain.ts';
 import { openHdOffer, verifyHdOffer } from '../src/hd/buyer.ts';
 import { claimFee } from '../src/hd/claim-fee.ts';
-import { fundingDecision, hdFundArgs, readHdDeal } from '../src/hd/escrow.ts';
+import { fundingDecision, fundingStatus, hdFundArgs, readHdDeal } from '../src/hd/escrow.ts';
 import { createHdOffer } from '../src/hd/offer.ts';
 import { findTermsProblem, parsePackage, previewRgb, provenPreviewPng, serializePackage, type SalePackage } from '../src/hd/package.ts';
 import { parseFitTarget } from '../src/hd/photo.ts';
 import { poolConcurrency, poolFromEnv, startPool } from '../src/hd/pool.ts';
-import { networkId } from '../src/hd/sale.ts';
+import { networkId, saleBinding } from '../src/hd/sale.ts';
 import { BUILD_DIR, FIXTURES_DIR, OUT_DIR, PROTO_ROOT } from '../src/paths.ts';
 import { claimStep } from '../src/seller.ts';
 import { NATIVE_SAC, PASSPHRASE, RecordingRpc, contractCode, explorerTx, toArgs, type TxRecord } from '../src/testnet.ts';
@@ -216,7 +216,18 @@ async function fund(): Promise<void> {
   const accepted = join(me.dir, 'accepted-offer.json');
   // That file is the only way to open or refund the sale already paid from this folder.
   must(!existsSync(accepted) || readText(accepted) === text, `${me.dir} already holds another sale. Use another --dir, with its own buyer-init, for a new one.`);
+  // Check a saved attempt before applying the deadline for a NEW payment.
+  const settled = async () => {
+    const deal = await readHdDeal(net.server, CONTRACT, sale.terms.dealId);
+    if (!deal) return false;
+    const binding = saleBinding(NETWORK_ID, offerBinding(sale.terms), Buffer.from(sale.offer.manifestRoot, 'hex'));
+    must(deal.buyer === me.account.publicKey(), 'This sale belongs to a different buyer.');
+    console.log(fundingStatus(deal, bytes32(binding)));
+    return true;
+  };
+  if (existsSync(accepted) && await settled()) return;
   const check = await checkOffer(sale, me, stroops(flags['max-price'], '--max-price'));
+  must(check.manifestRoot.toString('hex') === sale.offer.manifestRoot, 'Offer manifest differs from the verified tiles.');
   writeFileSync(join(me.dir, 'preview.png'), provenPreviewPng(sale));
   console.log(`${check.tileCount} proofs verified: the encrypted photo matches ${join(me.dir, 'preview.png')}`);
   if (!flags.pay) {
@@ -225,6 +236,7 @@ async function fund(): Promise<void> {
   }
   const tx = await net.build(me.account.publicKey(), net.call(CONTRACT, 'fund_hd', ...hdFundArgs(sale.terms, check)));
   const { rec, sim } = await net.simulate(tx, 'fund_hd');
+  if (!rec.ok && existsSync(accepted) && await settled()) return;
   must(rec.ok && rpc.Api.isSimulationSuccess(sim), `The escrow refuses this sale: ${rec.error}`);
   const decision = fundingDecision(check, sim.result && Buffer.from(scValToNative(sim.result.retval) as Buffer));
   must(decision.sign, `Do not pay: ${decision.sign ? '' : decision.reason}.`);
@@ -232,10 +244,13 @@ async function fund(): Promise<void> {
   writeFileSync(accepted, text);
   const prepared = rpc.assembleTransaction(tx, sim).build();
   prepared.sign(me.account);
-  keepReceipt(me.dir, 'fund', await net.send(prepared, 'fund_hd', me.account.publicKey()));
+  const receipt = await net.send(prepared, 'fund_hd', me.account.publicKey());
+  if (receipt.status !== 'SUCCESS' && await settled()) return;
+  if (receipt.status === 'PENDING') throw new Error(`Payment unconfirmed (${receipt.hash}). Rerun this command to check the ledger before paying elsewhere.`);
+  keepReceipt(me.dir, 'fund', receipt);
 }
 
-async function claim(): Promise<void> {
+async function claim(retries = 1): Promise<void> {
   const dir = roleDir('seller');
   const secret = JSON.parse(readText(join(dir, 'secret.json'))) as SellerSecret;
   const account = Keypair.fromSecret(secret.stellarSecret);
@@ -255,8 +270,8 @@ async function claim(): Promise<void> {
   }
   must(next.step !== 'lost', `The key was sent, but the payment did not land in time: ${next.step === 'lost' ? next.reason : ''}.`);
   // Before the lock as well: a seller who cannot afford the claim should not pause the buyer's refund.
-  const fee = await claimFee(net, CONTRACT, terms.seller, terms.buyer);
-  must(fee.ok, `Nothing sent: ${fee.ok ? '' : fee.reason}.`);
+  const fee = await claimFee(net, CONTRACT, terms.seller, terms.buyer, existsSync(sentMarker));
+  must(fee.ok, `${existsSync(sentMarker) ? 'Key may already be public. Retry claim immediately' : 'Nothing sent'}: ${fee.ok ? '' : fee.reason}.`);
   if (next.step === 'lock') {
     const { tx } = await net.invoke(account, net.call(CONTRACT, 'lock_claim', toArgs.u64(terms.dealId)), 'lock_claim');
     keepReceipt(dir, 'lock', tx);
@@ -282,7 +297,12 @@ async function claim(): Promise<void> {
   tx.sign(account);
   // Written before sending: if this attempt stalls, the next one knows the key may already be public and keeps trying.
   writeFileSync(sentMarker, JSON.stringify({ hash: Buffer.from(tx.hash()).toString('hex') }) + '\n');
-  keepReceipt(dir, 'claim', await net.send(tx, 'claim', account.publicKey()));
+  const receipt = await net.send(tx, 'claim', account.publicKey());
+  if (receipt.status === 'FAILED' && retries > 0) {
+    console.warn(`Claim failed (${receipt.hash}). Rechecking escrow and retrying once.`);
+    return claim(retries - 1);
+  }
+  keepReceipt(dir, 'claim', receipt);
   console.log(`Paid ${xlm(terms.amount)}. The key is now public and opens the photo only for this buyer.`);
 }
 

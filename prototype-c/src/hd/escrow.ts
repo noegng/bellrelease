@@ -42,3 +42,11 @@ export async function readHdDeal(server: rpc.Server, contract: string, dealId: b
   const e = res.entries[0];
   return e && { ...parseHdDeal((e.val as any).contractData.val as xdr.ScVal), ledger: res.latestLedger };
 }
+
+/** A previous funding attempt can settle after the CLI has stopped polling. */
+export function fundingStatus(deal: Pick<HdChainDeal, 'state' | 'saleBinding'>, expected: Buffer): string {
+  if (!deal.saleBinding.equals(expected)) throw new Error('This ID belongs to a different sale. No new payment sent.');
+  if (deal.state === 'Refunded') return 'Refunded. The price was returned. Do not pay again.';
+  if (deal.state === 'Claimed') return 'Claimed. Seller paid. Run pnpm sale open.';
+  return `${deal.state}. Payment already in escrow. Do not pay again.`;
+}
