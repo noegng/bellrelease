@@ -1,8 +1,8 @@
 // The proof view: sale A (the comic) and sale B (refunded), from the recorded run, with an on-demand
 // re-read of every transaction from Horizon. Reads only; nothing is signed. Loaded on first visit.
 import { COMPARE_B_LABEL, decryptionText, liveSummary, paymentText, VERIFY_A_LABEL, type LiveRead } from './participate';
-import { liveVerdict, replayChecks, report, saleA, saleB, type ReplayStep } from './hd-replay';
-import { horizonTransaction, NetworkError } from './stellar';
+import { replayChecks, report, saleA, saleB, type RecordedStep, type ReplayStep } from './hd-replay';
+import { NetworkError, readLive } from './stellar';
 
 function el<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -26,7 +26,8 @@ const STATUS_TAG: Record<ReplayStep['status'], [tone: 'pass' | 'fail' | 'idle', 
   REFUSED_IN_SIMULATION: ['idle', 'RECORDED · SIMULATED'],
 };
 
-const liveCells = new Map<ReplayStep, HTMLElement>();
+const liveCells = new Map<RecordedStep, HTMLElement>();
+const isRecorded = (s: ReplayStep): s is RecordedStep => s.hash !== undefined && s.call !== undefined;
 
 function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
   list.replaceChildren(
@@ -42,7 +43,7 @@ function renderSteps(list: HTMLElement, steps: readonly ReplayStep[]): void {
       detail.textContent = s.detail;
       const foot = document.createElement('p');
       foot.className = 'replay-foot';
-      if (s.hash) {
+      if (isRecorded(s)) {
         const a = document.createElement('a');
         a.href = s.href;
         a.target = '_blank';
@@ -74,7 +75,7 @@ async function verify(sale: 'A' | 'B'): Promise<void> {
     [...liveCells].filter(([s]) => steps.includes(s)).map(async ([s, cell]): Promise<LiveRead> => {
       cell.replaceChildren(tag('wait', 'CHECKING'));
       try {
-        const verdict = liveVerdict(s, await horizonTransaction(s.hash!));
+        const verdict = await readLive(s);
         cell.replaceChildren(verdict === 'match' ? tag('pass', 'CONFIRMED LIVE') : tag('fail', 'DIFFERS LIVE'));
         return verdict;
       } catch (err) {

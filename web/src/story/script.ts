@@ -88,8 +88,8 @@ export const SCENES: readonly SceneInfo[] = [
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
-      { key: 'check', label: 'Check original', done: 'Original matches', hint: 'Pick a preview. Your browser checks one tile of the NASA sale. The full sale is a replay.' },
-      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'Tile matched. In the recorded sale, the editor checked every proof before paying.', requires: 'check' },
+      { key: 'check', label: 'Check original', done: 'Original matches', hint: 'Your browser checks one real encrypted tile against the preview. The rest is a replay of the recorded sale.' },
+      { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'The preview matches. Checking the encrypted tile’s proof…', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },
     cues: [],

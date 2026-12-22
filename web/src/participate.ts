@@ -14,7 +14,7 @@ const ledgerOf = (steps: typeof saleA.steps | typeof saleB.steps, key: string) =
 const CONFIRMED = {
   A: () => `Confirmed live on Horizon: ${saleA.amountXlm} test XLM paid to Amara at ledger ${ledgerOf(saleA.steps, 'claim')}.`,
   B: () =>
-    `Confirmed live on Horizon: Sale B’s ${saleB.amountXlm} test XLM refunded to the agency at ledger ${ledgerOf(saleB.steps, 'refund')} (status and ledger match). Recorded run: key never published.`,
+    `Confirmed live on Horizon: Sale B’s ${saleB.amountXlm} test XLM refunded to the agency at ledger ${ledgerOf(saleB.steps, 'refund')}. Recorded run: key never published.`,
 };
 
 export function liveSummary(sale: 'A' | 'B', reads: readonly LiveRead[]): Summary {
@@ -33,5 +33,5 @@ export const paymentText = (): string =>
 
 export const decryptionText = (): string => {
   const d = saleA.decryption;
-  return `Decryption: the agency then decrypted ${fmt(d.bytes)} RGB bytes on the agency’s own computer, with that key and its private key, and matched the original RGB checksum (${d.rgbSha256.slice(0, 8)}…). Another agency key fails. Nothing is decrypted on Stellar, and this page decrypts nothing: the agency’s private key is never published.`;
+  return `Decryption: the agency’s side then decrypted ${fmt(d.bytes)} RGB bytes locally, with that key and its private key, and matched the original RGB checksum (${d.rgbSha256.slice(0, 8)}…). Another agency key fails. Nothing is decrypted on Stellar, and this page decrypts nothing: the agency’s private key is never published. In this recorded run one script played both sides. In a real sale this happens on the agency’s own computer.`;
 };

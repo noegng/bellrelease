@@ -23,7 +23,7 @@
       <h1 class="visually-hidden">BellRelease · Hold the front page</h1>
       <div class="comic" id="comic">
         <header class="story-bar">
-          <p class="story-brand">BellRelease <span>· hold the front page</span></p>
+          <p class="story-brand">BellRelease <span>· a photo’s key and its payment, in one Stellar transaction</span></p>
           <div class="story-actions">
             <button type="button" class="story-sound" id="sound" aria-pressed="true" aria-label="Music and sound effects" title="Music and sound effects">♪ On</button>
             <a class="story-skip" href="#proof">Skip to proof →</a>
@@ -113,12 +113,13 @@
               <p>Try the center tile of Sale A’s preview, shown enlarged. Your browser compares its pixels with the Poseidon commitment published with that tile’s proof.</p>
               <button type="button" id="tile-toggle" data-tile-toggle aria-pressed="false">Change one pixel</button>
               <p id="tile-result" data-tile-result role="status" aria-live="polite"></p>
+              <p class="tile-proof" data-tile-proof role="status">Checking this tile’s proof…</p>
               <details>
                 <summary>Compare commitments</summary>
                 Published <code id="tile-expected" data-tile-expected></code>
                 Computed <code id="tile-actual" data-tile-actual></code>
               </details>
-              <p class="tile-demo-note">This checks one tile’s Poseidon commitment locally. It neither runs the 225 off-chain Groth16 proofs nor contacts Stellar. Check the payment separately above.</p>
+              <p class="tile-demo-note">Your browser checks one of the 225 tiles: the preview, the encrypted data and the Groth16 proof that links them. <code>pnpm verify</code> checks them all. This does not contact Stellar. Check the payment separately above.</p>
             </div>
           </div>
         </section>
@@ -169,13 +170,13 @@
           </div>
 
           <div class="panel limits" id="c-limits">
-            <p class="panel-kicker">Roadmap</p>
-            <h2>Next steps</h2>
+            <p class="panel-kicker">Before real money</p>
+            <h2>Limits and next steps</h2>
             <ul class="limits-list">
               <li><strong>What the proofs check.</strong> Each preview pixel is the average of an 8 × 8 block in the sealed photo. Fine detail and sharpness still need human review.</li>
               <li><strong>Protect payment during outages.</strong> Test recovery if payment stalls after the secret becomes visible. Refunds stay paused for <span class="num" id="c-window"></span> Stellar blocks (about an hour); if payment is not claimed in time, refunds reopen and the buyer could get both the photo and a refund. Sale A settled with <span class="num" id="c-margin"></span> blocks left in that window.</li>
               <li><strong>Speed up Full HD delivery.</strong> Reduce the time the photographer spends generating the proofs. This sale uses classical encryption. The buyer can share it after decryption.</li>
-              <li><strong>Share the setup.</strong> Invite independent contributors to a Groth16 ceremony. The current setup used one local contribution.</li>
+              <li><strong>Share the setup.</strong> Invite independent contributors to a Groth16 ceremony. The current setup used one local contribution: whoever kept its secret could forge a proof.</li>
               <li><strong>Plan for network resets.</strong> Keep receipts available when testnet history expires. The records are in <code>prototype-c/deployments/</code>.</li>
             </ul>
           </div>

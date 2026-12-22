@@ -12,7 +12,7 @@ const proofView = document.getElementById('proof-view')!;
 const proofHeading = document.getElementById('proof-heading');
 const captionTitle = document.getElementById('caption-title');
 const music = mountMusic(document.getElementById('sound') as HTMLButtonElement);
-mountTileDemos(proofView);
+const tileDemo = mountTileDemos(proofView);
 const story = mountStory(music.cue);
 
 function proofAnchor(hash: string): HTMLElement | null {
@@ -38,6 +38,7 @@ function route(fromHashChange: boolean): void {
   if (proof) {
     story.pause();
     void import('./proof');
+    tileDemo.prove();
     if (anchor) anchor.scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
     if (fromHashChange && switched) (anchor ?? proofHeading)?.focus({ preventScroll: Boolean(anchor) });

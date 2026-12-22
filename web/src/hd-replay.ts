@@ -1,4 +1,5 @@
 import reportJson from '../../prototype-c/deployments/hd-testnet.json';
+import { findReceiptProblem, type ExpectedCall, type HorizonOperation } from '../../prototype-c/src/hd/receipt';
 
 export const report = reportJson;
 type Report = typeof report;
@@ -14,9 +15,13 @@ export interface ReplayStep {
   ledger: number;
   status: StepStatus;
   hash?: string;
+  /** What the transaction must have done, for the live read. Absent on simulated steps. */
+  call?: ExpectedCall;
   href: string;
   detail: string;
 }
+
+export type RecordedStep = ReplayStep & { hash: string; call: ExpectedCall };
 
 const STROOPS_PER_XLM = 10_000_000n;
 const fmt = (n: number): string => n.toLocaleString('en-US');
@@ -27,8 +32,9 @@ const xlm = (stroops: string): string => {
   return frac ? `${whole}.${frac}` : `${whole}`;
 };
 
-const txStep = (key: string, story: string, tx: RecordedTx, detail: string): ReplayStep => ({
+const txStep = (key: string, story: string, tx: RecordedTx, call: ExpectedCall, detail: string): RecordedStep => ({
   key,
+  call,
   label: tx.label,
   story,
   ledger: tx.ledger,
@@ -40,6 +46,9 @@ const txStep = (key: string, story: string, tx: RecordedTx, detail: string): Rep
 
 function buildSaleA(r: Report) {
   const A = r.deals.A;
+  const { amara, agency } = r.accounts;
+  const contract = r.contract.id;
+  const stroops = A.amountStroops;
   const claim = A.claim;
   const refused = r.refusals.find((x) => /refunds A before the deadline/.test(x.label));
   return {
@@ -49,8 +58,8 @@ function buildSaleA(r: Report) {
     margin: A.revealDeadlineLedger - claim.ledger,
     decryption: A.decryption,
     steps: [
-      txStep('fund', 'Agency checks all 225 proofs & locks price', A.fund, `Locks ${xlm(A.amountStroops)} test XLM against the offer the buyer verified locally.`),
-      txStep('lock', 'BellRelease blocks refunds (key kept private)', A.lock, `No secret sent. Refunds stay paused until ledger ${fmt(A.revealDeadlineLedger)}.`),
+      txStep('fund', 'Agency checks all 225 proofs & locks price', A.fund, { contract, fn: 'fund_hd', dealId: 1, transfer: { from: agency, to: contract, stroops } }, `Locks ${xlm(A.amountStroops)} test XLM against the offer the buyer verified locally.`),
+      txStep('lock', 'BellRelease blocks refunds (key kept private)', A.lock, { contract, fn: 'lock_claim', dealId: 1 }, `No secret sent. Refunds stay paused until ledger ${fmt(A.revealDeadlineLedger)}.`),
       {
         key: 'refundRefused',
         label: refused?.label ?? 'agency refunds A before the deadline while locked',
@@ -60,23 +69,26 @@ function buildSaleA(r: Report) {
         href: '#c-limits',
         detail: `The agency tried to refund before the deadline. The contract refused in simulation.`,
       },
-      txStep('claim', 'Amara paid · agency decrypts photo', claim, 'One transaction pays Amara and reveals the release key; only the agency can decrypt.'),
-    ] satisfies ReplayStep[],
+      txStep('claim', 'Amara paid · agency decrypts photo', claim, { contract, fn: 'claim', dealId: 1, transfer: { from: contract, to: amara, stroops } }, 'One transaction pays Amara and reveals the release key; only the agency can decrypt.'),
+    ] as ReplayStep[],
   };
 }
 
 function buildSaleB(r: Report) {
   const B = r.deals.B;
   const d = r.disclosure.dealB;
+  const { agency } = r.accounts;
+  const contract = r.contract.id;
+  const stroops = B.amountStroops;
   return {
     amountXlm: xlm(B.amountStroops),
     claimDeadline: B.claimDeadlineLedger,
     keyDisclosures: d.requestsContainingKey + d.includedTxContainingKey.length + d.eventsContainingKey.length,
     scanned: { requests: d.scannedRequests, transactions: d.scannedIncludedTx, events: d.scannedEvents },
     steps: [
-      txStep('fund', 'Price locked', B.fund, `Locks ${xlm(B.amountStroops)} test XLM.`),
-      txStep('refund', 'Never reserved: the agency is refunded', B.refund, `After the deadline, ledger ${fmt(B.claimDeadlineLedger)}.`),
-    ] satisfies ReplayStep[],
+      txStep('fund', 'Price locked', B.fund, { contract, fn: 'fund_hd', dealId: 2, transfer: { from: agency, to: contract, stroops } }, `Locks ${xlm(B.amountStroops)} test XLM.`),
+      txStep('refund', 'Never reserved: the agency is refunded', B.refund, { contract, fn: 'refund', dealId: 2, transfer: { from: contract, to: agency, stroops } }, `After the deadline, ledger ${fmt(B.claimDeadlineLedger)}.`),
+    ] as ReplayStep[],
   };
 }
 
@@ -109,8 +121,8 @@ export function replayChecks(r: Report): Check[] {
   ];
 }
 
-/** A live Horizon read agrees with a recorded transaction when status and ledger both match. */
-export function liveVerdict(step: ReplayStep, live: { successful: boolean; ledger: number }): 'match' | 'mismatch' {
-  const expected = step.status === 'SUCCESS';
-  return live.successful === expected && live.ledger === step.ledger ? 'match' : 'mismatch';
+/** A live read agrees with the record when status, ledger, contract call, deal and payment all match. */
+export function liveVerdict(step: RecordedStep, live: { successful: boolean; ledger: number }, operations: readonly HorizonOperation[]): 'match' | 'mismatch' {
+  const settled = live.successful === (step.status === 'SUCCESS') && live.ledger === step.ledger;
+  return settled && findReceiptProblem(operations, step.call) === undefined ? 'match' : 'mismatch';
 }

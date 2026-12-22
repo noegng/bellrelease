@@ -38,11 +38,14 @@ interface TileBinding {
   result: HTMLElement;
   expected: HTMLElement | null;
   actual: HTMLElement | null;
+  proof: HTMLElement | null;
 }
 
 export interface TileController {
   setChanged(changed: boolean): void;
   isChanged(): boolean;
+  /** Runs the tile's Groth16 check, once, when the reader opens the proof view. */
+  prove(): void;
 }
 
 function drawRgb(context: CanvasRenderingContext2D, rgb: readonly number[]): void {
@@ -71,6 +74,7 @@ export function mountTileDemos(root: ParentNode = document): TileController {
       result,
       expected: container.querySelector<HTMLElement>('[data-tile-expected]'),
       actual: container.querySelector<HTMLElement>('[data-tile-actual]'),
+      proof: container.querySelector<HTMLElement>('[data-tile-proof]'),
     });
   }
 
@@ -90,6 +94,7 @@ export function mountTileDemos(root: ParentNode = document): TileController {
       b.button.setAttribute('aria-pressed', String(state.changed));
       if (b.expected) b.expected.textContent = state.expected;
       if (b.actual) b.actual.textContent = state.actual;
+      if (b.proof) b.proof.hidden = changed;
     }
   }
 
@@ -98,7 +103,20 @@ export function mountTileDemos(root: ParentNode = document): TileController {
   }
   render(false);
 
+  let proving: Promise<void> | undefined;
+
+  async function runProof(): Promise<void> {
+    const text = await import('./tile-proof').then(
+      (m) => (m.verifyTileProof() ? 'Proof verified in your browser. The encrypted tile averages to these pixels.' : 'This tile’s proof does not verify.'),
+      () => 'The tile’s proof could not be loaded.',
+    );
+    for (const b of bindings) if (b.proof) b.proof.textContent = text;
+  }
+
   return {
+    prove() {
+      proving ??= runProof();
+    },
     setChanged(next: boolean) {
       if (next !== changed) render(next);
     },

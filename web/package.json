@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@noble/curves": "^2.5.1",
     "poseidon-lite": "^0.3.0"
   },
   "devDependencies": {

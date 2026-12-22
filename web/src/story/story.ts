@@ -3,9 +3,9 @@ import { checkTile } from '../tile';
 // Every stamp points to prototype C's recorded testnet sale A; opening one only reads Horizon.
 import { renderPhoto } from '../../../scripts/lib/photo';
 import nasaPreviewUrl from '../../../prototype-c/deployments/hd-preview-deal-1.png?url';
-import { saleA, type ReplayStep } from '../hd-replay';
+import { saleA, type RecordedStep } from '../hd-replay';
 import { stepTarget } from '../route';
-import { horizonTransaction, NetworkError } from '../stellar';
+import { NetworkError, readLive } from '../stellar';
 import { H, W } from './art';
 import { Diorama } from './diorama';
 import { mountWhereFlow } from './flow';
@@ -30,7 +30,7 @@ function el<T extends HTMLElement = HTMLElement>(id: string): T {
   return node as T;
 }
 
-const step = (key: string): ReplayStep => saleA.steps.find((s) => s.key === key)!;
+const step = (key: string) => saleA.steps.find((s) => s.key === key) as RecordedStep;
 
 // ---------------------------------------------------------------- stamps: the replay, read live
 
@@ -47,9 +47,7 @@ async function loadStamp(id: StampId): Promise<Stamp> {
   if (!text.step) return { tone: 'good', kicker: 'Testnet replay', ...text, href: '#proof' };
   const s = step(text.step);
   try {
-    const tx = await horizonTransaction(s.hash!);
-    const agrees = tx.successful === (s.status === 'SUCCESS') && tx.ledger === s.ledger;
-    return agrees
+    return (await readLive(s)) === 'match'
       ? { tone: 'good', kicker: 'Testnet replay · confirmed live', ...text, href: s.href }
       : { tone: 'warn', kicker: 'Testnet replay · differs now', ...text, href: s.href };
   } catch (err) {
@@ -273,6 +271,18 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
 
   let rejected = false;
 
+  /** The same check the buyer runs on every tile, on one real encrypted tile. The replay goes on either way. */
+  async function proveTile(): Promise<void> {
+    const verdict = await import('../tile-proof').then((m) => m.verifyTileProof(), () => undefined);
+    if (acts.check === undefined || acts.lock !== undefined) return;
+    moveHint.textContent =
+      verdict === undefined
+        ? 'The proof could not be loaded here. In the recorded sale, the editor checked every tile before paying.'
+        : verdict
+          ? 'Your browser just verified a real encrypted tile against this preview. In the sale, the editor checked every tile before paying.'
+          : 'Your browser could not verify this tile’s proof. Open the proof page to compare.';
+  }
+
   function checkPreview(changed: boolean): boolean {
     const { actual, expected } = checkTile(changed);
     rejected = actual !== expected;
@@ -294,6 +304,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
     }
     acts[key] = motion.matches ? 0 : sceneTime(performance.now());
     syncButtons();
+    if (key === 'check') void proveTile();
     if (motion.matches) {
       // Reduced motion skips the animation but keeps the sounds' meaning.
       const last = SCENES[scene]!.actCues?.[key]?.at(-1);
