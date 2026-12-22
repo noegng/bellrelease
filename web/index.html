@@ -51,7 +51,7 @@
                 <button type="button" data-refund="after" aria-pressed="false">After it, if she never collects</button>
               </div>
               <p class="ending-refund-status" data-refund-result role="status" hidden></p>
-              <p class="ending-refund-note">Replayed from two testnet sales. The refusal was a read-only simulation. The refund is a recorded transaction.</p>
+              <p class="ending-refund-note">Replayed from two testnet sales. The refusal was a read-only simulation. The refund is a recorded transaction. In a third sale, the buyer asked after the deadline while refunds were paused: <a href="https://stellar.expert/explorer/testnet/tx/f1f31c533d283bba514843d43a04de31599101e37b6a1f126facd011bf205b36" target="_blank" rel="noopener">refused on the ledger ↗</a>.</p>
             </div>
             <div class="tool-row">
               <a class="story-button primary" id="ending-verify" href="#proof">Verify the 25 test XLM payment →</a>
@@ -173,7 +173,7 @@
             <p class="panel-kicker">Before real money</p>
             <h2>Limits and next steps</h2>
             <ul class="limits-list">
-              <li><strong>What the proofs check.</strong> Each preview pixel is the average of an 8 × 8 block in the sealed photo. Fine detail and sharpness still need human review.</li>
+              <li><strong>What the proofs check.</strong> Each preview pixel is the average of an 8 × 8 block in the sealed photo. A seller could enlarge a small picture, encrypt that, and still pass. The proofs cannot show sharpness or fine detail.</li>
               <li><strong>Protect payment during outages.</strong> Test recovery if payment stalls after the secret becomes visible. Refunds stay paused for <span class="num" id="c-window"></span> Stellar blocks (about an hour); if payment is not claimed in time, refunds reopen and the buyer could get both the photo and a refund. Sale A settled with <span class="num" id="c-margin"></span> blocks left in that window.</li>
               <li><strong>Speed up Full HD delivery.</strong> Reduce the time the photographer spends generating the proofs. This sale uses classical encryption. The buyer can share it after decryption.</li>
               <li><strong>Share the setup.</strong> Invite independent contributors to a Groth16 ceremony. The current setup used one local contribution: whoever kept its secret could forge a proof.</li>

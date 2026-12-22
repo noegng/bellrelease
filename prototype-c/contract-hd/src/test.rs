@@ -312,6 +312,18 @@ fn events_carry_the_sale_binding_and_the_released_key() {
 }
 
 #[test]
+fn lock_and_refund_publish_their_events() {
+    let s = setup();
+    s.fund();
+    let last = || StdString::from(std::format!("{:?}", s.env.events().all().events().last().unwrap()));
+    s.client.lock_claim(&s.deal_id);
+    assert!(last().contains("claim_locked"));
+    s.at_ledger(s.deal().reveal_deadline.unwrap() + 1);
+    s.client.refund(&s.deal_id);
+    assert!(last().contains("refunded"));
+}
+
+#[test]
 fn published_windows_are_the_ones_the_documentation_states() {
     assert_eq!((MIN_CLAIM_WINDOW, REVEAL_WINDOW), (120, 720));
 }

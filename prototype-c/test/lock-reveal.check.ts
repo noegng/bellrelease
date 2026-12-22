@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadScenario } from '../src/binding.ts';
-import { revealDecision, retryDecision, sellerStep, type ObservedDeal } from '../src/seller.ts';
+import { claimStep, revealDecision, retryDecision, sellerStep, type ObservedDeal } from '../src/seller.ts';
 
 // Two-step claim: the seller locks (no secret) and reveals only once the lock is final on chain.
 const terms = loadScenario();
@@ -62,4 +62,20 @@ test('recovery: after a failed or delayed reveal, retry while the window is open
   assert.deepEqual(retryDecision(locked(end), end), { next: 'retry' });
   assert.deepEqual(retryDecision(locked(end), end + 1), { next: 'lost', reason: 'reveal window missed: key public, agency may refund' });
   assert.deepEqual(retryDecision({ ...base(), state: 'Refunded' }, end + 5), { next: 'lost', reason: 'escrow is Refunded' });
+});
+
+test('claim command: once the key was sent, it retries inside the safety margin instead of calling the key private', () => {
+  const end = terms.claimDeadlineLedger + 720;
+  const late = end - 10;
+  assert.deepEqual(claimStep(locked(end), terms, keyLock, late, SAFETY, false), { step: 'stop', reason: 'too close to the reveal deadline' });
+  assert.deepEqual(claimStep(locked(end), terms, keyLock, late, SAFETY, true), { step: 'reveal' });
+  assert.deepEqual(claimStep(locked(end), terms, keyLock, end + 1, SAFETY, true), { step: 'lost', reason: 'reveal window missed: key public, agency may refund' });
+  assert.deepEqual(claimStep(base(), terms, keyLock, 500, SAFETY, false), { step: 'lock' });
+});
+
+test('claim command: a payment that landed late is reported as paid, only for this sale', () => {
+  const paid = { ...locked(2000), state: 'Claimed' as const };
+  assert.deepEqual(claimStep(paid, terms, keyLock, 1500, SAFETY, true), { step: 'paid' });
+  assert.deepEqual(claimStep(paid, terms, keyLock, 1500, SAFETY, false), { step: 'paid' });
+  assert.deepEqual(claimStep({ ...paid, seller: terms.buyer }, terms, keyLock, 1500, SAFETY, true), { step: 'stop', reason: 'escrow is Claimed' });
 });

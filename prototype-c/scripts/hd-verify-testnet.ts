@@ -63,15 +63,26 @@ included.forEach((t, i) => {
   check(`tx ${t.label}`, s.status === t.status && s.ledger === t.ledger, `${s.status} ledger ${s.ledger} via ${s.via}`);
 });
 
+/** The recorded ledgers and outcomes are the network's, so a claim about order or timing can rest on them. */
+async function checkLedgers(sale: string, txs: Record<string, { hash: string; ledger: number }>, failed: readonly string[] = []) {
+  const wrong = await Promise.all(
+    Object.entries(txs).map(async ([name, t]) => {
+      const s = await txStatus(t.hash);
+      return s.ledger === t.ledger && s.status === (failed.includes(name) ? 'FAILED' : 'SUCCESS') ? [] : [`${name}: ${s.status} ledger ${s.ledger}`];
+    }),
+  );
+  check(`${sale}: recorded ledgers and outcomes are the network's`, wrong.flat().length === 0, wrong.flat().join(', ') || undefined);
+}
+
 /** Each named receipt must be this contract, this function, this deal and this payment, not just any success. */
-async function checkReceipts(sale: string, receipts: readonly (readonly [{ hash: string; ledger: number }, Omit<ExpectedCall, 'contract'>])[]) {
+async function checkReceipts(sale: string, receipts: readonly (readonly [{ hash: string; ledger: number }, Omit<ExpectedCall, 'contract'>])[], successful = true) {
   const problems = await Promise.all(
     receipts.map(async ([tx, call]) => {
       const res = await fetch(`${HORIZON_URL}/transactions/${tx.hash}/operations`);
       if (!res.ok) return `Horizon HTTP ${res.status}`;
       const page = (await res.json()) as { _embedded: { records: (HorizonOperation & { transaction_successful: boolean })[] } };
       const operations = page._embedded.records;
-      return operations.every((o) => o.transaction_successful) ? findReceiptProblem(operations, { contract, ...call }) : 'transaction failed';
+      return operations.every((o) => o.transaction_successful === successful) ? findReceiptProblem(operations, { contract, ...call }) : `transaction ${successful ? 'failed' : 'succeeded'}`;
     }),
   );
   receipts.forEach(([, call], i) => check(`${sale}: recorded ${call.fn} receipt is that call, deal and payment`, problems[i] === undefined, problems[i]));
@@ -162,6 +173,28 @@ else {
     [twoSided.transactions.lock, { fn: 'lock_claim', dealId: id }],
     [twoSided.transactions.claim, { fn: 'claim', dealId: id, transfer: { from: contract, to: seller, stroops } }],
   ]);
+  await checkLedgers('two-sided sale', twoSided.transactions);
+}
+
+// The sale that isolates the refund pause: past the agreed deadline, only the lock can refuse the refund.
+const pause = JSON.parse(readFileSync(join(PROTO_ROOT, 'deployments/refund-pause.json'), 'utf8'));
+const paused = await readHd(BigInt(pause.dealId));
+if (!paused) check('refund pause sale present on chain', false, 'archived or testnet reset');
+else {
+  const { fund, lock, refusedRefund, underpricedClaim, claim } = pause.transactions;
+  const stroops: string = pause.amountStroops;
+  check('refund pause: same deadline on the ledger, seller paid with the key that opens the lock', paused.claimDeadlineLedger === pause.claimDeadlineLedger && paused.seller === pause.seller && paused.buyer === pause.buyer && paused.state === 'Claimed' && paused.keySecret !== undefined && z.keyLock(paused.keySecret) === paused.keyLock, paused.state);
+  await checkReceipts('refund pause', [
+    [fund, { fn: 'fund_hd', dealId: pause.dealId, transfer: { from: pause.buyer, to: contract, stroops } }],
+    [lock, { fn: 'lock_claim', dealId: pause.dealId }],
+    [claim, { fn: 'claim', dealId: pause.dealId, transfer: { from: contract, to: pause.seller, stroops } }],
+  ]);
+  await checkReceipts('refund pause', [
+    [refusedRefund, { fn: 'refund', dealId: pause.dealId }],
+    ...(underpricedClaim ? [[underpricedClaim, { fn: 'claim', dealId: pause.dealId }] as const] : []),
+  ], false);
+  await checkLedgers('refund pause', pause.transactions, ['refusedRefund', 'underpricedClaim']);
+  check('refund pause: the buyer asked after the agreed deadline and before the pause ended, and was refused', refusedRefund.ledger > paused.claimDeadlineLedger && refusedRefund.ledger <= paused.revealDeadlineLedger! && lock.ledger <= paused.claimDeadlineLedger && claim.ledger > refusedRefund.ledger, `deadline ${paused.claimDeadlineLedger}, refused ${refusedRefund.ledger}, paid ${claim.ledger}`);
 }
 const escrowBalance = (await S.getLedgerEntries(sacBalanceKey(NATIVE_SAC, contract))).entries.length;
 // A visitor may have a sale in progress, so other people's escrowed test XLM is reported, not refused.

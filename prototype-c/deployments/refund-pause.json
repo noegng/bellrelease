@@ -1,0 +1,32 @@
+{
+  "note": "Stellar TESTNET. One script played both sides. The buyer asked for a refund after the agreed deadline and was refused, because the seller had paused refunds. The seller's first claim then failed: storage prices had risen and the script still offered a fixed fee. `pnpm sale claim`, which now prices the claim first, collected the payment 16 ledgers later.",
+  "command": "node scripts/refund-pause.ts, then pnpm sale claim",
+  "dealId": "17220462792033047270",
+  "seller": "GC4UQLSCMCTG3RTRZD5H45EJPC2WWZDTAQXGX2IXCEVHESOEBY7MJQTS",
+  "buyer": "GCSH4GDSZXFTSENZETBJVJHANN5CBI7QEQ7IHNX7ATDHMHM6DMOEYPXU",
+  "amountStroops": "50000000",
+  "claimDeadlineLedger": 6384207,
+  "transactions": {
+    "fund": {
+      "hash": "2a6e9955a9bc129774d60015f0d6f93364011340504b024f239f7ba4075b2e1d",
+      "ledger": 6384070
+    },
+    "lock": {
+      "hash": "d2fffc838e73aadec0a9db57d1947ac5e4c96fdc7711526ac5eceba31c904e5a",
+      "ledger": 6384071
+    },
+    "refusedRefund": {
+      "hash": "f1f31c533d283bba514843d43a04de31599101e37b6a1f126facd011bf205b36",
+      "ledger": 6384210,
+      "contractError": 13
+    },
+    "underpricedClaim": {
+      "hash": "4301134dc041b3e976bdf2e6d87d720fe6153837cb4b21c3573265a916a08e56",
+      "ledger": 6384211
+    },
+    "claim": {
+      "hash": "44b48111d4c1ddd2418d2ff073c8a1d78b18cfb4ee70801c68dcdde675d7a2f3",
+      "ledger": 6384227
+    }
+  }
+}

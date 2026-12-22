@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { offerBinding } from '../src/binding.ts';
 import { verifyHdOffer, type HdExpect } from '../src/hd/buyer.ts';
 import type { HdOffer } from '../src/hd/offer.ts';
-import { findTermsProblem, parsePackage, previewRgb, serializePackage, type SalePackage } from '../src/hd/package.ts';
+import { findTermsProblem, parsePackage, previewRgb, provenPreviewPng, serializePackage, type SalePackage } from '../src/hd/package.ts';
 import { networkId } from '../src/hd/sale.ts';
 import { FIXTURES_DIR, PROTO_ROOT } from '../src/paths.ts';
 import { PASSPHRASE } from '../src/testnet.ts';
@@ -55,6 +55,27 @@ test('refused before payment: another price, preview, photo element or proof tha
   const withFirst = (tile: Partial<HdOffer['tiles'][number]>): HdOffer => ({ ...sale.offer, tiles: [{ ...first!, ...tile }, ...rest] });
   assert.equal(await verdict(withFirst({ ciphertext: [...first!.ciphertext, '0'] })), 'tile 0: wrong ciphertext length');
   assert.equal(await verdict(withFirst({ proof: rest[0]!.proof })), 'tile 0: invalid Groth16 proof');
+});
+
+test('refused before payment: a swapped tile, an altered ciphertext or an unsafe sender key', async () => {
+  const [first, second, ...rest] = sale.offer.tiles;
+  assert.equal(await verdict({ ...sale.offer, tiles: [second!, first!, ...rest] }), 'tile 0: out of place');
+  const ciphertext = [(BigInt(first!.ciphertext[0]!) ^ 1n).toString(), ...first!.ciphertext.slice(1)];
+  assert.equal(await verdict({ ...sale.offer, tiles: [{ ...first!, ciphertext }, second!, ...rest] }), 'tile 0: ciphertext does not match its commitment');
+  // (0, -1) is the Baby Jubjub point of order 2: a shared secret built on it would be predictable.
+  const minusOne = '21888242871839275222246405745257275088548364400416034343698204186575808495616';
+  assert.match(await verdict({ ...sale.offer, ephPk: ['0', minusOne] }), /^invalid ephemeral public key/);
+});
+
+test('the saved preview holds only the proven pixels, whatever else the seller put in the file', () => {
+  const png = sale.previewPng;
+  const chunk = Buffer.concat([Buffer.from([0, 0, 0, 8]), Buffer.from('acTL'), Buffer.from([0, 0, 0, 1, 0, 0, 0, 0]), Buffer.alloc(4)]);
+  // Right after IHDR (8-byte signature + 25-byte chunk), where an animated PNG announces its frames.
+  const animated = { ...sale, previewPng: Buffer.concat([png.subarray(0, 33), chunk, png.subarray(33)]) };
+  assert.deepEqual(previewRgb(animated), previewRgb(sale));
+  const saved = Buffer.from(provenPreviewPng(animated));
+  assert.equal(saved.includes('acTL'), false);
+  assert.deepEqual(saved, Buffer.from(provenPreviewPng(sale)));
 });
 
 test('refused before payment: terms the buyer did not agree to', () => {

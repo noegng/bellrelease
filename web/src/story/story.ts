@@ -286,7 +286,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
       verdict === undefined
         ? 'The proof could not be loaded here. In the recorded sale, the editor checked every tile before paying.'
         : verdict
-          ? 'Your browser just verified a real encrypted tile against this preview. In the sale, the editor checked every tile before paying.'
+          ? 'Your browser just verified one real encrypted tile, from our recorded sale of a NASA photo. The buyer checked every tile before paying.'
           : 'Your browser could not verify this tile’s proof. Open the proof page to compare.';
   }
 

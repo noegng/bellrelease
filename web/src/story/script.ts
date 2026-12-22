@@ -70,7 +70,7 @@ export const SCENES: readonly SceneInfo[] = [
   },
   {
     title: 'Who sends first?',
-    caption: 'If Amara sends first, she may never be paid. If the agency pays first, it may get a different picture. So she sends the photo encrypted.',
+    caption: 'If Amara sends first, she may never be paid. If the agency pays first, it may get a different picture. So she encrypts the photo, which takes her computer several minutes, and sends that.',
     alt: 'Both characters face the wall between them. Amara: “Pay first. Then you get it.” Editor: “Pay blind? No.” A sealed parcel full of scrambled pixels slides from the darkroom through the wall and lands on the editor’s desk: the encrypted original.',
     bubbles: [
       { who: 'amara', text: 'Pay first. Then you get it.', at: 0.6 },
@@ -88,7 +88,7 @@ export const SCENES: readonly SceneInfo[] = [
       { who: 'editor', text: 'Price locked.', at: 1.4, act: 'lock' },
     ],
     actions: [
-      { key: 'check', label: 'Check original', done: 'Original matches', hint: 'Your browser checks one real encrypted tile against the preview. The rest is a replay of the recorded sale.' },
+      { key: 'check', label: 'Check original', done: 'Original matches', hint: 'Your browser checks one real encrypted tile from our recorded sale of a NASA photo. The rest is a replay.' },
       { key: 'lock', label: 'Lock the price', done: 'Price locked', hint: 'The preview matches. Checking the encrypted tile’s proof…', requires: 'check' },
     ],
     stamp: { id: 'fund', at: 1.6, act: 'lock' },

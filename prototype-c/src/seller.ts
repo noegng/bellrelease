@@ -130,3 +130,17 @@ export function retryDecision(deal: ObservedDeal, currentLedger: number): RetryD
   const end = deal.state === 'ClaimLocked' ? deal.revealDeadlineLedger ?? -1 : deal.claimDeadlineLedger;
   return currentLedger <= end ? { next: 'retry' } : { next: 'lost', reason: 'reveal window missed: key public, agency may refund' };
 }
+
+export type ClaimStep = SellerStep | { step: 'paid' } | { step: 'lost'; reason: string };
+
+/**
+ * What `pnpm sale claim` does next. `keySent` is true once a claim carrying the key has left this computer: from then
+ * on, holding back protects nothing, so the seller retries until the last ledger of the window.
+ */
+export function claimStep(deal: ObservedDeal, terms: SaleTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number, keySent: boolean): ClaimStep {
+  const agreed = termsMismatch(deal, terms, keyLock) === undefined;
+  if (agreed && deal.state === 'Claimed') return { step: 'paid' };
+  if (!agreed || !keySent) return sellerStep(deal, terms, keyLock, currentLedger, safetyLedgers);
+  const retry = retryDecision(deal, currentLedger);
+  return retry.next === 'lost' ? { step: 'lost', reason: retry.reason } : { step: 'reveal' };
+}

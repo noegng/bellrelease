@@ -1,5 +1,6 @@
 // The one file a seller sends a buyer in `scripts/sale.ts`: sale terms, preview and encrypted offer, no secret.
 // It comes from the other party, so every field is checked before it reaches the verifier or the wallet.
+import { encodePng } from '../../../scripts/lib/png.ts';
 import type { SaleTerms } from '../binding.ts';
 import { decodePngRgb } from '../png.ts';
 import { REVEAL_WINDOW } from '../seller.ts';
@@ -80,6 +81,15 @@ export function previewRgb({ previewPng, offer: { geometry: g } }: SalePackage):
   const png = decodePngRgb(previewPng);
   if (png.width !== g.width >> g.logBlock || png.height !== g.height >> g.logBlock) throw new Error('preview size does not match the photo');
   return png.rgb;
+}
+
+/**
+ * The preview as an image file, redrawn from the pixels the proofs cover. The seller's own file could carry more than
+ * those pixels, such as an animation that shows another picture.
+ */
+export function provenPreviewPng(sale: SalePackage): Uint8Array {
+  const { width, height, logBlock } = sale.offer.geometry;
+  return encodePng(width >> logBlock, height >> logBlock, previewRgb(sale));
 }
 
 /** Why the buyer should not pay these terms, or undefined. The proofs are checked separately. */
