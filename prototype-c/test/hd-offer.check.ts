@@ -133,6 +133,8 @@ test('refused: a ciphertext the hash accepts but decryption would not', async ()
   assert.equal(await reason(withCiphertext(shifted)), 'tile 0: non-canonical field element');
   assert.equal(await reason(withCiphertext([`0${ct[0]}`, ...ct.slice(1)])), 'tile 0: non-canonical field element');
   assert.equal(await reason({ ...sale.offer, keyLock: (BigInt(sale.offer.keyLock) + FR).toString() }), 'keys are not canonical field elements');
+  // A key that is not a number at all is refused the same way, instead of throwing.
+  assert.equal(await reason({ ...sale.offer, keyLock: 'abc' }), 'keys are not canonical field elements');
 });
 
 test('refused: one tile sealed to another agency or under another ephemeral key', async () => {

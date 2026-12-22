@@ -45,9 +45,15 @@ function ciphertextCommitment(ciphertext: readonly string[]): string {
   return acc.toString();
 }
 
+/** BN254 scalar field order, and the length of one 128 × 72 tile's ciphertext, as the buyer's full check requires. */
+const FR = 0x30644e72e131a029b85045b68181585d2833e84879b9709143e1f593f0000001n;
+const TILE_CIPHERTEXT_LENGTH = 895;
+const canonical = (v: string): boolean => /^(0|[1-9]\d{0,76})$/.test(v) && BigInt(v) < FR;
+
 /** True when this encrypted tile provably contains the pixels averaged in the preview shown, for sale A. */
 export function verifyTileProof({ publicSignals: s, proof, ciphertext }: TileProof = published): boolean {
-  if (s.length !== vkey.nPublic) return false;
+  if (s.length !== vkey.nPublic || ciphertext.length !== TILE_CIPHERTEXT_LENGTH) return false;
+  if (![...s, ...ciphertext].every(canonical)) return false;
   const sale = report.deals.A;
   const [index, , preview, encrypted, keyLock, buyerX, buyerY, , , binding] = s;
   return (

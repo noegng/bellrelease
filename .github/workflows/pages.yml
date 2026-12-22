@@ -40,7 +40,7 @@ jobs:
           pnpm test
 
       - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       # Circuit tests also need Circom and a local setup. The buyer's checks run here on a recorded offer.
       - name: HD types, buyer checks and settlement

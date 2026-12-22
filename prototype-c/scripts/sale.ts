@@ -1,7 +1,7 @@
 // A sale between two people on Stellar TESTNET, through the deployed HD escrow. Each side runs its own commands
 // in its own folder, and only two public files change hands: `buyer.json` and `offer.json`.
-import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { createReadStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { Keypair, rpc, scValToNative } from '@stellar/stellar-sdk';
@@ -41,6 +41,8 @@ Keep each folder private: secret.json holds testnet keys and, for the seller, th
 
 const recorded = JSON.parse(readFileSync(join(PROTO_ROOT, 'deployments/hd-testnet.json'), 'utf8')) as { contract: { id: string; wasmSha256: string } };
 const CONTRACT = recorded.contract.id;
+/** SHA-256 of the proving key published as release hd-proving-key-v1, which matches fixtures/hd-vkey.json. */
+const PUBLISHED_ZKEY_SHA256 = 'bacb18c14d39faeb17fa4a133252d394a2b094a1e1f2e02ca7dc0fdbc371db95';
 /** Below the 720-ledger reveal window, so the seller can lock at once; about an hour. */
 const CLAIM_WINDOW = 700;
 /** Ledgers the seller keeps in hand before publishing the key. */
@@ -76,9 +78,17 @@ const readText = (path: string) => readFileSync(path, 'utf8');
 function stroops(price: string | undefined, flag: string): bigint {
   must(price && /^\d{1,6}(\.\d{1,7})?$/.test(price), `${flag} needs an amount in XLM, for example ${flag} 5`);
   const [whole, fraction = ''] = price.split('.');
-  return BigInt(whole! + fraction.padEnd(7, '0'));
+  const value = BigInt(whole! + fraction.padEnd(7, '0'));
+  must(value > 0n, `${flag} must be more than 0`);
+  return value;
 }
 const xlm = (v: bigint) => `${Number(v) / 1e7} test XLM`;
+
+async function fileSha256(path: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+  return hash.digest('hex');
+}
 
 function writeSecret(dir: string, secret: object): void {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -151,6 +161,9 @@ async function offer(): Promise<void> {
   const to = readBuyerCard(userPath(flags.for));
   const tile = join(BUILD_DIR, 'zkcp_tile_128x72');
   const pool = poolFromEnv(join(tile, 'zkcp_tile_128x72_js', 'zkcp_tile_128x72.wasm'), join(tile, 'zkcp_tile_128x72_final.zkey'));
+  // The escrow and every buyer expect proofs from the published key; a locally generated one would make offers nobody can accept.
+  must(existsSync(pool.zkey), `Before the first offer, download the published proving key (see "Try your own photo" in prototype-c/README.md) into ${pool.zkey}.`);
+  must((await fileSha256(pool.zkey)) === PUBLISHED_ZKEY_SHA256, `${pool.zkey} is not the published proving key. Buyers would refuse every proof. Download it again (see "Try your own photo" in prototype-c/README.md).`);
   const missing = checkUserTrialPrerequisites({ wasm: pool.wasm, zkey: pool.zkey, mode: pool.mode });
   must(missing.length === 0, `Before the first offer:\n  - ${missing.join('\n  - ')}`);
 

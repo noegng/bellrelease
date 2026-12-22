@@ -42,6 +42,8 @@ export async function verifyHdOffer(z: Zkcp, vkey: unknown, offer: HdOffer, expe
   if (expect.preview.length !== (g.width >> g.logBlock) * (g.height >> g.logBlock) * 3) return { ok: false, reason: 'preview size differs' };
   if (offer.buyerPk.length !== 2) return { ok: false, reason: 'invalid buyer public key: expected 2 coordinates' };
   if (offer.ephPk.length !== 2) return { ok: false, reason: 'invalid ephemeral public key: expected 2 coordinates' };
+  // Parse only decimal strings; the range of each key is checked after the more specific key checks below.
+  if (![offer.keyLock, ...offer.buyerPk, ...offer.ephPk].every((v) => typeof v === 'string' && /^(0|[1-9]\d{0,76})$/.test(v))) return { ok: false, reason: 'keys are not canonical field elements' };
   const common: SaleCommon = {
     geometry: g,
     keyLock: BigInt(offer.keyLock),

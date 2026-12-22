@@ -255,7 +255,10 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
 
   // ------------------------------------------------ the reader's moves
 
-  const ready = (a: Action): boolean => acts[a.key] === undefined && (!a.requires || acts[a.requires] !== undefined);
+  // Locking waits for the browser's check of the real encrypted tile.
+  let tileVerified = false;
+  const ready = (a: Action): boolean =>
+    acts[a.key] === undefined && (!a.requires || acts[a.requires] !== undefined) && (a.key !== 'lock' || tileVerified);
 
   function syncButtons(): void {
     for (const a of SCENES[scene]!.actions ?? []) {
@@ -271,10 +274,14 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
 
   let rejected = false;
 
-  /** The same check the buyer runs on every tile, on one real encrypted tile. The replay goes on either way. */
+  /** The same check the buyer runs on every tile, on one real encrypted tile. Locking waits for it; if the proof cannot load, the replay goes on. */
   async function proveTile(): Promise<void> {
+    const at = scene;
     const verdict = await import('../tile-proof').then((m) => m.verifyTileProof(), () => undefined);
-    if (acts.check === undefined || acts.lock !== undefined) return;
+    if (scene !== at || acts.check === undefined) return;
+    tileVerified = verdict !== false;
+    syncButtons();
+    if (tileVerified) buttons.get('lock')?.focus();
     moveHint.textContent =
       verdict === undefined
         ? 'The proof could not be loaded here. In the recorded sale, the editor checked every tile before paying.'
@@ -317,6 +324,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
 
   function buildButtons(): void {
     rejected = false;
+    tileVerified = false;
     buttons.clear();
     const actions = SCENES[scene]!.actions;
     moves.hidden = !actions;
