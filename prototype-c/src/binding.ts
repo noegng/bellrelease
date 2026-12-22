@@ -5,15 +5,19 @@ import { FIXTURES_DIR } from './paths.ts';
 
 export const BINDING_DOMAIN = 'bellrelease-c:offer:v1';
 
-export interface DealTerms {
+/** The terms every proof of a sale is bound to. */
+export interface SaleTerms {
   contract: string;
   dealId: bigint;
   seller: string;
   buyer: string;
-  thirdParty: string;
   token: string;
   amount: bigint;
   claimDeadlineLedger: number;
+}
+
+export interface DealTerms extends SaleTerms {
+  thirdParty: string;
 }
 
 export function loadScenario(): DealTerms & { fundLedger: number; tokenAdmin: string } {
@@ -30,7 +34,7 @@ function strkey(s: string): Buffer {
  * SHA-256 over the deal terms, first byte cleared so the value is a canonical BN254 scalar.
  * Recomputed by the contract in `fund`: a proof made for one deal cannot fund another.
  */
-export function offerBinding(t: DealTerms): bigint {
+export function offerBinding(t: SaleTerms): bigint {
   const u64 = Buffer.alloc(8);
   u64.writeBigUInt64BE(t.dealId);
   const i128 = Buffer.from(BigInt.asUintN(128, t.amount).toString(16).padStart(32, '0'), 'hex');

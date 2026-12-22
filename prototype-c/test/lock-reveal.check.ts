@@ -28,6 +28,13 @@ test('seller: a funded escrow calls for a lock, never a reveal', () => {
   });
 });
 
+test('seller: never locks so early that the lock brings the deadline closer', () => {
+  const far = { ...terms, claimDeadlineLedger: 5000 };
+  const deal = { ...base(), claimDeadlineLedger: 5000 };
+  assert.deepEqual(sellerStep(deal, far, keyLock, 4279, SAFETY), { step: 'stop', reason: 'locking now would shorten the claim window: lock from ledger 4280' });
+  assert.deepEqual(sellerStep(deal, far, keyLock, 4280, SAFETY), { step: 'lock' });
+});
+
 test('seller: reveals only after a finalized lock, with a margin before the reveal window ends', () => {
   const end = terms.claimDeadlineLedger + 720;
   // After the initial deadline, the lock keeps the reveal safe.

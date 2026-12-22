@@ -9,10 +9,12 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { offerBinding } from '../src/binding.ts';
-import { contractDataKey, dealKey } from '../src/chain.ts';
+import { sacBalanceKey } from '../src/chain.ts';
 import { verifyHdOffer } from '../src/hd/buyer.ts';
-import { parseHdDeal } from '../src/hd/escrow.ts';
+import { readHdDeal, type HdChainDeal } from '../src/hd/escrow.ts';
 import type { HdOffer } from '../src/hd/offer.ts';
+import { parsePackage, previewRgb } from '../src/hd/package.ts';
+import { findReceiptProblem, type ExpectedCall, type HorizonOperation } from '../src/hd/receipt.ts';
 import { networkId } from '../src/hd/sale.ts';
 import { HD_1080P } from '../src/hd/tiles.ts';
 import { decodePngRgb } from '../src/png.ts';
@@ -54,21 +56,33 @@ async function txStatus(hash: string): Promise<{ status: string; ledger?: number
   const t = (await h.json()) as { successful: boolean; ledger: number };
   return { status: t.successful ? 'SUCCESS' : 'FAILED', ledger: t.ledger, via: 'horizon' };
 }
-for (const t of report.includedTransactions as { label: string; hash: string; status: string; ledger: number }[]) {
-  const s = await txStatus(t.hash);
+const included = report.includedTransactions as { label: string; hash: string; status: string; ledger: number }[];
+const statuses = await Promise.all(included.map((t) => txStatus(t.hash)));
+included.forEach((t, i) => {
+  const s = statuses[i]!;
   check(`tx ${t.label}`, s.status === t.status && s.ledger === t.ledger, `${s.status} ledger ${s.ledger} via ${s.via}`);
+});
+
+/** Each named receipt must be this contract, this function, this deal and this payment, not just any success. */
+async function checkReceipts(sale: string, receipts: readonly (readonly [{ hash: string; ledger: number }, Omit<ExpectedCall, 'contract'>])[]) {
+  const problems = await Promise.all(
+    receipts.map(async ([tx, call]) => {
+      const res = await fetch(`${HORIZON_URL}/transactions/${tx.hash}/operations`);
+      if (!res.ok) return `Horizon HTTP ${res.status}`;
+      const page = (await res.json()) as { _embedded: { records: (HorizonOperation & { transaction_successful: boolean })[] } };
+      const operations = page._embedded.records;
+      return operations.every((o) => o.transaction_successful) ? findReceiptProblem(operations, { contract, ...call }) : 'transaction failed';
+    }),
+  );
+  receipts.forEach(([, call], i) => check(`${sale}: recorded ${call.fn} receipt is that call, deal and payment`, problems[i] === undefined, problems[i]));
 }
 
-async function readHd(dealId: bigint) {
-  const e = (await S.getLedgerEntries(contractDataKey(contract, dealKey(dealId)))).entries[0];
-  return e ? parseHdDeal((e.val as any).contractData.val as xdr.ScVal) : undefined;
-}
-const termsOf = (d: NonNullable<Awaited<ReturnType<typeof readHd>>>, dealId: bigint) => ({
+const readHd = (dealId: bigint) => readHdDeal(S, contract, dealId);
+const termsOf = (d: HdChainDeal, dealId: bigint) => ({
   contract,
   dealId,
   seller: d.seller,
   buyer: d.buyer,
-  thirdParty: report.accounts.thirdParty,
   token: d.token,
   amount: d.amount,
   claimDeadlineLedger: d.claimDeadlineLedger,
@@ -113,7 +127,45 @@ if (dealB) {
   check('deal B: other release lock and manifest than A (no reuse between sales)', dealB.keyLock.toString() === B.keyLock && dealB.keyLock !== dealA?.keyLock && dealB.manifestRoot.toString('hex') === B.manifestRoot && B.manifestRoot !== A.manifestRoot);
   check('deal B: on-chain sale binding = recorded binding of its (unpublished) proofs', dealB.saleBinding.toString('hex') === hex32(BigInt(B.saleBinding)));
 }
-check('escrow SAC balance is 0', (await sacBalance(S, NATIVE_SAC, contract)) === 0n);
+const { amara, agency } = report.accounts;
+await checkReceipts('deal A', [
+  [A.fund, { fn: 'fund_hd', dealId: 1, transfer: { from: agency, to: contract, stroops: A.amountStroops } }],
+  [A.lock, { fn: 'lock_claim', dealId: 1 }],
+  [A.claim, { fn: 'claim', dealId: 1, transfer: { from: contract, to: amara, stroops: A.amountStroops } }],
+]);
+await checkReceipts('deal B', [
+  [B.fund, { fn: 'fund_hd', dealId: 2, transfer: { from: agency, to: contract, stroops: B.amountStroops } }],
+  [B.refund, { fn: 'refund', dealId: 2, transfer: { from: contract, to: agency, stroops: B.amountStroops } }],
+]);
+
+// The sale made with `pnpm sale`: buyer and seller in separate processes, same deployed contract.
+const twoSided = JSON.parse(readFileSync(join(PROTO_ROOT, 'deployments/two-sided-sale.json'), 'utf8'));
+const pack = parsePackage(gunzipSync(readFileSync(join(PROTO_ROOT, twoSided.offerFile))).toString('utf8'));
+const dealId = pack.terms.dealId;
+const deal = await readHd(dealId);
+if (!deal) check('two-sided sale present on chain', false, 'archived or testnet reset');
+else {
+  const v = await verifyHdOffer(z, vkey, pack.offer, {
+    buyerPk: [BigInt(pack.offer.buyerPk[0]!), BigInt(pack.offer.buyerPk[1]!)],
+    networkId: NETWORK_ID,
+    offerBinding: offerBinding(termsOf(deal, dealId)),
+    geometry: pack.offer.geometry,
+    preview: previewRgb(pack),
+  });
+  check('two-sided sale: every published proof verifies for the terms on the ledger', v.ok && deal.saleBinding.toString('hex') === hex32(v.saleBinding), v.ok ? `${v.tileCount} tiles` : v.reason);
+  check('two-sided sale: Claimed, Poseidon(published key) = key lock', deal.state === 'Claimed' && deal.keySecret !== undefined && z.keyLock(deal.keySecret) === deal.keyLock, deal.state);
+  const { buyer, seller } = pack.terms;
+  const stroops = pack.terms.amount.toString();
+  const id = dealId.toString();
+  await checkReceipts('two-sided sale', [
+    [twoSided.transactions.fund, { fn: 'fund_hd', dealId: id, transfer: { from: buyer, to: contract, stroops } }],
+    [twoSided.transactions.lock, { fn: 'lock_claim', dealId: id }],
+    [twoSided.transactions.claim, { fn: 'claim', dealId: id, transfer: { from: contract, to: seller, stroops } }],
+  ]);
+}
+const escrowBalance = (await S.getLedgerEntries(sacBalanceKey(NATIVE_SAC, contract))).entries.length;
+// A visitor may have a sale in progress, so other people's escrowed test XLM is reported, not refused.
+check('escrow balance entry is readable', escrowBalance === 1, `${await sacBalance(S, NATIVE_SAC, contract)} stroops held for sales in progress`);
 
 // Refusals that can still be replayed today (simulations, nothing signed or sent).
 const refuse = async (label: string, fn: string, args: xdr.ScVal[], code: number) => {

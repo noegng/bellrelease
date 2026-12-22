@@ -2,9 +2,9 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Events as _, Ledger as _},
+    testutils::{Address as _, Events as _, Ledger as _, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    Address, Bytes, BytesN, Env, String,
+    Address, Bytes, BytesN, Env, IntoVal, String, TryFromVal,
 };
 use std::string::String as StdString;
 
@@ -309,4 +309,45 @@ fn events_carry_the_sale_binding_and_the_released_key() {
     assert!(show(&funded).contains("funded_hd"));
     assert!(show(&claimed).contains("claimed"));
     assert_eq!(s.deal().sale_binding, binding);
+}
+
+#[test]
+fn published_windows_are_the_ones_the_documentation_states() {
+    assert_eq!((MIN_CLAIM_WINDOW, REVEAL_WINDOW), (120, 720));
+}
+
+#[test]
+fn lock_is_authorized_by_the_seller_and_never_by_the_agency() {
+    let s = setup();
+    s.fund();
+    let args = (s.deal_id,).into_val(&s.env);
+    let invoke = MockAuthInvoke { contract: &s.contract, fn_name: "lock_claim", args, sub_invokes: &[] };
+    s.env.mock_auths(&[MockAuth { address: &s.buyer, invoke: &invoke }]);
+    assert!(matches!(s.client.try_lock_claim(&s.deal_id), Err(Err(_))));
+    assert_eq!(s.deal().state, DealState::Funded);
+    s.env.mock_auths(&[MockAuth { address: &s.seller, invoke: &invoke }]);
+    s.client.lock_claim(&s.deal_id);
+    assert_eq!(s.deal().state, DealState::ClaimLocked);
+}
+
+#[test]
+fn locking_a_far_deadline_brings_it_closer() {
+    // Known limit of the deployed code, avoided off chain by `sellerStep` (src/seller.ts).
+    let s = setup();
+    let now = s.env.ledger().sequence();
+    let far = now + 10 * REVEAL_WINDOW;
+    s.try_fund_with(s.deal_id, &s.seller, s.amount, far, &s.offer).unwrap();
+    s.client.lock_claim(&s.deal_id);
+    assert_eq!(s.deal().reveal_deadline, Some(now + REVEAL_WINDOW));
+}
+
+#[test]
+fn claimed_event_publishes_the_release_key() {
+    let s = setup();
+    s.fund();
+    s.client.claim(&s.deal_id, &s.key_secret);
+    let event = s.env.events().all().events().last().unwrap().clone();
+    let soroban_sdk::xdr::ContractEventBody::V0(body) = event.body;
+    let data = soroban_sdk::Val::try_from_val(&s.env, &body.data).unwrap();
+    assert_eq!(BytesN::<32>::try_from_val(&s.env, &data).unwrap(), s.key_secret);
 }

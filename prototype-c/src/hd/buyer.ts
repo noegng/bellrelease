@@ -1,5 +1,6 @@
 import { groth16 } from 'snarkjs';
-import type { PubKey, Zkcp } from '../zkcp.ts';
+import { BYTES_PER_FE, FR } from '../field.ts';
+import { padding, type PubKey, type Zkcp } from '../zkcp.ts';
 import type { HdOffer } from './offer.ts';
 import { decryptTile, manifestRoot, previewCommitment, saleBinding, tileKey, type SaleCommon, type TilePublic } from './sale.ts';
 import { placeTile, previewOfTile, tileCount, type HdGeometry } from './tiles.ts';
@@ -19,6 +20,15 @@ export type HdCheck = { ok: true; keyLock: bigint; manifestRoot: Buffer; saleBin
 
 const sameGeometry = (a: HdGeometry, b: HdGeometry) =>
   a.width === b.width && a.height === b.height && a.tileW === b.tileW && a.tileH === b.tileH && a.logBlock === b.logBlock;
+
+/** A field element written the one way the seller's tools write it: no sign, no leading zero, below the modulus. */
+const canonical = (v: unknown): boolean => typeof v === 'string' && /^(0|[1-9]\d{0,76})$/.test(v) && BigInt(v) < FR;
+
+/** Ciphertext elements of one tile: packed RGB, zero padding to the cipher rate, authentication tag. */
+export function tileCiphertextLength(g: HdGeometry): number {
+  const chunks = Math.ceil((g.tileW * g.tileH * 3) / BYTES_PER_FE);
+  return chunks + padding(chunks) + 1;
+}
 
 /**
  * Agency, before funding: every tile is present once, in place, sealed to its own key under the same
@@ -43,13 +53,19 @@ export async function verifyHdOffer(z: Zkcp, vkey: unknown, offer: HdOffer, expe
   if (buyerErr) return { ok: false, reason: `invalid buyer public key: ${buyerErr}` };
   const ephErr = z.validatePubKey(common.ephPk);
   if (ephErr) return { ok: false, reason: `invalid ephemeral public key: ${ephErr}` };
+  if (![offer.keyLock, ...offer.buyerPk, ...offer.ephPk].every(canonical)) return { ok: false, reason: 'keys are not canonical field elements' };
 
   const publics: TilePublic[] = [];
   const bindings: bigint[] = [];
+  const ciphertextLength = tileCiphertextLength(g);
   for (const [i, tile] of offer.tiles.entries()) {
     const fail = (reason: string): HdCheck => ({ ok: false, reason: `tile ${i}: ${reason}` });
+    if (tile.publicSignals.length !== 10) return fail('wrong number of public signals');
+    // The commitment pads short blocks with zeros and hashes modulo r, but decryption does neither: a paid
+    // offer that passed the hash alone could still be impossible to open.
+    if (tile.ciphertext.length !== ciphertextLength) return fail('wrong ciphertext length');
+    if (![...tile.publicSignals, ...tile.ciphertext].every(canonical)) return fail('non-canonical field element');
     const s = tile.publicSignals.map(BigInt);
-    if (s.length !== 10) return fail('wrong number of public signals');
     const [index, orig, preview, ct, keyLock, bx, by, ex, ey, binding] = s as [bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint];
     if (index !== BigInt(i)) return fail('out of place');
     if (keyLock !== common.keyLock) return fail('other release secret');

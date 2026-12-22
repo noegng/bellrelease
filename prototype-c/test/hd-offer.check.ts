@@ -2,10 +2,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { groth16 } from 'snarkjs';
-import { openHdOffer, verifyHdOffer, type HdExpect } from '../src/hd/buyer.ts';
+import { openHdOffer, tileCiphertextLength, verifyHdOffer, type HdExpect } from '../src/hd/buyer.ts';
+import { FR } from '../src/field.ts';
 import { createHdOffer, type HdOffer } from '../src/hd/offer.ts';
 import { networkId } from '../src/hd/sale.ts';
-import { blockMean } from '../src/hd/tiles.ts';
+import { HD_1080P, blockMean } from '../src/hd/tiles.ts';
 import { createZkcp, type KeyPair, type Zkcp } from '../src/zkcp.ts';
 import { SMALL, smallTileSetup } from './hd-setup.ts';
 
@@ -112,6 +113,36 @@ test('refused: altered Groth16 proof of one tile', async () => {
   const p = t[1]!.proof;
   t[1] = { ...t[1]!, proof: { ...p, pi_a: p.pi_c, pi_c: p.pi_a } };
   assert.equal(await reason(withTiles(t)), 'tile 1: invalid Groth16 proof');
+});
+
+test('refused: a ciphertext the hash accepts but decryption would not', async () => {
+  assert.equal(tileCiphertextLength(HD_1080P), 895);
+  assert.equal(sale.offer.tiles[0]!.ciphertext.length, tileCiphertextLength(SMALL));
+  const withCiphertext = (ciphertext: string[]) => withTiles([{ ...sale.offer.tiles[0]!, ciphertext }, ...sale.offer.tiles.slice(1)]);
+  const ct = sale.offer.tiles[0]!.ciphertext;
+  const commitment = (c: string[]) => z.hasher.ciphertextCommitment(c.map(BigInt));
+
+  // Same commitment, so only the explicit checks stand between the agency and an unopenable photo.
+  const padded = [...ct, '0'];
+  assert.equal(commitment(padded), commitment(ct));
+  assert.throws(() => openHdOffer(z, withCiphertext(padded), sale.keySecret, agency.sk));
+  assert.equal(await reason(withCiphertext(padded)), 'tile 0: wrong ciphertext length');
+
+  const shifted = [(BigInt(ct[0]!) + FR).toString(), ...ct.slice(1)];
+  assert.equal(commitment(shifted), commitment(ct));
+  assert.equal(await reason(withCiphertext(shifted)), 'tile 0: non-canonical field element');
+  assert.equal(await reason(withCiphertext([`0${ct[0]}`, ...ct.slice(1)])), 'tile 0: non-canonical field element');
+  assert.equal(await reason({ ...sale.offer, keyLock: (BigInt(sale.offer.keyLock) + FR).toString() }), 'keys are not canonical field elements');
+});
+
+test('refused: one tile sealed to another agency or under another ephemeral key', async () => {
+  const signalsWith = (at: number) => {
+    const signals = [...sale.offer.tiles[3]!.publicSignals];
+    signals[at] = (BigInt(signals[at]!) ^ 1n).toString();
+    return withTiles([...sale.offer.tiles.slice(0, 3), { ...sale.offer.tiles[3]!, publicSignals: signals }]);
+  };
+  for (const at of [5, 6]) assert.equal(await reason(signalsWith(at)), 'tile 3: sealed for another recipient');
+  for (const at of [7, 8]) assert.equal(await reason(signalsWith(at)), 'tile 3: other ephemeral key');
 });
 
 /** The shown preview with tile `i`'s part taken from the other sale, so only the binding can catch the swap. */

@@ -2,3 +2,8 @@ packages: []
 
 allowBuilds:
   blake-hash: false
+
+# Security fixes for libraries pulled in by circomlibjs and snarkjs, whose own ranges are pinned.
+overrides:
+  underscore: ^1.13.8
+  ws@8: ^8.23.0

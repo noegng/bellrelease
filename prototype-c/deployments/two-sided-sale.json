@@ -1,0 +1,24 @@
+{
+  "note": "Stellar TESTNET. Buyer and seller commands ran as separate processes with separate key folders and exchanged only buyer.json and offer.json. The project author ran both sides on one computer.",
+  "command": "pnpm sale",
+  "offerFile": "deployments/two-sided-offer.json.gz",
+  "transactions": {
+    "fund": {
+      "hash": "ff8d2dca6e7a60fc3f6d1308522838f0215df655653ca33dc9f582140c831560",
+      "ledger": 6375720
+    },
+    "lock": {
+      "hash": "364b15c4731b50f93a8bd0aaebe544c67e3a6a9356fe9ad7ab83171b8831ef6e",
+      "ledger": 6375721
+    },
+    "claim": {
+      "hash": "dca0950fcca9f20c4c269fa830f5ca0f1ef6d232900302b61ca2ef72f4c31be9",
+      "ledger": 6375722
+    }
+  },
+  "photo": {
+    "source": "NASA AS11-40-5903, 256x144 copy",
+    "sellerRgbSha256": "f5a585d20f75b856246a015a513ac6b632e7a9a1e4a70e1875236fc9bad6af9c",
+    "buyerRgbSha256": "f5a585d20f75b856246a015a513ac6b632e7a9a1e4a70e1875236fc9bad6af9c"
+  }
+}

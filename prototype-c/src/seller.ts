@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { groth16, type Groth16ProofJson } from 'snarkjs';
-import { offerBinding, type DealTerms } from './binding.ts';
+import { offerBinding, type DealTerms, type SaleTerms } from './binding.ts';
 import { encodeProof } from './bn254.ts';
 import { publicInputs, publicSignals, witnessInput } from './offer.ts';
 import { decodePngRgb } from './png.ts';
@@ -61,7 +61,7 @@ export interface ObservedDeal {
 
 export type RevealDecision = { reveal: true } | { reveal: false; reason: string };
 
-function termsMismatch(deal: ObservedDeal, terms: DealTerms, keyLock: bigint): string | undefined {
+function termsMismatch(deal: ObservedDeal, terms: SaleTerms, keyLock: bigint): string | undefined {
   const mismatch = (
     [
       ['seller', deal.seller === terms.seller],
@@ -81,7 +81,7 @@ function termsMismatch(deal: ObservedDeal, terms: DealTerms, keyLock: bigint): s
  * replaying it) to land before the window closes; afterwards a visible key + refund would hand the photo
  * to the agency for free. The window is the claim deadline while `Funded`, the reveal deadline once locked.
  */
-export function revealDecision(deal: ObservedDeal, terms: DealTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): RevealDecision {
+export function revealDecision(deal: ObservedDeal, terms: SaleTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): RevealDecision {
   if (deal.state !== 'Funded' && deal.state !== 'ClaimLocked') return { reveal: false, reason: `escrow is ${deal.state}` };
   const mismatch = termsMismatch(deal, terms, keyLock);
   if (mismatch) return { reveal: false, reason: mismatch };
@@ -94,17 +94,23 @@ export function revealDecision(deal: ObservedDeal, terms: DealTerms, keyLock: bi
   return { reveal: true };
 }
 
+/** `REVEAL_WINDOW` of both escrows: `lock_claim` replaces the claim deadline with lock ledger + 720. */
+export const REVEAL_WINDOW = 720;
+
 export type SellerStep = { step: 'lock' } | { step: 'reveal' } | { step: 'stop'; reason: string };
 
 /**
  * Seller protocol, evaluated on state read from a final ledger: lock first (no secret, safe until the last
- * ledger of the claim window), reveal only once the lock is final and the reveal window still has margin.
+ * ledger of the claim window, and never so early that it brings the deadline closer), reveal only once the lock is final and the reveal window still has margin.
  */
-export function sellerStep(deal: ObservedDeal, terms: DealTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): SellerStep {
+export function sellerStep(deal: ObservedDeal, terms: SaleTerms, keyLock: bigint, currentLedger: number, safetyLedgers: number): SellerStep {
   if (deal.state === 'Funded') {
     const mismatch = termsMismatch(deal, terms, keyLock);
     if (mismatch) return { step: 'stop', reason: mismatch };
     if (currentLedger > deal.claimDeadlineLedger) return { step: 'stop', reason: 'claim window closed: never reveal, the agency may refund' };
+    if (currentLedger + REVEAL_WINDOW < deal.claimDeadlineLedger) {
+      return { step: 'stop', reason: `locking now would shorten the claim window: lock from ledger ${deal.claimDeadlineLedger - REVEAL_WINDOW}` };
+    }
     return { step: 'lock' };
   }
   if (deal.state !== 'ClaimLocked') return { step: 'stop', reason: `escrow is ${deal.state}` };

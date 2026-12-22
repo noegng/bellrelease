@@ -1,15 +1,15 @@
 // The HD escrow (contract-hd/) seen from TypeScript: `fund_hd` arguments built only from an offer the
 // agency verified, the pre-signature check of the sale binding the contract recomputes, and its deal record.
-import { nativeToScVal, scValToNative, xdr } from '@stellar/stellar-sdk';
-import type { DealTerms } from '../binding.ts';
-import { bytes32, parseDeal, type ChainDeal } from '../chain.ts';
+import { nativeToScVal, scValToNative, xdr, type rpc } from '@stellar/stellar-sdk';
+import type { SaleTerms } from '../binding.ts';
+import { bytes32, contractDataKey, dealKey, parseDeal, type ChainDeal } from '../chain.ts';
 import { toArgs } from '../testnet.ts';
 import type { HdCheck } from './buyer.ts';
 
 export type VerifiedHd = Extract<HdCheck, { ok: true }>;
 
 /** `fund_hd(buyer, deal_id, seller, token, amount, claim_deadline, offer)`, offer fields from the check only. */
-export function hdFundArgs(t: DealTerms, v: VerifiedHd): xdr.ScVal[] {
+export function hdFundArgs(t: SaleTerms, v: VerifiedHd): xdr.ScVal[] {
   const offer = xdr.ScVal.scvMap([
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('key_lock'), val: xdr.ScVal.scvBytes(bytes32(v.keyLock)) }),
     new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('manifest_root'), val: xdr.ScVal.scvBytes(v.manifestRoot) }),
@@ -34,4 +34,11 @@ export type HdChainDeal = ChainDeal & { saleBinding: Buffer; manifestRoot: Buffe
 export function parseHdDeal(v: xdr.ScVal): HdChainDeal {
   const d = scValToNative(v) as { sale_binding: Buffer; offer: { manifest_root: Buffer; tile_count: number } };
   return { ...parseDeal(v), saleBinding: Buffer.from(d.sale_binding), manifestRoot: Buffer.from(d.offer.manifest_root), tileCount: d.offer.tile_count };
+}
+
+/** The deal as the ledger stores it now, or undefined when that id was never funded (or is archived). */
+export async function readHdDeal(server: rpc.Server, contract: string, dealId: bigint): Promise<(HdChainDeal & { ledger: number }) | undefined> {
+  const res = await server.getLedgerEntries(contractDataKey(contract, dealKey(dealId)));
+  const e = res.entries[0];
+  return e && { ...parseHdDeal((e.val as any).contractData.val as xdr.ScVal), ledger: res.latestLedger };
 }
