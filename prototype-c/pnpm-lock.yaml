@@ -31,6 +31,9 @@ importers:
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.8
+      poseidon-lite:
+        specifier: 0.3.0
+        version: 0.3.0
       typescript:
         specifier: ^5.7.3
         version: 5.9.3
@@ -478,6 +481,9 @@ packages:
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
+
+  poseidon-lite@0.3.0:
+    resolution: {integrity: sha512-ilJj4MIve4uBEG7SrtPqUUNkvpJ/pLVbndxa0WvebcQqeIhe+h72JR4g0EvwchUzm9sOQDlOjiDNmRAgxNZl4A==}
 
   proxy-from-env@2.1.0:
     resolution: {integrity: sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==}
@@ -1214,6 +1220,8 @@ snapshots:
   node-gyp-build@4.8.4: {}
 
   picocolors@1.1.1: {}
+
+  poseidon-lite@0.3.0: {}
 
   proxy-from-env@2.1.0: {}
 
