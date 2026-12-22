@@ -388,10 +388,6 @@ body[data-view='proof'] {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.ending-refund-controls button[aria-pressed='true'] {
-  border-color: var(--amber);
-  background: rgb(255 171 61 / 0.16);
-}
 .ending-refund-status {
   padding: 0.35rem 0.6rem;
   border-left: 3px solid #17614e;
