@@ -22,4 +22,4 @@ The [sale record](prototype-c/deployments/hd-testnet.json) contains the contract
 
 ## Earlier experiments
 
-The root `contracts/` and `delivery/` directories and the smaller `prototype-c/contract/` escrow are earlier implementations. They do not settle the HD sale. The HD circuit still imports shared code from `zk/`. The [previous interface](https://github.com/noegng/bellrelease/blob/3cf39de/CONTRACTS.md) is archived with its original revision.
+[`legacy/`](legacy/) and the smaller `prototype-c/contract/` escrow are earlier implementations. They do not settle the HD sale. The HD circuit still imports shared code from `zk/`. The [previous interface](https://github.com/noegng/bellrelease/blob/3cf39de/CONTRACTS.md) is archived with its original revision.

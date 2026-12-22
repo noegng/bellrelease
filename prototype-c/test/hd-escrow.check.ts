@@ -16,7 +16,7 @@ const terms = {
   claimDeadlineLedger: 1000,
 };
 
-test('arguments de fund_hd tirés uniquement de l’offre vérifiée (verrou, manifeste, nombre de tuiles)', () => {
+test('fund_hd arguments come only from the verified offer (lock, manifest, tile count)', () => {
   const args = hdFundArgs(terms, verified);
   assert.equal(args.length, 7);
   const offer = scValToNative(args[6]!) as Record<string, unknown>;
@@ -29,7 +29,7 @@ test('arguments de fund_hd tirés uniquement de l’offre vérifiée (verrou, ma
   assert.equal(scValToNative(args[5]!), 1000);
 });
 
-test('signature refusée si la simulation renvoie une autre liaison de vente (réseau, contrat, termes ou manifeste)', () => {
+test('signing refused if the simulation returns another sale binding (network, contract, terms or manifest)', () => {
   assert.deepEqual(fundingDecision(verified, Buffer.from((0x1234n).toString(16).padStart(64, '0'), 'hex')), { sign: true });
   const other = fundingDecision(verified, Buffer.from((0x1235n).toString(16).padStart(64, '0'), 'hex'));
   assert.equal(other.sign, false);
@@ -37,7 +37,7 @@ test('signature refusée si la simulation renvoie une autre liaison de vente (r�
   assert.equal(fundingDecision(verified, undefined).sign, false);
 });
 
-test('lecture d’un HdDeal du contrat : état, verrou, liaison, manifeste', () => {
+test('reading an HdDeal from the contract: state, lock, binding, manifest', () => {
   const b = (n: number) => xdr.ScVal.scvBytes(Buffer.alloc(32, n));
   const entry = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: v });
   const deal = xdr.ScVal.scvMap([

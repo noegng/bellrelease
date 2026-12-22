@@ -122,7 +122,7 @@ if (writeFixture) {
   copyFileSync(join(dir, 'offer.json'), join(FIXTURES_DIR, 'offer.json'));
   writeFileSync(
     join(FIXTURES_DIR, 'claim-reveal.json'),
-    JSON.stringify({ note: 'Secret publié par claim (public après paiement). Inutile sans la clé privée de l’agence, détruite après ce run.', keySecret: keySecret.toString() }, null, 1) + '\n',
+    JSON.stringify({ note: 'Secret published by claim (public after payment). Useless without the agency’s private key, destroyed after this run.', keySecret: keySecret.toString() }, null, 1) + '\n',
   );
   console.log('fixtures/offer.json and fixtures/claim-reveal.json updated');
 }

@@ -4,14 +4,14 @@ import { offerBinding, loadScenario, type DealTerms } from '../src/binding.ts';
 
 const terms: DealTerms = loadScenario();
 
-test('liaison d’offre : < 2^248, déterministe, vecteur partagé avec le contrat Rust', () => {
+test('offer binding: < 2^248, deterministic, vector shared with the Rust contract', () => {
   const b = offerBinding(terms);
   assert.ok(b < 1n << 248n);
   assert.equal(b, offerBinding({ ...terms }));
   assert.equal(b.toString(16), 'af43f611de62c8394f3b4d485c59dbda9a5e3a6013cba5f744c8b5de067a7f');
 });
 
-test('liaison d’offre : chaque terme du contrat la change', () => {
+test('offer binding: every contract term changes it', () => {
   const b = offerBinding(terms);
   const variants: Partial<DealTerms>[] = [
     { contract: 'CD6JN3R7ITOYOBM6QRFD3ZWNS4G4H564GUYMJSODBXQYT3TM6UVR5ZMZ' },

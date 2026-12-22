@@ -12,13 +12,13 @@ const keySecret = 0x0123456789abcdefn;
 
 const keyB64 = (k: xdr.LedgerKey) => k.toXDR('base64');
 
-test('clé de stockage du deal : DataKey::Deal(u64) encodé comme le contrat', () => {
+test('deal storage key: DataKey::Deal(u64) encoded like the contract', () => {
   const v = dealKey(7n);
   assert.equal(v.toXDR('base64'), xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Deal'), nativeToScVal(7n, { type: 'u64' })]).toXDR('base64'));
   assert.deepEqual(JSON.parse(JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? x.toString() : x))), { vec: [{ symbol: 'Deal' }, { u64: '7' }] });
 });
 
-test('empreinte de claim construite hors réseau : instance, code, SAC en lecture ; deal, solde du séquestre, compte vendeur en écriture', () => {
+test('claim footprint built offline: instance, code and SAC read; deal, escrow balance and seller account written', () => {
   const fp = claimFootprint({ contract, dealId: 7n, token, seller, wasmHash });
   const scAddr = (c: string) => Address.fromString(c).toScAddress();
   const data = (c: string, key: xdr.ScVal) =>
@@ -37,7 +37,7 @@ test('empreinte de claim construite hors réseau : instance, code, SAC en lectur
   assert.deepEqual(fp.readWrite.map(keyB64).sort(), expectedRw.sort());
 });
 
-test('transaction claim : bornée par le ledger de fin de fenêtre, sans autorisation, arguments (deal, secret)', () => {
+test('claim transaction: bounded by the last ledger of the window, no authorization, arguments (deal, secret)', () => {
   const tx = buildClaimTx({
     source: new Account(seller, '41'),
     passphrase: Networks.TESTNET,
@@ -67,7 +67,7 @@ test('transaction claim : bornée par le ledger de fin de fenêtre, sans autoris
   assert.equal(Number(tx.fee), 10_000 + CLAIM_RESOURCES.resourceFee);
 });
 
-test('transaction claim : refuse une fenêtre non bornée ou un vendeur qui n’est pas un compte G', () => {
+test('claim transaction: refuses an unbounded window or a seller that is not a G account', () => {
   const input = {
     source: new Account(seller, '41'),
     passphrase: Networks.TESTNET,
@@ -85,7 +85,7 @@ test('transaction claim : refuse une fenêtre non bornée ou un vendeur qui n’
   assert.throws(() => buildClaimTx({ ...input, maxLedger: 10, seller: contract }), /G account/);
 });
 
-test('lecture du deal : état, échéances, verrou et secret publié', () => {
+test('reading the deal: state, deadlines, lock and published secret', () => {
   const b32 = (n: bigint) => xdr.ScVal.scvBytes(Buffer.from(n.toString(16).padStart(64, '0'), 'hex'));
   const addr = (s: string) => xdr.ScVal.scvAddress(Address.fromString(s).toScAddress());
   const entry = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: v });

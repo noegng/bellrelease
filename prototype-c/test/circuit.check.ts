@@ -28,12 +28,12 @@ function scenario() {
 const accepts = (input: Record<string, unknown>) => wtns.calculate(input, wasm, { type: 'mem' });
 const refusedBy = (input: Record<string, unknown>, template: RegExp) => assert.rejects(accepts(input), template);
 
-test('témoin valide : chiffré, original, aperçu, verrou de clé, destinataire et liaison cohérents', async () => {
+test('valid witness: ciphertext, original, preview, key lock, recipient and binding agree', async () => {
   const s = scenario();
   await accepts(witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding));
 });
 
-test('refusé : chiffré d’un autre fichier', async () => {
+test('refused: ciphertext of another file', async () => {
   const s = scenario();
   const other = z.seal(new Uint8Array(randomBytes(W * H * 3)), s.buyer.pk, s.sealed.secrets);
   const input = witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding);
@@ -42,7 +42,7 @@ test('refusé : chiffré d’un autre fichier', async () => {
   await refusedBy(input, /ZkcpPhoto/);
 });
 
-test('refusé : original retouché d’un octet (engagement Poseidon inchangé)', async () => {
+test('refused: original changed by one byte (Poseidon commitment unchanged)', async () => {
   const s = scenario();
   const input = witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding);
   const rgb = input.rgb as string[];
@@ -50,28 +50,28 @@ test('refusé : original retouché d’un octet (engagement Poseidon inchangé)'
   await refusedBy(input, /Resize2x2Bound/);
 });
 
-test('refusé : verrou de clé qui ne correspond pas au secret de libération', async () => {
+test('refused: key lock that does not match the release secret', async () => {
   const s = scenario();
   const input = witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding);
   input.keyLock = z.keyLock(z.randomFieldElement()).toString();
   await refusedBy(input, /ZkcpPhoto/);
 });
 
-test('refusé : chiffré scellé pour une autre agence', async () => {
+test('refused: ciphertext sealed for another agency', async () => {
   const s = scenario();
   const other = z.newKeyPair();
   const input = witnessInput(z, s.rgb, W, H, s.sealed, other.pk, s.binding);
   await refusedBy(input, /PoseidonCipherCheck/);
 });
 
-test('refusé : clé éphémère publiée différente de celle utilisée', async () => {
+test('refused: published ephemeral key differs from the one used', async () => {
   const s = scenario();
   const input = witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding);
   input.ephPk = z.newKeyPair().pk.map(String);
   await refusedBy(input, /ZkcpPhoto/);
 });
 
-test('refusé : engagement du chiffré altéré', async () => {
+test('refused: altered ciphertext commitment', async () => {
   const s = scenario();
   const input = witnessInput(z, s.rgb, W, H, s.sealed, s.buyer.pk, s.binding);
   input.ctCommitment = (BigInt(input.ctCommitment as string) + 1n).toString();

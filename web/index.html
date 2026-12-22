@@ -7,6 +7,15 @@
       name="description"
       content="Dawn edition, a blank hole on the front page. Amara has the only photo; the agency has the money. Play both sides of the sale in a 60-second comic replayed from Stellar testnet."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://noegng.github.io/bellrelease/" />
+    <meta property="og:title" content="BellRelease · Who sends first?" />
+    <meta property="og:description" content="Amara has the photo. The agency has the money. Check an encrypted photo against its preview, then pay for the key on Stellar." />
+    <meta property="og:image" content="https://noegng.github.io/bellrelease/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Amara in her red darkroom and the editor at the night desk, separated by a strongbox. Who sends first?" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>BellRelease · Hold the front page</title>
   </head>
   <body data-view="story">
@@ -34,42 +43,15 @@
             <p class="caption-note" id="move-hint" role="status"></p>
           </div>
           <div class="ending" id="ending" hidden>
-            <div class="ending-tile" id="story-tile-demo" data-tile-demo>
-              <div class="ending-tile-media">
-                <figure>
-                  <img
-                    src="../prototype-c/deployments/hd-preview-deal-1.png"
-                    width="240"
-                    height="135"
-                    alt="Buyer’s preview from Sale A: Buzz Aldrin on the Moon, NASA AS11-40-5903"
-                  />
-                  <figcaption>NASA AS11-40-5903 preview</figcaption>
-                </figure>
-                <figure>
-                  <canvas
-                    id="story-tile"
-                    data-tile-canvas
-                    width="16"
-                    height="9"
-                    role="img"
-                    aria-label="Enlarged center tile of NASA AS11-40-5903 preview, unchanged"
-                  ></canvas>
-                  <figcaption>Center tile (enlarged)</figcaption>
-                </figure>
+            <div class="ending-refund" id="ending-refund">
+              <h3 class="ending-refund-title">Now try to get the money back</h3>
+              <p class="ending-refund-copy">You’re the editor again. The fee is locked and Amara is about to send the key. When do you ask for a refund?</p>
+              <div class="ending-refund-controls" role="group" aria-label="When to ask for a refund">
+                <button type="button" data-refund="before" aria-pressed="false">Before the deadline</button>
+                <button type="button" data-refund="after" aria-pressed="false">After it, if she never collects</button>
               </div>
-              <div class="ending-tile-body">
-                <h3 class="ending-tile-title">Test one pixel of the real NASA preview</h3>
-                <p class="ending-tile-copy">
-                  Try the same check on the NASA preview used in place of the rescue photo.
-                </p>
-                <div class="ending-tile-controls">
-                  <button type="button" id="story-tile-toggle" data-tile-toggle aria-pressed="false">Change one pixel</button>
-                  <p class="ending-tile-status" id="story-tile-result" data-tile-result role="status" aria-live="polite"></p>
-                </div>
-                <p class="ending-tile-note">
-                  Local Poseidon check on this preview tile only — not the buyer’s 225 off-chain Groth16 proofs, and not Stellar.
-                </p>
-              </div>
+              <p class="ending-refund-status" data-refund-result role="status" hidden></p>
+              <p class="ending-refund-note">Replayed from two testnet sales. The refusal was a read-only simulation. The refund is a recorded transaction.</p>
             </div>
             <div class="tool-row">
               <a class="story-button primary" id="ending-verify" href="#proof">Verify the 25 test XLM payment →</a>
@@ -170,8 +152,8 @@
               </summary>
               <ul class="checks" id="c-checks"></ul>
               <p class="panel-sub">
-                From a clone: <code>pnpm --dir prototype-c install &amp;&amp; pnpm --dir prototype-c hd:verify</code>
-                The verifier checks the published proofs and both settlements. An optional local Wasm build is compared with the deployed code. <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT-HD.md" target="_blank" rel="noopener">Full technical report (FR) ↗</a>
+                From a clone: <code>pnpm hd:install &amp;&amp; pnpm verify</code>.
+                The verifier checks the published proofs and both settlements. An optional local Wasm build is compared with the deployed code. <a href="https://github.com/noegng/bellrelease/blob/main/prototype-c/RAPPORT-HD.md" target="_blank" rel="noopener">Full technical report ↗</a>
               </p>
             </details>
           </div>
@@ -199,211 +181,9 @@
           </div>
         </section>
 
-        <section class="experiments" aria-labelledby="other-checks">
-          <div class="experiments-head">
-            <p class="panel-kicker">Bonus · separate contracts</p>
-            <h2 id="other-checks">Earlier standalone experiments</h2>
-            <p class="panel-sub">
-              Independent prototypes built before the trustless sale above. Open any drawer to test them live on Stellar testnet.
-            </p>
-          </div>
-
-          <details class="drawer">
-            <summary>
-              <div>
-                <strong>Post-quantum signed escrow (ML-DSA-65 · CAP-87)</strong>
-                <span>Live walkthrough with throwaway keys, file &amp; Wasm verifier, portable receipt, receipt audit</span>
-              </div>
-              <span class="tag wait" id="audit-badge">Checking…</span>
-            </summary>
-            <div class="drawer-body">
-              <div class="panel walk-panel">
-                <h3 id="walk-title">Live walkthrough (sends real testnet txs)</h3>
-                <div class="action">
-                  <button type="button" id="start" class="primary">Start live walkthrough</button>
-                  <p class="action-note">Uses throwaway keys created in this tab (100 test XLM, separate contract). No wallet.</p>
-                </div>
-                <p class="panel-sub" id="walk-sub">
-                  Deliverable: <a id="photo-link" download>amara-original.png</a>. Press Start to fund two throwaway accounts via Friendbot.
-                </p>
-
-                <div class="banner" id="walk-banner" role="alert" hidden>
-                  <p id="walk-banner-text"></p>
-                  <button type="button" id="walk-retry">Retry</button>
-                </div>
-
-                <div class="counters" aria-live="polite">
-                  <div class="counter">
-                    <p class="counter-label">Contract (this deal)</p>
-                    <p class="counter-figure mono"><span id="w-contract">0</span> XLM</p>
-                    <p class="counter-foot" id="w-status">No deal yet</p>
-                  </div>
-                  <div class="counter">
-                    <p class="counter-label">Photographer</p>
-                    <p class="counter-figure mono"><span id="w-seller">+0</span> XLM</p>
-                    <p class="counter-foot" id="w-seller-foot">Throwaway account</p>
-                  </div>
-                </div>
-
-                <ol class="steps">
-                  <li class="step" id="step-fund">
-                    <h4>Fund 100 XLM <code>create_deal</code></h4>
-                    <p class="step-note">Agency locks 100 test XLM and registers both ML-DSA-65 keys.</p>
-                    <div class="step-controls">
-                      <button type="button" id="do-fund" disabled>Fund 100 XLM</button>
-                    </div>
-                    <p class="step-out" id="out-fund" aria-live="polite"></p>
-                  </li>
-                  <li class="step" id="step-deliver">
-                    <h4>Deliver photo <code>deliver</code></h4>
-                    <p class="step-note">Seals the SHA-256 hash with ML-DSA-65. A retouched file fails CAP-87.</p>
-                    <div class="step-controls">
-                      <label class="check"><input type="checkbox" id="tamper" checked /> Try retouched photo first</label>
-                      <button type="button" id="do-deliver" disabled>Deliver photo</button>
-                    </div>
-                    <p class="step-out" id="out-deliver" aria-live="polite"></p>
-                  </li>
-                  <li class="step" id="step-decide">
-                    <h4>Decide <code>release</code> / <code>contest</code></h4>
-                    <p class="step-note">Photographer submits payout; agency’s Ed25519 key signs nothing.</p>
-                    <div class="step-controls">
-                      <button type="button" id="do-release" class="primary" disabled>Sign ML-DSA-65 Accept &amp; Pay</button>
-                      <button type="button" id="do-contest" disabled>Contest</button>
-                    </div>
-                    <p class="step-out" id="out-decide" aria-live="polite"></p>
-                    <p class="payout" id="payout" hidden>
-                      Zero Ed25519 signature authorized this payout — ML-DSA-65 alone released 100 XLM
-                    </p>
-                  </li>
-                </ol>
-                <ul class="links" id="walk-links"></ul>
-              </div>
-
-              <div class="drawer-grid">
-                <div class="panel">
-                  <h3 id="verify-title">Check a file or Soroban Wasm</h3>
-                  <p class="panel-sub">
-                    Hashes locally, then simulates <code>verify_delivery</code> (CAP-87) against paid deal
-                    <a class="mono" id="deal-id" target="_blank" rel="noopener"></a>.
-                  </p>
-                  <div class="sim-controls">
-                    <button type="button" id="try-original">amara-original.png</button>
-                    <button type="button" id="try-retouched">amara-retouched.png</button>
-                  </div>
-                  <label class="drop" id="drop" for="file-input">
-                    <input type="file" id="file-input" />
-                    <span class="drop-title">Drop any file here, or choose one</span>
-                    <span class="drop-note">Hashed in your browser with SHA-256. Never uploaded.</span>
-                  </label>
-                  <p class="sim-error" id="sim-error" role="alert" hidden></p>
-                  <table class="journal">
-                    <thead>
-                      <tr>
-                        <th scope="col">Input</th>
-                        <th scope="col">SHA-256</th>
-                        <th scope="col">Verdict</th>
-                        <th scope="col">Latency</th>
-                      </tr>
-                    </thead>
-                    <tbody id="journal-body">
-                      <tr class="empty"><td colspan="4">No attempt yet.</td></tr>
-                    </tbody>
-                  </table>
-
-                  <h4>Verify a deployed Soroban contract</h4>
-                  <p class="panel-sub">
-                    Deal <a class="mono" id="wasm-deal-id" target="_blank" rel="noopener"></a> sealed this escrow’s Wasm bytecode.
-                  </p>
-                  <form class="contract-form" id="contract-form">
-                    <label for="contract-id">Contract ID</label>
-                    <div class="contract-row">
-                      <input id="contract-id" class="mono" spellcheck="false" autocomplete="off" required />
-                      <button type="submit" id="verify-contract">Verify</button>
-                    </div>
-                    <button type="button" class="linkish" id="try-sac">Toggle Native XLM SAC</button>
-                  </form>
-                  <table class="facts">
-                    <tbody>
-                      <tr>
-                        <th scope="row">Executable</th>
-                        <td class="mono" id="v-exec">—</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">CAP-87 <code>verify_delivery</code></th>
-                        <td class="mono" id="v-verdict">—</td>
-                      </tr>
-                    </tbody>
-                  </table>
-
-                  <h4>Portable PQ receipt</h4>
-                  <p class="panel-sub" id="receipt-sub">
-                    Re-check both ML-DSA-65 signatures offline with any FIPS&nbsp;204 library.
-                  </p>
-                  <button type="button" id="download-receipt">Download Portable PQ Receipt (JSON)</button>
-                </div>
-
-                <div class="panel audit">
-                  <h3 id="audit-title">Reproduce with <code>pnpm verify</code></h3>
-                  <p class="panel-sub" id="audit-summary">Checking…</p>
-                  <ol class="checks" id="checks"></ol>
-                  <div class="banner" id="banner" role="alert" hidden>
-                    <p id="banner-text"></p>
-                    <button type="button" id="retry">Retry</button>
-                  </div>
-                  <ul class="links" id="links"></ul>
-                </div>
-              </div>
-
-              <p class="drawer-note">
-                <strong>How this escrow works.</strong> Ed25519 still pays network fees (payout authorization is ML-DSA-65 only); no arbitrator; proves exact file identity, not camera provenance.
-              </p>
-            </div>
-          </details>
-
-          <details class="drawer">
-            <summary>
-              <div>
-                <strong id="resize-title">Standalone ZK preview verifier</strong>
-                <span>Test original photo vs 3 tampered inputs on an independent Groth16 contract</span>
-              </div>
-              <span class="tag idle">4 EXAMPLES</span>
-            </summary>
-            <div class="drawer-body">
-              <p class="panel-sub">
-                Checks a Groth16 proof linking the 64&nbsp;×&nbsp;36 preview to the 128&nbsp;×&nbsp;72 original using Poseidon commitments only (read-only simulation, no payment).
-              </p>
-              <div class="action">
-                <button type="button" class="primary" id="resize-check">Check original and three changes</button>
-                <a href="https://github.com/noegng/bellrelease/tree/main/zk" target="_blank" rel="noopener">Proof files ↗</a>
-              </div>
-              <div class="sim-output" id="resize-results" role="status">Press the button to run read-only simulations on testnet.</div>
-            </div>
-          </details>
-
-          <details class="drawer">
-            <summary>
-              <div>
-                <strong id="delivery-title">Earlier encrypted delivery (with custodian)</strong>
-                <span>Atomic payment + key-access right before prototype C removed the custodian</span>
-              </div>
-              <span class="tag idle">READ-ONLY</span>
-            </summary>
-            <div class="drawer-body">
-              <p class="panel-sub">
-                In this earlier version, one transaction paid Amara and granted key access, while a trusted custodian delivered the ML-KEM-768 key off-chain.
-              </p>
-              <div class="action">
-                <button type="button" class="primary" id="check-delivery">Check payment and key access</button>
-                <a href="https://github.com/noegng/bellrelease/blob/main/delivery/README.md" target="_blank" rel="noopener">How it works &amp; trust boundary ↗</a>
-              </div>
-              <div class="sim-output" role="status" id="delivery-results">Compares payment, insufficient funds, cancellation and another buyer.</div>
-            </div>
-          </details>
-        </section>
-
         <footer class="foot">
           <p>
-            Sale A recorded <span class="mono" id="c-date"></span> · Earlier escrow deployed <span class="mono" id="deployed-at"></span> · HD: <code>pnpm --dir prototype-c hd:verify</code>
+            Sale A recorded <span class="mono" id="c-date"></span> · Check it from a clone with <code>pnpm verify</code>
           </p>
         </footer>
       </div>

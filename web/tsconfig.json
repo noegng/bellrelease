@@ -10,10 +10,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "resolveJsonModule": true,
-    "isolatedModules": true,
-    "paths": {
-      "@noble/post-quantum/*": ["./node_modules/@noble/post-quantum/*"]
-    }
+    "isolatedModules": true
   },
   "include": ["src/**/*.ts", "vite.config.ts"]
 }

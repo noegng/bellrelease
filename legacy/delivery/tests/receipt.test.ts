@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { CONTAINER_MAGIC, assertNoSecretLeaks, bytesToHex, sha256 } from '../src/crypto.js';
 
 const DELIVERY_ROOT = resolve(import.meta.dirname, '..');
-const REPO_ROOT = resolve(DELIVERY_ROOT, '..');
+const REPO_ROOT = resolve(DELIVERY_ROOT, '..', '..');
 
-describe('delivery/receipt.json and public artifacts integrity', () => {
+describe('legacy/delivery/receipt.json and public artifacts integrity', () => {
   it('contains zero secrets and matches fixtures/amara-original.png, encrypted blob, and zk/ commitments', async () => {
     const receipt = JSON.parse(await readFile(resolve(DELIVERY_ROOT, 'receipt.json'), 'utf8'));
     const zkBundle = JSON.parse(
@@ -20,7 +20,7 @@ describe('delivery/receipt.json and public artifacts integrity', () => {
       await readFile(resolve(DELIVERY_ROOT, 'artifacts/amara-original.enc.bin')),
     );
 
-    assertNoSecretLeaks(receipt, 'delivery/receipt.json');
+    assertNoSecretLeaks(receipt, 'legacy/delivery/receipt.json');
 
     expect(receipt.schema).toBe('bellrelease-delivery-receipt-v1');
     expect(receipt.network.passphrase).toBe('Test SDF Network ; September 2015');

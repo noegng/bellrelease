@@ -42,7 +42,7 @@ const reason = async (offer: HdOffer, e = expect()) => {
 };
 const withTiles = (tiles: HdOffer['tiles']): HdOffer => ({ ...sale.offer, tiles });
 
-test('offre HD valide : 4 preuves réelles vérifiées, même secret, même agence, même vente', async () => {
+test('valid HD offer: 4 real proofs verified, same secret, same agency, same sale', async () => {
   assert.equal(sale.offer.tiles.length, 4);
   assert.deepEqual(sale.preview, blockMean(rgb, SMALL.width, SMALL.height, SMALL.logBlock));
   const r = await verifyHdOffer(z, vkey, sale.offer, expect());
@@ -50,22 +50,22 @@ test('offre HD valide : 4 preuves réelles vérifiées, même secret, même agen
   assert.equal(r.keyLock, z.keyLock(sale.keySecret));
 });
 
-test('après révélation du secret : l’agence déchiffre l’image entière à l’octet près', () => {
+test('after the secret is revealed: the agency decrypts the whole image byte for byte', () => {
   assert.deepEqual(openHdOffer(z, sale.offer, sale.keySecret, agency.sk), rgb);
 });
 
-test('déchiffrement refusé sans la clé de l’agence ou avec un autre secret', () => {
+test('decryption refused without the agency key or with another secret', () => {
   assert.throws(() => openHdOffer(z, sale.offer, sale.keySecret, z.newKeyPair().sk), /must match the second item of the permuted state/);
   assert.throws(() => openHdOffer(z, sale.offer, other.keySecret, agency.sk), /must match the second item of the permuted state/);
 });
 
-test('refusé : tuiles permutées', async () => {
+test('refused: swapped tiles', async () => {
   const t = [...sale.offer.tiles];
   [t[1], t[2]] = [t[2]!, t[1]!];
   assert.equal(await reason(withTiles(t)), 'tile 1: out of place');
 });
 
-test('refusé : tuile omise, ajoutée ou dupliquée', async () => {
+test('refused: omitted, added or duplicated tile', async () => {
   assert.equal(await reason(withTiles(sale.offer.tiles.slice(0, 3))), 'tile count differs');
   assert.equal(await reason(withTiles([...sale.offer.tiles, sale.offer.tiles[0]!])), 'tile count differs');
   const dup = [...sale.offer.tiles];
@@ -73,13 +73,13 @@ test('refusé : tuile omise, ajoutée ou dupliquée', async () => {
   assert.equal(await reason(withTiles(dup)), 'tile 3: out of place');
 });
 
-test('refusé : tuile valide substituée depuis une autre vente (autre secret)', async () => {
+test('refused: valid tile substituted from another sale (another secret)', async () => {
   const t = [...sale.offer.tiles];
   t[2] = other.offer.tiles[2]!;
   assert.equal(await reason(withTiles(t)), 'tile 2: other release secret');
 });
 
-test('refusé : tuile substituée dont le verrou est réécrit (preuve invalide)', async () => {
+test('refused: substituted tile with a rewritten lock (invalid proof)', async () => {
   const t = [...sale.offer.tiles];
   const foreign = other.offer.tiles[2]!;
   const signals = [...foreign.publicSignals];
@@ -92,7 +92,7 @@ test('refusé : tuile substituée dont le verrou est réécrit (preuve invalide)
   assert.equal(await reason(withTiles(t), { ...expect(), preview: previewWithTile(2) }), 'tile 0: sale binding differs');
 });
 
-test('refusé : chiffré altéré, aperçu différent, autre agence, autres termes, autre réseau', async () => {
+test('refused: altered ciphertext, different preview, another agency, other terms, another network', async () => {
   const t = [...sale.offer.tiles];
   const ct = [...t[0]!.ciphertext];
   ct[3] = (BigInt(ct[3]!) + 1n).toString();
@@ -107,7 +107,7 @@ test('refusé : chiffré altéré, aperçu différent, autre agence, autres term
   assert.equal(await reason(sale.offer, { ...expect(), geometry: { ...SMALL, logBlock: 1 } }), 'geometry differs');
 });
 
-test('refusé : preuve Groth16 d’une tuile altérée', async () => {
+test('refused: altered Groth16 proof of one tile', async () => {
   const t = [...sale.offer.tiles];
   const p = t[1]!.proof;
   t[1] = { ...t[1]!, proof: { ...p, pi_a: p.pi_c, pi_c: p.pi_a } };

@@ -28,12 +28,12 @@ const accepts = (input: Record<string, unknown>) => wtns.calculate(input, wasm, 
 const refusedBy = (input: Record<string, unknown>, template: RegExp) => assert.rejects(accepts(input), template);
 const witness = (s: { rgb: Uint8Array; sealed: HdSealed; binding: bigint }, i: number) => tileWitness(z, s.rgb, s.sealed, i, s.binding);
 
-test('témoin valide pour chaque tuile : chiffré, original, aperçu, verrou, destinataire, position et vente cohérents', async () => {
+test('valid witness for every tile: ciphertext, original, preview, lock, recipient, position and sale agree', async () => {
   const s = scenario();
   for (let i = 0; i < 4; i++) await accepts(witness(s, i));
 });
 
-test('refusé : tuile retouchée d’un octet', async () => {
+test('refused: tile changed by one byte', async () => {
   const s = scenario();
   const input = witness(s, 2);
   const rgb = input.rgb as string[];
@@ -41,35 +41,35 @@ test('refusé : tuile retouchée d’un octet', async () => {
   await refusedBy(input, /BlockMeanBound/);
 });
 
-test('refusé : aperçu d’une autre tuile', async () => {
+test('refused: preview of another tile', async () => {
   const s = scenario();
   const input = witness(s, 0);
   input.previewCommitment = witness(s, 1).previewCommitment;
   await refusedBy(input, /BlockMeanBound/);
 });
 
-test('refusé : chiffré d’une tuile annoncé à une autre position (clé dérivée de l’index)', async () => {
+test('refused: tile ciphertext claimed at another position (key derived from the index)', async () => {
   const s = scenario();
   const input = witness(s, 1);
   input.tileIndex = '0';
   await refusedBy(input, /PoseidonCipherCheck/);
 });
 
-test('refusé : verrou de clé d’un autre secret', async () => {
+test('refused: key lock of another secret', async () => {
   const s = scenario();
   const input = witness(s, 0);
   input.keyLock = z.keyLock(z.randomFieldElement()).toString();
   await refusedBy(input, /ZkcpTile/);
 });
 
-test('refusé : tuile scellée pour une autre agence', async () => {
+test('refused: tile sealed for another agency', async () => {
   const s = scenario();
   const input = witness(s, 3);
   input.buyerPk = z.newKeyPair().pk.map(String);
   await refusedBy(input, /PoseidonCipherCheck/);
 });
 
-test('refusé : engagement du chiffré altéré', async () => {
+test('refused: altered ciphertext commitment', async () => {
   const s = scenario();
   const input = witness(s, 0);
   input.ctCommitment = (BigInt(input.ctCommitment as string) + 1n).toString();

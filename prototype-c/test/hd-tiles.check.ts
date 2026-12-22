@@ -5,18 +5,18 @@ import { blockMean, checkGeometry, cropTile, HD_1080P, placeTile, previewOfTile,
 
 const small = { width: 16, height: 8, tileW: 8, tileH: 4, logBlock: 2 };
 
-test('1920×1080 : 225 tuiles 128×72, aperçu 240×135 par blocs 8×8', () => {
+test('1920×1080: 225 tiles of 128×72, 240×135 preview from 8×8 blocks', () => {
   checkGeometry(HD_1080P);
   assert.equal(tileCount(HD_1080P), 225);
   assert.equal(blockMean(new Uint8Array(1920 * 1080 * 3), 1920, 1080, 3).length, 240 * 135 * 3);
 });
 
-test('géométrie refusée si les tuiles ou les blocs ne divisent pas l’image', () => {
+test('geometry refused if tiles or blocks do not divide the image', () => {
   assert.throws(() => checkGeometry({ ...HD_1080P, tileW: 100 }), /tile/);
   assert.throws(() => checkGeometry({ ...small, logBlock: 3 }), /block/);
 });
 
-test('découpe puis recomposition : octets identiques, chaque tuile à sa place', () => {
+test('split then reassemble: identical bytes, every tile in place', () => {
   const rgb = new Uint8Array(randomBytes(16 * 8 * 3));
   const out = new Uint8Array(rgb.length);
   for (let i = 0; i < tileCount(small); i++) placeTile(out, small, i, cropTile(rgb, small, i));
@@ -25,7 +25,7 @@ test('découpe puis recomposition : octets identiques, chaque tuile à sa place'
   assert.deepEqual(cropTile(rgb, small, 1).subarray(0, 3), rgb.subarray(8 * 3, 8 * 3 + 3));
 });
 
-test('aperçu de l’image = assemblage des aperçus de tuiles (blocs alignés sur les tuiles)', () => {
+test('image preview = assembled tile previews (blocks aligned with tiles)', () => {
   const rgb = new Uint8Array(randomBytes(16 * 8 * 3));
   const preview = blockMean(rgb, 16, 8, 2);
   for (let i = 0; i < tileCount(small); i++) {
@@ -33,7 +33,7 @@ test('aperçu de l’image = assemblage des aperçus de tuiles (blocs alignés s
   }
 });
 
-test('moyenne de bloc exacte (plancher), comme le circuit', () => {
+test('exact block average (floor), like the circuit', () => {
   const rgb = new Uint8Array(4 * 4 * 3).fill(0);
   rgb[0] = 255; // one red byte in a 4×4 block: floor(255 / 16) = 15
   assert.deepEqual([...blockMean(rgb, 4, 4, 2)], [15, 0, 0]);

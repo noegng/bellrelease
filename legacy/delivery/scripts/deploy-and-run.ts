@@ -51,7 +51,7 @@ import {
 } from '../src/soroban.js';
 
 const DELIVERY_ROOT = resolve(import.meta.dirname, '..');
-const REPO_ROOT = resolve(DELIVERY_ROOT, '..');
+const REPO_ROOT = resolve(DELIVERY_ROOT, '..', '..');
 const FRIENDBOT_URL = 'https://friendbot.stellar.org';
 
 const EXPIRY_OFFSET_LEDGERS = 600_000; // ~34.7 days at 5 s/ledger (< MAX_EXPIRY_LEDGERS = 650_000)
@@ -1118,11 +1118,11 @@ async function main(): Promise<void> {
   );
   console.log(`       Deal 3 cancelled on-chain: ${deal3CancelTx.record.hash}`);
 
-  // 11. Persist public artifacts (ciphertext container + delivery/receipt.json) with zero secrets
-  console.log('[11/11] Writing public artifacts delivery/artifacts/amara-original.enc.bin & delivery/receipt.json...');
+  // 11. Persist public artifacts (ciphertext container + legacy/delivery/receipt.json) with zero secrets
+  console.log('[11/11] Writing public artifacts legacy/delivery/artifacts/amara-original.enc.bin & legacy/delivery/receipt.json...');
   const artifactsDir = resolve(DELIVERY_ROOT, 'artifacts');
   await mkdir(artifactsDir, { recursive: true });
-  const ciphertextRelPath = 'delivery/artifacts/amara-original.enc.bin';
+  const ciphertextRelPath = 'legacy/delivery/artifacts/amara-original.enc.bin';
   await writeFile(resolve(REPO_ROOT, ciphertextRelPath), deal1Encrypted.containerBytes);
 
   // Final leak check across ALL submitted transaction XDRs
@@ -1315,12 +1315,12 @@ async function main(): Promise<void> {
     },
   };
 
-  assertNoSecretLeaks(receipt, 'delivery/receipt.json');
+  assertNoSecretLeaks(receipt, 'legacy/delivery/receipt.json');
   const receiptJson = `${JSON.stringify(receipt, null, 2)}\n`;
-  assertNoKeyMaterialInBytes(receiptJson, forbiddenSecretBuffers, 'delivery/receipt.json');
+  assertNoKeyMaterialInBytes(receiptJson, forbiddenSecretBuffers, 'legacy/delivery/receipt.json');
   await writeFile(resolve(DELIVERY_ROOT, 'receipt.json'), receiptJson, 'utf8');
 
-  console.log('=== SUCCESS: All Stellar Testnet scenarios passed and delivery/receipt.json written with zero secrets. ===');
+  console.log('=== SUCCESS: All Stellar Testnet scenarios passed and legacy/delivery/receipt.json written with zero secrets. ===');
 }
 
 main().catch((err) => {

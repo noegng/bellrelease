@@ -70,13 +70,13 @@ before(async () => {
   const mixed = rawBj.addPoint(bj.Base8, ord2);
 
   badPoints = [
-    { label: 'identité (0, 1)', pk: [0n, 1n], pattern: /identity/i },
-    { label: 'hors bornes du corps (FR, 1)', pk: [FR, 1n], pattern: /field range/i },
-    { label: 'hors courbe (1, 2)', pk: [1n, 2n], pattern: /not on Baby Jubjub/i },
-    { label: 'ordre 2 (0, -1)', pk: toPub(ord2), pattern: /prime-order subgroup/i },
-    { label: 'ordre 4', pk: toPub(ord4), pattern: /prime-order subgroup/i },
-    { label: 'ordre 8', pk: toPub(ord8), pattern: /prime-order subgroup/i },
-    { label: 'cofacteur non nul (Base8 + ordre 2)', pk: toPub(mixed), pattern: /prime-order subgroup/i },
+    { label: 'identity (0, 1)', pk: [0n, 1n], pattern: /identity/i },
+    { label: 'outside the field range (FR, 1)', pk: [FR, 1n], pattern: /field range/i },
+    { label: 'off the curve (1, 2)', pk: [1n, 2n], pattern: /not on Baby Jubjub/i },
+    { label: 'order 2 (0, -1)', pk: toPub(ord2), pattern: /prime-order subgroup/i },
+    { label: 'order 4', pk: toPub(ord4), pattern: /prime-order subgroup/i },
+    { label: 'order 8', pk: toPub(ord8), pattern: /prime-order subgroup/i },
+    { label: 'nonzero cofactor (Base8 + order 2)', pk: toPub(mixed), pattern: /prime-order subgroup/i },
   ];
 });
 
@@ -113,7 +113,7 @@ function mutateLegacyEphPk(offer: PublicOffer, pk: PubKey): PublicOffer {
   return { ...offer, publicSignals };
 }
 
-test('faille réelle HD : un vendeur malveillant forge 4 preuves Groth16 valides avec ephSk=0 / ephPk=(0,1), un observateur déchiffre la photo, verifyHdOffer doit refuser', async () => {
+test('real HD flaw: a malicious seller forges 4 valid Groth16 proofs with ephSk=0 / ephPk=(0,1), an observer decrypts the photo, verifyHdOffer must refuse', async () => {
   const keySecret = z.randomFieldElement();
   const keyLock = z.keyLock(keySecret);
   const identity: PubKey = [0n, 1n];
@@ -165,7 +165,7 @@ test('faille réelle HD : un vendeur malveillant forge 4 preuves Groth16 valides
   if (!check.ok) assert.match(check.reason, /ephemeral public key.*identity/i);
 });
 
-test('faille réelle circuit 128×72 (ZkcpPhoto) : le témoin ephSk=0 / ephPk=(0,1) satisfait aussi le circuit', async () => {
+test('real flaw in the 128×72 circuit (ZkcpPhoto): the witness ephSk=0 / ephPk=(0,1) also satisfies the circuit', async () => {
   const smallRgb = new Uint8Array(randomBytes(4 * 2 * 3));
   const keySecret = z.randomFieldElement();
   const identity: PubKey = [0n, 1n];
@@ -193,7 +193,7 @@ test('faille réelle circuit 128×72 (ZkcpPhoto) : le témoin ephSk=0 / ephPk=(0
   );
 });
 
-test('HD verifyHdOffer : rejette explicitement ephPk identité, hors bornes, hors courbe et hors sous-groupe premier (ordres 2, 4, 8, cofacteur)', async () => {
+test('HD verifyHdOffer: explicitly rejects an ephPk that is the identity, out of range, off the curve or outside the prime-order subgroup (orders 2, 4, 8, cofactor)', async () => {
   // Valid offer still passes.
   const ok = await verifyHdOffer(z, vkey, validSale.offer, hdExpect());
   assert.equal(ok.ok, true);
@@ -203,13 +203,13 @@ test('HD verifyHdOffer : rejette explicitement ephPk identité, hors bornes, hor
     const r = await verifyHdOffer(z, vkey, mutated, hdExpect());
     assert.equal(r.ok, false, `verifyHdOffer doit rejeter ${label}`);
     if (!r.ok) {
-      assert.match(r.reason, /ephemeral public key/i, `${label}: motif attendu sur ephPk, reçu "${r.reason}"`);
-      assert.match(r.reason, pattern, `${label}: motif attendu ${pattern}, reçu "${r.reason}"`);
+      assert.match(r.reason, /ephemeral public key/i, `${label}: expected a reason about ephPk, got "${r.reason}"`);
+      assert.match(r.reason, pattern, `${label}: expected reason ${pattern}, got "${r.reason}"`);
     }
   }
 });
 
-test('protocole 128×72 verifyOffer : rejette explicitement ephPk identité, hors bornes, hors courbe et hors sous-groupe premier avant Groth16', async () => {
+test('128×72 protocol verifyOffer: explicitly rejects an ephPk that is the identity, out of range, off the curve or outside the prime-order subgroup before Groth16', async () => {
   const expect = { buyerPk: legacyBuyerPk, previewCommitment: legacyPreview, origCommitment: legacyOrig, terms: legacyTerms };
   const ok = await verifyOffer(z, legacyVkey, legacyOffer, expect);
   assert.equal(ok.ok, true);
@@ -219,13 +219,13 @@ test('protocole 128×72 verifyOffer : rejette explicitement ephPk identité, hor
     const r = await verifyOffer(z, legacyVkey, mutated, expect);
     assert.equal(r.ok, false, `verifyOffer doit rejeter ${label}`);
     if (!r.ok) {
-      assert.match(r.reason, /ephemeral public key/i, `${label}: motif attendu sur ephPk, reçu "${r.reason}"`);
-      assert.match(r.reason, pattern, `${label}: motif attendu ${pattern}, reçu "${r.reason}"`);
+      assert.match(r.reason, /ephemeral public key/i, `${label}: expected a reason about ephPk, got "${r.reason}"`);
+      assert.match(r.reason, pattern, `${label}: expected reason ${pattern}, got "${r.reason}"`);
     }
   }
 });
 
-test('ECDH côté vendeur et acheteur : rejette toute clé publique invalide (buyerPk ou ephPk) et tout scalaire nul', () => {
+test('seller and buyer ECDH: rejects any invalid public key (buyerPk or ephPk) and any zero scalar', () => {
   const tileBytes = new Uint8Array(randomBytes(4 * 2 * 3));
   for (const { label, pk, pattern } of badPoints) {
     assert.throws(() => z.ecdh(agency.sk, pk), pattern, `z.ecdh doit rejeter ${label}`);

@@ -1,7 +1,9 @@
-// Tests for hash routing, keyboard step boundaries, and the shared tile-demo view state.
+// Tests for hash routing, keyboard step boundaries, the tile demo and the refund attempt that closes the comic.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { saleA, saleB } from '../src/hd-replay';
 import { parseRoute, stepTarget } from '../src/route';
+import { mountRefund, REFUND_ANSWERS } from '../src/story/refund';
 import { mountTileDemos, tileState } from '../src/tile-view';
 
 function fakeTileContainer(withCommitments: boolean) {
@@ -141,29 +143,70 @@ describe('tile demo state and comic ending accessibility', () => {
     expect(ending.result.dataset.state).toBe('match');
   });
 
-  it('exposes Change one pixel directly inside the comic ending without details or counters', () => {
+  it('closes the comic on a refund attempt, without details or counters', () => {
     const endingMatch = /<div class="ending" id="ending"[\s\S]*?<\/div>\s*<\/section>/.exec(html);
     expect(endingMatch, '#ending section missing').not.toBeNull();
     const ending = endingMatch![0];
 
-    expect(ending).toContain('data-tile-demo');
-    expect(ending).toContain('id="story-tile"');
-    expect(ending).toContain('id="story-tile-toggle"');
-    expect(ending).toContain('Change one pixel');
-    expect(ending).toContain('id="story-tile-result"');
+    expect(ending).toContain('data-refund="before"');
+    expect(ending).toContain('data-refund="after"');
     expect(ending).toContain('role="status"');
+    // The pixel check already happened in scene 5; it stays on #proof only.
+    expect(ending).not.toContain('data-tile-demo');
     // Keeps payment CTA and controls right in the ending.
     expect(ending).toContain('id="ending-verify"');
     expect(ending).toContain('id="replay"');
-    // Preserves NASA vs rescue and local Poseidon vs 225 off-chain proofs distinctions.
-    expect(ending).toMatch(/AS11-40-5903/);
-    expect(ending).toMatch(/rescue/i);
-    expect(ending).toMatch(/Poseidon/i);
-    expect(ending).toMatch(/225 off-chain/i);
-    expect(ending).toMatch(/not Stellar/i);
+    // Says what is replayed: a simulated refusal and a recorded refund.
+    expect(ending).toMatch(/replayed from two testnet sales/i);
+    expect(ending).toMatch(/refusal was a read-only simulation/i);
+    expect(ending).toMatch(/refund is a recorded transaction/i);
     // Avoids details dumps and counters inside the comic ending.
     expect(ending).not.toContain('<details');
     expect(ending).not.toMatch(/\d+\/\d+/);
+  });
+
+  it('refuses the refund before the deadline and links the recorded one after it', () => {
+    const { before, after } = REFUND_ANSWERS;
+    expect(before.step.status).toBe('REFUSED_IN_SIMULATION');
+    expect(before.step.hash).toBeUndefined();
+    expect(before.step.ledger).toBeLessThan(saleA.claimDeadline);
+    expect(before.text).toMatch(/still has time to collect/i);
+    expect(after.step.status).toBe('SUCCESS');
+    expect(after.step.href).toContain(after.step.hash!);
+    expect(after.step.ledger).toBeGreaterThan(saleB.claimDeadline);
+    expect(after.text).toMatch(/separate sale/i);
+
+    const click = new Map<string, () => void>();
+    const pressed = new Map<string, string>();
+    const buttons = ['before', 'after'].map((moment) => ({
+      dataset: { refund: moment },
+      setAttribute: (_: string, v: string) => pressed.set(moment, v),
+      addEventListener: (_: string, fn: () => void) => click.set(moment, fn),
+    }));
+    let shown: unknown[] = [];
+    const result = {
+      hidden: true,
+      dataset: {} as Record<string, string>,
+      replaceChildren: (...nodes: unknown[]) => (shown = nodes),
+      append: (...nodes: unknown[]) => shown.push(...nodes),
+    };
+    vi.stubGlobal('document', { createElement: (tag: string) => ({ tag }) });
+    const reset = mountRefund({ querySelector: () => result, querySelectorAll: () => buttons } as unknown as HTMLElement);
+
+    click.get('before')!();
+    expect(result.hidden).toBe(false);
+    expect(shown[0]).toMatchObject({ tag: 'strong', textContent: 'Refused.' });
+    expect(shown.some((n) => (n as { tag?: string }).tag === 'a')).toBe(false);
+
+    click.get('after')!();
+    expect(shown[0]).toMatchObject({ textContent: 'Refunded.' });
+    expect(shown.at(-1)).toMatchObject({ tag: 'a', href: after.step.href });
+    expect([pressed.get('before'), pressed.get('after')]).toEqual(['false', 'true']);
+
+    reset();
+    expect(result.hidden).toBe(true);
+    expect(pressed.get('after')).toBe('false');
+    vi.unstubAllGlobals();
   });
 
   it('places the payment verification summary before the tile demo on #proof and preserves back navigation', () => {

@@ -1,7 +1,7 @@
 import { xdr } from '@stellar/stellar-sdk/base';
 import bundle from '../../zk/soroban_proof_bundle.json';
 import deployment from '../../zk/testnet_deployment.json';
-import { hexToBytes } from '../../scripts/lib/pq-core';
+import { hexToBytes } from './pq-core.js';
 
 export const verifier = deployment.contract.contractId;
 const negatives = bundle.negativeCases;

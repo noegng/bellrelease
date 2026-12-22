@@ -1,6 +1,6 @@
 import { scValToNative } from '@stellar/stellar-sdk/base';
-import { cases, resizeArgs, verifier } from '../web/src/resize';
-import { simulate } from '../web/src/stellar';
+import { cases, resizeArgs, verifier } from './lib/resize.js';
+import { simulate } from './lib/simulate.js';
 
 for (const {label, input, expected} of cases) {
   const result = await simulate(verifier, 'verify', ...resizeArgs(input));

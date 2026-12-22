@@ -29,32 +29,32 @@ const reason = async (o: PublicOffer, e = expect()) => {
   return r.ok ? 'ok' : r.reason;
 };
 
-test('offre réelle 128×72 : preuve Groth16 valide pour l’agence, l’aperçu existant et les termes', async () => {
+test('real 128×72 offer: Groth16 proof valid for the agency, the existing preview and the terms', async () => {
   assert.equal(offer.ciphertext.length, 895);
   assert.equal(await reason(offer), 'ok');
 });
 
-test('agence : refuse un chiffré substitué', async () => {
+test('agency: refuses a substituted ciphertext', async () => {
   const ct = [...offer.ciphertext];
   ct[100] = (BigInt(ct[100]!) + 1n).toString();
   assert.equal(await reason({ ...offer, ciphertext: ct }), 'ciphertext does not match its commitment');
 });
 
-test('agence : refuse une offre scellée pour une autre clé', async () => {
+test('agency: refuses an offer sealed for another key', async () => {
   assert.equal(await reason(offer, { ...expect(), buyerPk: z.newKeyPair().pk }), 'sealed for another recipient');
 });
 
-test('agence : refuse si l’aperçu ou l’original diffèrent de ceux montrés', async () => {
+test('agency: refuses if the preview or original differs from the one shown', async () => {
   assert.equal(await reason(offer, { ...expect(), previewCommitment: orig }), 'preview differs from the one shown');
   assert.equal(await reason(offer, { ...expect(), origCommitment: preview }), 'original differs');
 });
 
-test('agence : refuse des termes différents (prix, échéance)', async () => {
+test('agency: refuses different terms (price, deadline)', async () => {
   assert.equal(await reason(offer, { ...expect(), terms: { ...terms, amount: terms.amount + 1n } }), 'deal terms differ');
   assert.equal(await reason(offer, { ...expect(), terms: { ...terms, claimDeadlineLedger: 999 } }), 'deal terms differ');
 });
 
-test('agence : refuse une preuve altérée ou un verrou de clé substitué', async () => {
+test('agency: refuses an altered proof or a substituted key lock', async () => {
   const swapped = { ...offer, proof: { ...offer.proof, pi_a: offer.proof.pi_c, pi_c: offer.proof.pi_a } };
   assert.equal(await reason(swapped), 'invalid Groth16 proof');
   const signals = [...offer.publicSignals];
@@ -75,13 +75,13 @@ const funded = (): ObservedDeal => ({
   keyLock,
 });
 
-test('vendeur : révèle seulement si l’escrow est financé aux termes exacts et loin de l’échéance', () => {
+test('seller: reveals only if the escrow is funded on the exact terms and well before the deadline', () => {
   assert.deepEqual(revealDecision(funded(), terms, keyLock, 500, 60), { reveal: true });
   assert.deepEqual(revealDecision(funded(), terms, keyLock, terms.claimDeadlineLedger - 60, 60), { reveal: true });
   assert.deepEqual(revealDecision(funded(), terms, keyLock, terms.claimDeadlineLedger - 59, 60), { reveal: false, reason: 'too close to the claim deadline' });
 });
 
-test('vendeur : ne révèle pas si le paiement a échoué ou si l’escrow diffère', () => {
+test('seller: does not reveal if the payment failed or the escrow differs', () => {
   assert.deepEqual(revealDecision({ ...funded(), state: 'Missing' }, terms, keyLock, 500, 60), { reveal: false, reason: 'escrow is Missing' });
   assert.deepEqual(revealDecision({ ...funded(), state: 'Refunded' }, terms, keyLock, 500, 60), { reveal: false, reason: 'escrow is Refunded' });
   assert.deepEqual(revealDecision({ ...funded(), amount: terms.amount - 1n }, terms, keyLock, 500, 60), { reveal: false, reason: 'amount differs from the offer' });

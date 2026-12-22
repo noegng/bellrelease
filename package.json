@@ -8,7 +8,7 @@
     "test": "vitest run",
     "photo": "tsx scripts/make-photo.ts",
     "demo:setup": "tsx scripts/setup-and-demo.ts",
-    "verify:delivery": "tsx delivery/scripts/verify-delivery.ts",
+    "verify:delivery": "tsx legacy/delivery/scripts/verify-delivery.ts",
     "verify:preview": "tsx scripts/verify-resize.ts",
     "verify:legacy": "tsx scripts/verify-demo.ts",
     "hd:install": "pnpm --dir prototype-c install --frozen-lockfile",

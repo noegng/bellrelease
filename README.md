@@ -12,7 +12,7 @@ BellRelease lets editors verify that an encrypted photo matches its preview befo
 |---|---|---|
 | The editor checks the encrypted photo against its preview. | Stellar holds the agreed fee. | Amara claims the fee and the editor can decrypt the photo. |
 
-Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction. In scene 5, compare the original preview with a copy changed by one pixel. Your browser checks one tile. For all 225 proofs, run the verifier below.
+Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction. In scene 5, compare the original preview with a copy changed by one pixel. Your browser checks one tile. For all 225 proofs, run the verifier below. In the last scene, ask for a refund before and after the deadline.
 
 ## Who it’s for
 
@@ -126,8 +126,6 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 
 **What it does not prove.** No network call or Stellar testnet sale takes place: buyer keys, sale terms and key release are simulated in memory. As with the live sale, proofs verify the preview-to-encrypted-pixels relationship, not fine detail hidden by the 8 × 8 reduction, authorship or authenticity (and with `--fit`, the proof covers the resized RGB copy).
 
-
-
 <details>
 <summary>Repository structure and reproduction</summary>
 
@@ -136,7 +134,7 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 - [Soroban escrow](prototype-c/contract-hd/src/lib.rs) and [native prover](prototype-c/prover)
 - [Interactive comic](web/) and [pixel comparison](web/src/tile.ts)
 
-The root `contracts/` and `delivery/` directories contain earlier experiments. The HD circuit still imports shared components from `zk/`. Keep the full checkout.
+[`legacy/`](legacy/) holds two earlier experiments, a post-quantum signed escrow and a delivery with a key custodian. They play no part in the sale above, and `pnpm verify:legacy` and `pnpm verify:delivery` still check them. The HD circuit still imports shared components from `zk/`. Keep the full checkout.
 
 </details>
 

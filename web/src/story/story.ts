@@ -9,6 +9,7 @@ import { horizonTransaction, NetworkError } from '../stellar';
 import { H, W } from './art';
 import { Diorama } from './diorama';
 import { mountWhereFlow } from './flow';
+import { mountRefund } from './refund';
 import type { Cue } from './music';
 import { drawScene, makeAssets, type FrameOut } from './scenes';
 import { SCENES, type Action, type ActKey, type Bubble, type Speaker, type StampId } from './script';
@@ -87,7 +88,7 @@ export function visibleBubbles(
 
 const DEFAULT_ANCHOR = { amara: { x: W * 0.25, y: H * 0.3 }, editor: { x: W * 0.75, y: H * 0.3 }, rescuer: { x: W * 0.45, y: H * 0.35 } } as const;
 
-export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () => void = () => {}): Story {
+export function mountStory(onCue: (cue: Cue) => void = () => {}): Story {
   const canvas = el<HTMLCanvasElement>('comic-canvas');
   const comic = el('comic');
   const bubbleLayer = el('bubbles');
@@ -105,6 +106,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
   const backToStory = el<HTMLAnchorElement>('back-to-story');
 
   mountWhereFlow(ending);
+  const resetRefund = mountRefund(el('ending-refund'));
   // Ensure the NASA preview resolves in both `vite dev` (outside web/ root) and production builds.
   for (const img of Array.from(document.querySelectorAll<HTMLImageElement>('[data-tile-demo] img'))) {
     if (img.getAttribute('src')?.includes('hd-preview-deal-1.png')) img.src = nasaPreviewUrl;
@@ -275,7 +277,10 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
     const { actual, expected } = checkTile(changed);
     rejected = actual !== expected;
     if (rejected) {
-      moveHint.textContent = 'Rejected. One pixel differs in the center tile. No payment locked. Check the original to continue.';
+      const label = document.createElement('strong');
+      label.className = 'preview-rejected';
+      label.textContent = 'Rejected.';
+      moveHint.replaceChildren(label, ' One pixel differs in the center tile. No payment locked. Check the original to continue.');
       buttons.get('check')?.focus();
     }
     return !rejected;
@@ -382,7 +387,7 @@ export function mountStory(onCue: (cue: Cue) => void = () => {}, onReplay: () =>
   });
   next.addEventListener('click', advance);
   el('replay').addEventListener('click', () => {
-    onReplay();
+    resetRefund();
     go(0);
   });
   motion.addEventListener('change', render);

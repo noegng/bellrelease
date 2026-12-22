@@ -1,5 +1,5 @@
 // Words for the reader's own final check on #proof: what to press, and what a live Horizon read means
-// next to the recorded replay. Pure, so the copy is tested; proof-c.ts wires it to the page.
+// next to the recorded replay. Pure, so the copy is tested; proof.ts wires it to the page.
 import { saleA, saleB } from './hd-replay';
 
 export type LiveRead = 'match' | 'mismatch' | 'unread';

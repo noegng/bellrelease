@@ -109,7 +109,7 @@ export function parseHdRunArgs(argv: readonly string[], env: NodeJS.ProcessEnv =
   let help = false;
 
   const takeValue = (flag: string, next: string | undefined): string => {
-    if (!next || next.startsWith('-')) throw new Error(`Valeur manquante après ${flag}`);
+    if (!next || next.startsWith('-')) throw new Error(`Missing value after ${flag}`);
     return next;
   };
 
@@ -140,8 +140,8 @@ export function parseHdRunArgs(argv: readonly string[], env: NodeJS.ProcessEnv =
         outDir = takeValue(arg, argv[++i]);
         break;
       default:
-        if (arg.startsWith('-')) throw new Error(`Option inconnue : ${arg} (utiliser --help)`);
-        if (photoPath) throw new Error(`Argument supplémentaire inattendu : ${arg}`);
+        if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg} (use --help)`);
+        if (photoPath) throw new Error(`Unexpected extra argument: ${arg}`);
         photoPath = arg;
         userMode = true;
     }
@@ -152,7 +152,7 @@ export function parseHdRunArgs(argv: readonly string[], env: NodeJS.ProcessEnv =
     userMode = true;
   }
   if (!help && userMode && !photoPath) {
-    throw new Error('Chemin de photo requis : pnpm hd:try /chemin/vers/photo.png (ou --help)');
+    throw new Error('Photo path required: pnpm hd:try /path/to/photo.png (or --help)');
   }
   return { userMode, photoPath, fit, outDir, checkOnly, help };
 }
@@ -174,17 +174,17 @@ export function checkHdPrerequisites(paths: {
 }): string[] {
   const missing: string[] = [];
   if (!existsSync(paths.wasm)) {
-    missing.push(`Circuit HD absent (${paths.wasm}) → lancer d’abord : pnpm hd:build (Circom 2.2.3 requis)`);
+    missing.push(`HD circuit missing (${paths.wasm}) → first run: pnpm hd:build (requires Circom 2.2.3)`);
   }
   if (!existsSync(paths.zkey)) {
-    missing.push(`Clé de preuve HD absente (${paths.zkey}) → lancer d’abord : PTAU=/chemin/powersOfTau28_hez_final_19.ptau pnpm hd:setup`);
+    missing.push(`HD proving key missing (${paths.zkey}) → first run: PTAU=/path/to/powersOfTau28_hez_final_19.ptau pnpm hd:setup`);
   }
   if (!existsSync(paths.vkey)) {
-    missing.push(`Clé de vérification HD absente (${paths.vkey}) → vérifier fixtures/hd-vkey.json ou relancer pnpm hd:setup`);
+    missing.push(`HD verification key missing (${paths.vkey}) → check fixtures/hd-vkey.json or run pnpm hd:setup again`);
   }
   if (paths.mode === 'native' && !existsSync(NATIVE_PROVER)) {
     if (!existsSync(join(PROTO_ROOT, 'prover', 'Cargo.toml')) || !hasCargo()) {
-      missing.push('Prouveur natif absent et cargo indisponible → installer Rust/Cargo ou utiliser HD_PROVER=legacy');
+      missing.push('Native prover missing and cargo unavailable → install Rust/Cargo or use HD_PROVER=legacy');
     }
   }
   return missing;
@@ -193,7 +193,7 @@ export function checkHdPrerequisites(paths: {
 function formatDuration(seconds: number): string {
   if (seconds < 90) return `${Math.round(seconds)} s`;
   const mins = seconds / 60;
-  return mins < 10 ? `${mins.toFixed(1).replace('.', ',')} min` : `${Math.round(mins)} min`;
+  return mins < 10 ? `${mins.toFixed(1)} min` : `${Math.round(mins)} min`;
 }
 
 export function estimateRunTime(
@@ -203,13 +203,13 @@ export function estimateRunTime(
 ): { minSeconds: number; maxSeconds: number; label: string; ramNote: string } {
   const [lo, hi, ramNote] =
     mode === 'native'
-      ? [2.3, 3.6, '≈ 1,5 Go RAM (prouveur natif) + ≈ 0,5 à 1 Go (Node)']
+      ? [2.3, 3.6, '≈ 1.5 GB RAM (native prover) + ≈ 0.5 to 1 GB (Node)']
       : mode === 'cached'
-        ? [9.0, 12.5, '≈ 6 Go RAM (snarkjs en mémoire)']
+        ? [9.0, 12.5, '≈ 6 GB RAM (snarkjs in memory)']
         : [
             Math.max(3, 21 / Math.max(1, processes)),
             Math.max(5, 28 / Math.max(1, processes)),
-            `≈ ${(5.2 * Math.max(1, processes)).toFixed(1)} Go RAM (${processes} processus snarkjs)`,
+            `≈ ${(5.2 * Math.max(1, processes)).toFixed(1)} GB RAM (${processes} snarkjs processes)`,
           ];
   const overhead = 2 + tiles * 0.1;
   const minSeconds = Math.max(2, Math.round(tiles * lo + overhead));
@@ -217,7 +217,7 @@ export function estimateRunTime(
   return {
     minSeconds,
     maxSeconds,
-    label: `≈ ${formatDuration(minSeconds)} à ${formatDuration(maxSeconds)}`,
+    label: `≈ ${formatDuration(minSeconds)} to ${formatDuration(maxSeconds)}`,
     ramNote,
   };
 }
@@ -300,7 +300,7 @@ export async function runLocalHdPipeline(opts: LocalRunOptions): Promise<{ repor
       ...(opts.secrets ? { secrets: opts.secrets } : {}),
       onTile: () => {
         proven++;
-        if (proven % step === 0 || proven === total) log(`${proven}/${total} tuiles prouvées`);
+        if (proven % step === 0 || proven === total) log(`${proven}/${total} tiles proven`);
       },
     });
   } finally {
@@ -333,7 +333,7 @@ export async function runLocalHdPipeline(opts: LocalRunOptions): Promise<{ repor
   t0 = performance.now();
   const check = await verifyHdOffer(z, vkey, offer, expect);
   const verifySeconds = secs(t0);
-  if (!check.ok) throw new Error(`offre refusée par la vérification locale : ${check.reason}`);
+  if (!check.ok) throw new Error(`offer refused by local verification: ${check.reason}`);
   const refusals = await buildAdaptiveRefusals(z, vkey, offer, expect, terms);
 
   t0 = performance.now();
@@ -355,7 +355,7 @@ export async function runLocalHdPipeline(opts: LocalRunOptions): Promise<{ repor
       networkRequests: 0,
       stellarTransaction: false,
       simulatedSteps: ['agency-keypair', 'scenario-terms', 'claim-key-reveal-without-escrow'],
-      note: 'Essai local uniquement : aucune transaction Stellar, aucun appel réseau. Clé agence, termes et révélation de clé sont simulés en mémoire.',
+      note: 'Local trial only: no Stellar transaction, no network call. Agency key, terms and key release are simulated in memory.',
     },
     photo: {
       pngSha256: photo.pngSha256,

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/bellrelease"]
+members = ["legacy/contracts/bellrelease"]
 
 [profile.release]
 opt-level = "z"

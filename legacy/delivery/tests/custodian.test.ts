@@ -24,7 +24,7 @@ import {
   type TxFinalityResult,
 } from '../src/custodian.js';
 
-const REPO_ROOT = resolve(import.meta.dirname, '..', '..');
+const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
 async function loadFixture(name: string): Promise<Uint8Array> {
   return new Uint8Array(await readFile(resolve(REPO_ROOT, 'fixtures', name)));

@@ -49,11 +49,11 @@ export const FIT_PRESETS: Record<string, { width: number; height: number }> = {
 const PNG_SIG = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
 const DEFAULT_MAX_PIXELS = 3840 * 2160;
 const COLOR_LABELS: Record<number, string> = {
-  0: 'niveaux de gris',
+  0: 'grayscale',
   2: 'RGB',
-  3: 'palette indexée',
-  4: 'niveaux de gris avec canal alpha',
-  6: 'RGBA (canal alpha présent)',
+  3: 'indexed palette',
+  4: 'grayscale with alpha channel',
+  6: 'RGBA (alpha channel present)',
 };
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
@@ -64,7 +64,7 @@ function isInside(parent: string, child: string): boolean {
 }
 
 function fitHint(photoPath: string): string {
-  return `Option : relancer avec --fit quick (256×144, 4 tuiles) ou --fit 1920x1080 pour préparer une copie isolée sans modifier ${basename(photoPath)}.`;
+  return `Option: run again with --fit quick (256×144, 4 tiles) or --fit 1920x1080 to prepare an isolated copy without modifying ${basename(photoPath)}.`;
 }
 
 export function detectImageFormat(bytes: Uint8Array): ImageFormat {
@@ -84,10 +84,10 @@ export function detectImageFormat(bytes: Uint8Array): ImageFormat {
 
 export function inspectPngHeader(bytes: Uint8Array): PngHeader {
   const b = Buffer.from(bytes);
-  if (b.length < 33 || !b.subarray(0, 8).equals(PNG_SIG)) throw new Error('en-tête PNG invalide ou tronqué');
+  if (b.length < 33 || !b.subarray(0, 8).equals(PNG_SIG)) throw new Error('invalid or truncated PNG header');
   const len = b.readUInt32BE(8);
   const type = b.toString('ascii', 12, 16);
-  if (type !== 'IHDR' || len !== 13) throw new Error('bloc IHDR PNG invalide ou corrompu');
+  if (type !== 'IHDR' || len !== 13) throw new Error('invalid or corrupt PNG IHDR chunk');
   return {
     width: b.readUInt32BE(16),
     height: b.readUInt32BE(20),
@@ -99,10 +99,10 @@ export function inspectPngHeader(bytes: Uint8Array): PngHeader {
 
 function assertReadableFile(photoPath: string): { absPath: string; bytes: Buffer } {
   const absPath = resolve(photoPath);
-  if (!existsSync(absPath)) throw new Error(`Fichier photo introuvable : ${photoPath}`);
+  if (!existsSync(absPath)) throw new Error(`Photo file not found: ${photoPath}`);
   const st = statSync(absPath);
-  if (!st.isFile()) throw new Error(`Le chemin indiqué n’est pas un fichier régulier (dossier ou périphérique) : ${photoPath}`);
-  if (st.size === 0) throw new Error(`Fichier photo vide (0 octet) : ${photoPath}`);
+  if (!st.isFile()) throw new Error(`The path is not a regular file (folder or device): ${photoPath}`);
+  if (st.size === 0) throw new Error(`Photo file is empty (0 bytes): ${photoPath}`);
   return { absPath, bytes: readFileSync(absPath) };
 }
 
@@ -117,38 +117,38 @@ export function validatePhotoFile(
   const { absPath, bytes } = assertReadableFile(photoPath);
   const fmt = detectImageFormat(bytes);
   if (fmt !== 'png') {
-    const label = fmt === 'unknown' ? 'inconnu' : fmt.toUpperCase();
+    const label = fmt === 'unknown' ? 'unknown' : fmt.toUpperCase();
     throw new Error(
-      `Format non supporté directement (${label}) : le circuit ZK prouve uniquement un PNG RGB 8 bits non entrelacé. ${fitHint(absPath)}`,
+      `Format not supported directly (${label}): the ZK circuit only proves a non-interlaced 8-bit RGB PNG. ${fitHint(absPath)}`,
     );
   }
   const h = inspectPngHeader(bytes);
   if (h.bitDepth !== 8) {
-    throw new Error(`PNG ${h.bitDepth} bits non supporté : seul le PNG RGB 8 bits non entrelacé est accepté. ${fitHint(absPath)}`);
+    throw new Error(`${h.bitDepth}-bit PNG not supported: only a non-interlaced 8-bit RGB PNG is accepted. ${fitHint(absPath)}`);
   }
   if (h.colorType !== 2) {
-    const kind = COLOR_LABELS[h.colorType] ?? `type couleur ${h.colorType}`;
-    throw new Error(`PNG ${kind} non supporté directement : seul le PNG RGB 8 bits (sans alpha) est accepté. ${fitHint(absPath)}`);
+    const kind = COLOR_LABELS[h.colorType] ?? `color type ${h.colorType}`;
+    throw new Error(`PNG ${kind} not supported directly: only an 8-bit RGB PNG (no alpha) is accepted. ${fitHint(absPath)}`);
   }
   if (h.interlace !== 0) {
-    throw new Error(`PNG entrelacé non supporté : convertir en PNG RGB 8 bits non entrelacé. ${fitHint(absPath)}`);
+    throw new Error(`Interlaced PNG not supported: convert it to a non-interlaced 8-bit RGB PNG. ${fitHint(absPath)}`);
   }
   if (h.width <= 0 || h.height <= 0 || h.width % tileW !== 0 || h.height % tileH !== 0) {
     throw new Error(
-      `Dimensions invalides (${h.width}×${h.height}) : doivent être des multiples exacts de ${tileW}×${tileH} ` +
-        `(ex. 128×72, 256×144, 1280×720, 1920×1080). ${fitHint(absPath)}`,
+      `Invalid dimensions (${h.width}×${h.height}): must be exact multiples of ${tileW}×${tileH} ` +
+        `(e.g. 128×72, 256×144, 1280×720, 1920×1080). ${fitHint(absPath)}`,
     );
   }
   if (h.width * h.height > maxPixels) {
     throw new Error(
-      `Image trop grande (${h.width}×${h.height}, limite ${maxPixels.toLocaleString('en-US')} pixels) : utiliser --fit 1920x1080.`,
+      `Image too large (${h.width}×${h.height}, limit ${maxPixels.toLocaleString('en-US')} pixels): use --fit 1920x1080.`,
     );
   }
   let decoded: ReturnType<typeof decodePngRgb>;
   try {
     decoded = decodePngRgb(bytes);
   } catch (e) {
-    throw new Error(`PNG invalide ou corrompu (${(e as Error).message})`);
+    throw new Error(`Invalid or corrupt PNG (${(e as Error).message})`);
   }
   const geometry: HdGeometry = { width: decoded.width, height: decoded.height, tileW, tileH, logBlock };
   return {
@@ -173,15 +173,15 @@ export function parseFitTarget(
   if (preset) return preset;
   const m = /^(\d+)[x×](\d+)$/.exec(key);
   if (!m) {
-    throw new Error(`Format --fit invalide (« ${spec} ») : utiliser quick, 720p, 1080p ou <largeur>x<hauteur> (ex. 256x144).`);
+    throw new Error(`Invalid --fit format ("${spec}"): use quick, 720p, 1080p or <width>x<height> (e.g. 256x144).`);
   }
   const width = Number(m[1]);
   const height = Number(m[2]);
   if (width <= 0 || height <= 0 || width % tileW !== 0 || height % tileH !== 0) {
-    throw new Error(`Cible --fit invalide (${width}×${height}) : doit être un multiple positif de ${tileW}×${tileH}.`);
+    throw new Error(`Invalid --fit target (${width}×${height}): must be a positive multiple of ${tileW}×${tileH}.`);
   }
   if (width * height > DEFAULT_MAX_PIXELS) {
-    throw new Error(`Cible --fit trop grande (${width}×${height}) : limite 3840×2160.`);
+    throw new Error(`--fit target too large (${width}×${height}): limit 3840×2160.`);
   }
   return { width, height };
 }
@@ -212,7 +212,7 @@ function decodePngAny8BitToRgb(bytes: Buffer): { width: number; height: number; 
   }
   const stride = h.width * bpp;
   const raw = inflateSync(Buffer.concat(idat));
-  if (raw.length !== (stride + 1) * h.height) throw new Error('longueur de données PNG inattendue');
+  if (raw.length !== (stride + 1) * h.height) throw new Error('unexpected PNG data length');
   const flat = new Uint8Array(stride * h.height);
   for (let y = 0; y < h.height; y++) {
     const filter = raw[y * (stride + 1)]!;
@@ -222,7 +222,7 @@ function decodePngAny8BitToRgb(bytes: Buffer): { width: number; height: number; 
       const b = y > 0 ? flat[(y - 1) * stride + x]! : 0;
       const c = x >= bpp && y > 0 ? flat[(y - 1) * stride + x - bpp]! : 0;
       const pred = [0, a, b, (a + b) >> 1, paeth(a, b, c)][filter];
-      if (pred === undefined) throw new Error(`filtre PNG inconnu (${filter})`);
+      if (pred === undefined) throw new Error(`unknown PNG filter (${filter})`);
       flat[y * stride + x] = (line[x]! + pred) & 0xff;
     }
   }
@@ -249,7 +249,7 @@ function readSipsSize(absPath: string): { width: number; height: number } {
   const out = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', absPath], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const w = /pixelWidth:\s*(\d+)/.exec(out);
   const h = /pixelHeight:\s*(\d+)/.exec(out);
-  if (!w || !h) throw new Error(`sips n’a pas pu lire les dimensions de ${basename(absPath)}`);
+  if (!w || !h) throw new Error(`sips could not read the dimensions of ${basename(absPath)}`);
   return { width: Number(w[1]), height: Number(h[1]) };
 }
 
@@ -261,11 +261,11 @@ function convertWithSips(srcPath: string, target: { width: number; height: numbe
     const err = e as NodeJS.ErrnoException;
     if (err.code === 'ENOENT') {
       throw new Error(
-        `Outil macOS « sips » absent pour --fit : convertir manuellement en PNG RGB 8 bits ${target.width}×${target.height}, ` +
-          `par ex. ffmpeg -i "${srcPath}" -vf "scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}" -pix_fmt rgb24 photo-rgb.png`,
+        `macOS tool sips missing for --fit: convert manually to an 8-bit RGB PNG, ${target.width}×${target.height}, ` +
+          `e.g. ffmpeg -i "${srcPath}" -vf "scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}" -pix_fmt rgb24 photo-rgb.png`,
       );
     }
-    throw new Error(`Impossible de lire l’image avec sips : ${(e as Error).message}`);
+    throw new Error(`Could not read the image with sips: ${(e as Error).message}`);
   }
   const scale = Math.max(target.width / src.width, target.height / src.height);
   const scaledW = Math.max(target.width, Math.round(src.width * scale));
@@ -285,7 +285,7 @@ function convertWithSips(srcPath: string, target: { width: number; height: numbe
   const header = inspectPngHeader(produced);
   if (header.colorType !== 2) {
     const normalized = decodePngAny8BitToRgb(produced);
-    if (!normalized) throw new Error(`Conversion sips inattendue (type couleur ${header.colorType}, ${header.bitDepth} bits)`);
+    if (!normalized) throw new Error(`Unexpected sips conversion (color type ${header.colorType}, ${header.bitDepth}-bit)`);
     writeFileSync(dstPath, encodePng(normalized.width, normalized.height, normalized.rgb));
   }
 }
@@ -300,7 +300,7 @@ export function prepareFittedPhoto(
   const tileH = opts.tileH ?? HD_1080P.tileH;
   const logBlock = opts.logBlock ?? HD_1080P.logBlock;
   if (target.width <= 0 || target.height <= 0 || target.width % tileW !== 0 || target.height % tileH !== 0) {
-    throw new Error(`Cible --fit invalide (${target.width}×${target.height}) : doit être un multiple de ${tileW}×${tileH}.`);
+    throw new Error(`Invalid --fit target (${target.width}×${target.height}): must be a multiple of ${tileW}×${tileH}.`);
   }
   const { absPath, bytes } = assertReadableFile(photoPath);
   const sourceFormat = detectImageFormat(bytes);
@@ -328,7 +328,7 @@ export function prepareFittedPhoto(
     sourcePath: absPath,
     sourceFormat,
     sourceSha256,
-    note: 'Fichier original intact ; la preuve et le déchiffrement portent sur les octets RGB de cette copie isolée.',
+    note: 'Original file untouched; the proofs and decryption cover the RGB bytes of this isolated copy.',
   };
 }
 
@@ -344,11 +344,11 @@ export function resolveIsolatedOutDir(photoPath: string, requestedOut?: string):
   const absOut = resolve(requestedOut);
   const refHdDir = join(OUT_DIR, 'hd');
   if (isInside(refHdDir, absOut)) {
-    throw new Error(`Dossier de sortie refusé (${absOut}) : out/hd est réservé à la référence Aldrin.`);
+    throw new Error(`Output folder refused (${absOut}): out/hd is reserved for the Aldrin reference.`);
   }
   if (isInside(REPO_ROOT, absOut) && !isInside(OUT_DIR, absOut)) {
     throw new Error(
-      `Dossier de sortie refusé (${absOut}) : pour éviter tout fichier privé dans git, écrire sous out/ ou hors du dépôt.`,
+      `Output folder refused (${absOut}): to keep private files out of git, write under out/ or outside the repository.`,
     );
   }
   return absOut;

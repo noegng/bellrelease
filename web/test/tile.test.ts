@@ -21,9 +21,9 @@ it('matches the central NASA tile, rejects one pixel and accepts a reset', async
   expect(checkTile(false).actual).toBe(expected);
 });
 
-it('links the earlier delivery and distinguishes the optional Wasm check', () => {
+it('keeps the proof page to the HD sale and distinguishes the optional Wasm check', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  expect(html).not.toContain('#encrypted-delivery');
+  expect(html).not.toMatch(/ML-DSA|Earlier|prototype C|\(FR\)/);
   expect(html).toContain('The verifier checks the published proofs and both settlements.');
   expect(html).toContain('An optional local Wasm build is compared with the deployed code.');
   expect(html).not.toMatch(/\d+ checks plus|\d+\/\d+ PASS/);

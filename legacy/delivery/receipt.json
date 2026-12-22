@@ -87,7 +87,7 @@
     "previewRgbSha256Hex": "4da0b5604dc9cadbc5c90b3670c5dd6f0c1ba533c865d418069a00af68b09a87",
     "zkOrigCommitmentHex": "1ee4169cd15579656a018eb24fbf8a4dc202b1598e0f8de39897dc8e8af1ef17",
     "zkPreviewCommitmentHex": "22f616ce7b63e207b556ba1a2e88934b7e7c9c4b432c325618110a758baa0468",
-    "encryptedCiphertextFile": "delivery/artifacts/amara-original.enc.bin",
+    "encryptedCiphertextFile": "legacy/delivery/artifacts/amara-original.enc.bin",
     "encryptedCiphertextBytes": 27826,
     "deal1CiphertextSha256Hex": "d582a55b4961a0351252b3946542abdc396553ced273c1186b3581a5139f08c1",
     "deal1CiphertextIvHex": "16895be8454c56f35d271be6",

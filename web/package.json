@@ -10,8 +10,6 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@noble/post-quantum": "^0.5.4",
-    "@stellar/stellar-sdk": "17.5.0",
     "poseidon-lite": "^0.3.0"
   },
   "devDependencies": {

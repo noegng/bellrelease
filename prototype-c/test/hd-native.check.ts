@@ -33,7 +33,7 @@ function sale() {
   return { rgb, agency, sealed, binding: saleBinding(Buffer.alloc(32, 1), 0xb1d1n, Buffer.alloc(32, 7)) };
 }
 
-test('preuve native de chaque tuile acceptée par snarkjs, entrées publiques attendues', async () => {
+test('native proof of every tile accepted by snarkjs, expected public inputs', async () => {
   const s = sale();
   for (let i = 0; i < 4; i++) {
     const { proof, publicSignals } = await prover.prove(tileWitness(z, s.rgb, s.sealed, i, s.binding));
@@ -42,7 +42,7 @@ test('preuve native de chaque tuile acceptée par snarkjs, entrées publiques at
   }
 });
 
-test('aléa frais par preuve : deux preuves du même témoin diffèrent et sont toutes deux valides', async () => {
+test('fresh randomness per proof: two proofs of the same witness differ and are both valid', async () => {
   const s = sale();
   const input = tileWitness(z, s.rgb, s.sealed, 1, s.binding);
   const [p, q] = await Promise.all([prover.prove(input), prover.prove(input)]);
@@ -52,7 +52,7 @@ test('aléa frais par preuve : deux preuves du même témoin diffèrent et sont 
   assert.equal(await groth16.verify(setup.vkey, q.publicSignals, q.proof), true);
 });
 
-test('refusé : preuve native rejouée avec une entrée publique modifiée', async () => {
+test('refused: native proof replayed with a modified public input', async () => {
   const s = sale();
   const { proof, publicSignals } = await prover.prove(tileWitness(z, s.rgb, s.sealed, 0, s.binding));
   const tampered = [...publicSignals];
@@ -60,7 +60,7 @@ test('refusé : preuve native rejouée avec une entrée publique modifiée', asy
   assert.equal(await groth16.verify(setup.vkey, tampered, proof), false);
 });
 
-test('refusé avant toute preuve : témoin incohérent (tuile retouchée), le prouveur reste disponible', async () => {
+test('refused before proving: inconsistent witness (altered tile), the prover stays available', async () => {
   const s = sale();
   const input = tileWitness(z, s.rgb, s.sealed, 2, s.binding);
   const rgb = [...(input.rgb as string[])];
@@ -70,7 +70,7 @@ test('refusé avant toute preuve : témoin incohérent (tuile retouchée), le pr
   assert.equal(await groth16.verify(setup.vkey, ok.publicSignals, ok.proof), true);
 });
 
-test('offre complète prouvée en natif et acceptée par la vérification agence', async () => {
+test('full offer proven natively and accepted by the agency’s verification', async () => {
   const s = sale();
   const binding = 0xb1d1n;
   const network = Buffer.alloc(32, 1);

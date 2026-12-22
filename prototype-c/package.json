@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "BellRelease prototype C : vente privée sans dépositaire (ZKCP Groth16 + Soroban préfinancé)",
+  "description": "BellRelease: private photo sale without a key custodian (Groth16 ZKCP and Soroban escrow)",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node test/prepare-hd.ts && node --test --test-reporter=spec test/*.check.ts",

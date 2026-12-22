@@ -37,7 +37,7 @@ import {
 } from '../src/soroban.js';
 
 const DELIVERY_ROOT = resolve(import.meta.dirname, '..');
-const REPO_ROOT = resolve(DELIVERY_ROOT, '..');
+const REPO_ROOT = resolve(DELIVERY_ROOT, '..', '..');
 
 interface Receipt {
   schema: string;
@@ -372,8 +372,8 @@ async function main(): Promise<void> {
   const readSource = receipt.disposableTestnetAccounts.buyerPublicKey;
   const reader = new SorobanRpcFinalityReader(rpcServer, readSource, receipt.network.passphrase);
 
-  await check('Zero secret leaks in delivery/receipt.json', async () => {
-    assertNoSecretLeaks(receipt, 'delivery/receipt.json');
+  await check('Zero secret leaks in legacy/delivery/receipt.json', async () => {
+    assertNoSecretLeaks(receipt, 'legacy/delivery/receipt.json');
   });
 
   await check('Local PNG, ciphertext, and ZK commitment hashes match receipt.json and zk/', async () => {

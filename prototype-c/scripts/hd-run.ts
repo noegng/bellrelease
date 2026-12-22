@@ -3,9 +3,9 @@
 //   → agency verifies the whole offer locally (+ adaptive refusals)
 //   → keySecret revealed in memory (simulated, no Stellar tx, no network) → agency decrypts and compares RGB.
 // Usage:
-//   pnpm hd:try /chemin/photo.png                    isolated user trial under out/user-runs/...
-//   pnpm hd:try /chemin/photo.jpg --fit quick        isolated 256×144 copy (4 tiles), original untouched
-//   pnpm hd:try /chemin/photo.png --check            validate format, dimensions, prerequisites & time
+//   pnpm hd:try /path/to/photo.png                    isolated user trial under out/user-runs/...
+//   pnpm hd:try /path/to/photo.jpg --fit quick        isolated 256×144 copy (4 tiles), original untouched
+//   pnpm hd:try /path/to/photo.png --check            validate format, dimensions, prerequisites & time
 //   pnpm hd:run                                      reference 1920×1080 Aldrin run → out/hd/ & results/
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -40,32 +40,32 @@ const PURE_NODE_PNG_COLOR_TYPES = new Set([0, 2, 4, 6]);
 
 function usage(): string {
   return [
-    'Essai local BellRelease HD (hors ligne, simulation locale uniquement)',
+    'BellRelease HD local trial (offline, local simulation only)',
     '',
-    'Commandes :',
-    '  pnpm hd:try /chemin/vers/photo.png                Essai isolé sur un PNG RGB 8 bits (multiple de 128×72)',
-    '  pnpm hd:try /chemin/vers/photo.png --check        Vérifie photo, prérequis et temps estimé sans prouver',
-    '  pnpm hd:try /chemin/vers/photo.jpg --fit quick    Copie isolée 256×144 (4 tuiles, ≈ 10–15 s), original intact',
-    '  pnpm hd:try /chemin/vers/photo.jpg --fit 1920x1080  Copie isolée 1920×1080 (225 tuiles, ≈ 10–13 min)',
-    '  pnpm hd:run                                       Run de référence Aldrin 1920×1080 (out/hd/ + results/)',
+    'Commands:',
+    '  pnpm hd:try /path/to/photo.png                Isolated trial on an 8-bit RGB PNG (multiple of 128×72)',
+    '  pnpm hd:try /path/to/photo.png --check        Check photo, prerequisites and time estimate without proving',
+    '  pnpm hd:try /path/to/photo.jpg --fit quick    Isolated 256×144 copy (4 tiles, ≈ 10–15 s), original untouched',
+    '  pnpm hd:try /path/to/photo.jpg --fit 1920x1080  Isolated 1920×1080 copy (225 tiles, ≈ 10–13 min)',
+    '  pnpm hd:run                                       Reference Aldrin run at 1920×1080 (out/hd/ + results/)',
     '',
-    'Options :',
-    '  --photo <chemin>   Chemin de la photo (équivalent à l’argument positionnel ou HD_PHOTO)',
-    '  --fit <cible>      Prépare une copie isolée en PNG RGB 8 bits : quick (256×144), 720p, 1080p ou <W>x<H>',
-    '  --out <dossier>    Dossier de sortie (doit être sous out/ ou hors du dépôt git)',
-    '  --check            Contrôle préalable sans génération de preuves',
-    '  -h, --help         Affiche cette aide',
+    'Options:',
+    '  --photo <path>     Photo path (same as the positional argument or HD_PHOTO)',
+    '  --fit <target>     Prepare an isolated 8-bit RGB PNG copy: quick (256×144), 720p, 1080p or <W>x<H>',
+    '  --out <folder>     Output folder (must be under out/ or outside the git repository)',
+    '  --check            Preflight check without generating proofs',
+    '  -h, --help         Show this help',
     '',
-    'Prérequis (une seule fois sur un clone neuf) :',
+    'Prerequisites (once per fresh clone):',
     '  pnpm hd:build',
     `  curl -LO ${PTAU_URL}`,
     '  PTAU=./powersOfTau28_hez_final_19.ptau pnpm hd:try:setup',
-    '  cargo fetch --locked --manifest-path prover/Cargo.toml   (ou HD_PROVER=legacy sans Rust)',
+    '  cargo fetch --locked --manifest-path prover/Cargo.toml   (or HD_PROVER=legacy without Rust)',
     '',
-    'Garanties locales :',
-    '  - Original jamais modifié ; sortie isolée dans out/user-runs/... (ignoré par git).',
-    '  - Zéro requête réseau, zéro transaction Stellar ; agence, termes et révélation simulés en mémoire.',
-    '  - Aucune clé secrète ni secret de libération affiché ou écrit sur disque.',
+    'What stays local:',
+    '  - The original is never modified; output is isolated in out/user-runs/... (ignored by git).',
+    '  - No network request and no Stellar transaction; agency, terms and key release are simulated in memory.',
+    '  - No secret key or release secret is printed or written to disk.',
   ].join('\n');
 }
 
@@ -131,18 +131,18 @@ export function checkUserTrialPrerequisites(opts: UserTrialPrereqOptions): strin
   if (!existsSync(opts.wasm)) {
     if (hasCircom()) {
       missing.push(
-        `Circuit HD absent (${displayPath(opts.wasm)}, non versionné dans git) → lancer une fois : pnpm hd:build (≈ 30–50 s)`,
+        `HD circuit missing (${displayPath(opts.wasm)}, not tracked in git) → run once: pnpm hd:build (≈ 30–50 s)`,
       );
     } else {
       missing.push(
-        `Circuit HD absent (${displayPath(opts.wasm)}) et « circom » introuvable dans le PATH → installer Circom 2.2.3 puis lancer : pnpm hd:build`,
+        `HD circuit missing (${displayPath(opts.wasm)}) and circom not found in PATH → install Circom 2.2.3, then run: pnpm hd:build`,
       );
     }
   }
 
   if (!existsSync(opts.zkey)) {
     missing.push(
-      `Clé de preuve HD absente (${displayPath(opts.zkey)}, non versionnée dans git) → télécharger pot19 (604 Mo) puis lancer une fois (≈ 4–5 min) : ` +
+      `HD proving key missing (${displayPath(opts.zkey)}, not tracked in git) → download pot19 (604 MB), then run once (≈ 4–5 min): ` +
         `curl -LO ${PTAU_URL} && PTAU=./powersOfTau28_hez_final_19.ptau pnpm hd:try:setup`,
     );
   }
@@ -150,11 +150,11 @@ export function checkUserTrialPrerequisites(opts: UserTrialPrereqOptions): strin
   if (opts.mode === 'native' && !existsSync(nativePath)) {
     if (!existsSync(join(PROTO_ROOT, 'prover', 'Cargo.toml')) || !hasCargo()) {
       missing.push(
-        'Prouveur natif non compilé et Rust/Cargo indisponible → installer Rust (https://rustup.rs) ou lancer sans Rust avec HD_PROVER=legacy (plus lent, ≈ 5,2 Go RAM par processus)',
+        'Native prover not compiled and Rust/Cargo unavailable → install Rust (https://rustup.rs), or run without it using HD_PROVER=legacy (slower, ≈ 5.2 GB RAM per process)',
       );
     } else if (!hasCargoCache()) {
       missing.push(
-        'Prouveur natif non compilé et cache Cargo hors ligne incomplet → lancer une fois : cargo fetch --locked --manifest-path prover/Cargo.toml (ou utiliser HD_PROVER=legacy)',
+        'Native prover not compiled and offline Cargo cache incomplete → run once: cargo fetch --locked --manifest-path prover/Cargo.toml (or use HD_PROVER=legacy)',
       );
     }
   }
@@ -162,8 +162,8 @@ export function checkUserTrialPrerequisites(opts: UserTrialPrereqOptions): strin
   if (opts.fitNeedsConverter && !hasSips() && !hasFfmpeg()) {
     const { width, height, photoPath } = opts.fitNeedsConverter;
     missing.push(
-      `Outil « sips » (macOS) ou « ffmpeg » absent pour convertir/recadrer avec --fit → convertir en PNG RGB 8 bits ${width}×${height} ` +
-        `(ex. ffmpeg -i "${photoPath}" -vf "scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}" -pix_fmt rgb24 photo-rgb.png) puis relancer sans --fit`,
+      `Neither sips (macOS) nor ffmpeg found to convert or crop with --fit → convert to an 8-bit RGB PNG, ${width}×${height} ` +
+        `(e.g. ffmpeg -i "${photoPath}" -vf "scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}" -pix_fmt rgb24 photo-rgb.png) then run again without --fit`,
     );
   }
 
@@ -208,8 +208,8 @@ export function prepareFittedPhotoWithFallback(
   }
   if (!hasFfmpeg()) {
     throw new Error(
-      `Outils « sips » (macOS) et « ffmpeg » absents pour --fit : convertir manuellement en PNG RGB 8 bits ${target.width}×${target.height}, ` +
-        `par ex. ffmpeg -i "${absPath}" -vf "scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}" -pix_fmt rgb24 photo-rgb.png`,
+      `Neither sips (macOS) nor ffmpeg found for --fit: convert manually to an 8-bit RGB PNG, ${target.width}×${target.height}, ` +
+        `e.g. ffmpeg -i "${absPath}" -vf "scale=${target.width}:${target.height}:force_original_aspect_ratio=increase,crop=${target.width}:${target.height}" -pix_fmt rgb24 photo-rgb.png`,
     );
   }
 
@@ -226,7 +226,7 @@ export function prepareFittedPhotoWithFallback(
     sourcePath: absPath,
     sourceFormat: format,
     sourceSha256: createHash('sha256').update(bytes).digest('hex'),
-    note: 'Fichier original intact ; copie isolée convertie via ffmpeg. La preuve et le déchiffrement portent sur les octets RGB de cette copie.',
+    note: 'Original file untouched; isolated copy converted with ffmpeg. The proofs and decryption cover the RGB bytes of this copy.',
   };
 }
 
@@ -236,14 +236,14 @@ export async function loadLocalTrialVkey(zkeyPath: string): Promise<unknown> {
 
 function assertFileExistsForCheck(photoPath: string): { absPath: string; format: ImageFormat; bytes: Buffer } {
   const absPath = resolve(photoPath);
-  if (!existsSync(absPath)) throw new Error(`Fichier photo introuvable : ${photoPath}`);
+  if (!existsSync(absPath)) throw new Error(`Photo file not found: ${photoPath}`);
   const st = statSync(absPath);
-  if (!st.isFile()) throw new Error(`Le chemin indiqué n’est pas un fichier régulier : ${photoPath}`);
-  if (st.size === 0) throw new Error(`Fichier photo vide (0 octet) : ${photoPath}`);
+  if (!st.isFile()) throw new Error(`The path is not a regular file: ${photoPath}`);
+  if (st.size === 0) throw new Error(`Photo file is empty (0 bytes): ${photoPath}`);
   const bytes = readFileSync(absPath);
   const format = detectImageFormat(bytes);
   if (format === 'unknown') {
-    throw new Error(`Format d’image non reconnu pour ${photoPath} : fournir un PNG, JPEG, HEIC ou WebP valide.`);
+    throw new Error(`Unrecognized image format for ${photoPath}: provide a valid PNG, JPEG, HEIC or WebP.`);
   }
   return { absPath, format, bytes };
 }
@@ -277,14 +277,14 @@ async function main(): Promise<void> {
       if (args.fit) {
         dims = parseFitTarget(args.fit);
         const src = assertFileExistsForCheck(photoArg);
-        modeLabel = `copie isolée via --fit (${src.format.toUpperCase()} → PNG RGB 8 bits ${dims.width}×${dims.height}, original intact)`;
+        modeLabel = `isolated copy via --fit (${src.format.toUpperCase()} → 8-bit RGB PNG ${dims.width}×${dims.height}, original untouched)`;
         if (needsExternalFitConverter(src.bytes, src.format, dims)) {
           fitNeedsConverter = { width: dims.width, height: dims.height, photoPath: src.absPath };
         }
       } else {
         const v = validatePhotoFile(photoArg);
         dims = { width: v.width, height: v.height };
-        modeLabel = `lecture directe PNG RGB 8 bits ${dims.width}×${dims.height} (original intact)`;
+        modeLabel = `8-bit RGB PNG ${dims.width}×${dims.height} read directly (original untouched)`;
       }
       const missing = checkUserTrialPrerequisites({
         wasm,
@@ -294,18 +294,18 @@ async function main(): Promise<void> {
       });
       const tiles = tileCount({ ...HD_1080P, width: dims.width, height: dims.height });
       const est = estimateRunTime(tiles, pool.mode, pool.processes);
-      console.log('[SIMULATION LOCALE · CONTRÔLE PRÉALABLE] Aucun envoi réseau, aucune transaction Stellar.');
-      console.log(`Photo      : ${modeLabel}`);
-      console.log(`Tuiles     : ${tiles} tuile(s) 128×72 → aperçu ${dims.width >> 3}×${dims.height >> 3}`);
-      console.log(`Estimation : ${est.label} (${pool.mode}) · ${est.ramNote}`);
-      console.log(`Sortie     : ${displayPath(outDir)} (isolée, hors suivi git)`);
+      console.log('[LOCAL SIMULATION · PREFLIGHT CHECK] Nothing sent over the network, no Stellar transaction.');
+      console.log(`Photo:       ${modeLabel}`);
+      console.log(`Tiles:       ${tiles} of 128×72 → preview ${dims.width >> 3}×${dims.height >> 3}`);
+      console.log(`Estimate:    ${est.label} (${pool.mode}) · ${est.ramNote}`);
+      console.log(`Output:      ${displayPath(outDir)} (isolated, not tracked by git)`);
       if (missing.length > 0) {
-        console.error('Prérequis manquants :');
+        console.error('Missing prerequisites:');
         for (const item of missing) console.error(`  - ${item}`);
         process.exitCode = 1;
         return;
       }
-      console.log('Prérequis  : OK (prêt à lancer sans --check)');
+      console.log('Ready:       all prerequisites found, run again without --check');
       return;
     }
 
@@ -324,7 +324,7 @@ async function main(): Promise<void> {
       ...(fitNeedsConverter ? { fitNeedsConverter } : {}),
     });
     if (missing.length > 0) {
-      throw new Error(`Prérequis manquants :\n  - ${missing.join('\n  - ')}`);
+      throw new Error(`Missing prerequisites:\n  - ${missing.join('\n  - ')}`);
     }
 
     let validated: ValidatedPhoto;
@@ -343,14 +343,14 @@ async function main(): Promise<void> {
     }
 
     const est = estimateRunTime(validated.tileCount, pool.mode, pool.processes);
-    console.log('[SIMULATION LOCALE] Aucun envoi réseau, aucune transaction Stellar.');
-    console.log('Simulé     : clé agence, termes de vente (fixture) et révélation de clé en mémoire.');
+    console.log('[LOCAL SIMULATION] Nothing sent over the network, no Stellar transaction.');
+    console.log('Simulated:   agency key, sale terms (fixture) and key release, all in memory.');
     console.log(
-      `Photo      : ${validated.width}×${validated.height} (${validated.tileCount} tuile(s) 128×72, aperçu ${validated.width >> 3}×${validated.height >> 3})` +
-        (preparedCopy ? ' · copie isolée préparée, original intact' : ' · original intact'),
+      `Photo:       ${validated.width}×${validated.height} (${validated.tileCount} tile(s) of 128×72, preview ${validated.width >> 3}×${validated.height >> 3})` +
+        (preparedCopy ? ', isolated copy prepared, original untouched' : ', original untouched'),
     );
-    console.log(`Estimation : ${est.label} (${pool.mode}) · ${est.ramNote}`);
-    console.log(`Sortie     : ${displayPath(outDir)} (isolée, ignorée par git)`);
+    console.log(`Estimate:    ${est.label} (${pool.mode}) · ${est.ramNote}`);
+    console.log(`Output:      ${displayPath(outDir)} (isolated, ignored by git)`);
 
     // Derive the verification key directly from the local zkey so local trials work after
     // `pnpm hd:try:setup` without overwriting git-tracked `fixtures/hd-vkey.json`.
@@ -363,14 +363,15 @@ async function main(): Promise<void> {
       ...(preparedCopy ? { preparedCopy } : {}),
     });
 
-    const refusalCount = Object.keys(report.refusals).length;
+    const refusals = Object.values(report.refusals);
+    const refused = refusals.filter((reason) => reason !== 'ok').length;
     console.log('');
-    console.log('=== Résumé de l’essai local (simulation sans réseau) ===');
-    console.log(`Preuves    : ${validated.tileCount} tuile(s) en ${report.prove.wallSeconds} s (pic prouveur ${report.prove.proverPeakRssMiB} Mio)`);
-    console.log(`Vérif.     : ${report.verifySeconds} s · ${refusalCount}/${refusalCount} refus simulés conformes`);
-    console.log(`Déchiffr.  : ${report.decryptSeconds} s · RGB identique = ${report.recovered.identicalRgb} · autre clé refusée = ${report.recovered.otherAgencyKeyRefused}`);
-    console.log(`Fichiers   : ${displayPath(files.previewPath)}, ${displayPath(files.decryptedPath)}, ${displayPath(files.offerPath)}, ${displayPath(files.reportPath)}`);
-    console.log('Sécurité   : original intact, sortie isolée hors git, aucun secret affiché.');
+    console.log('=== Local trial summary (simulation, no network) ===');
+    console.log(`Proofs:      ${validated.tileCount} tile(s) in ${report.prove.wallSeconds} s (prover peak ${report.prove.proverPeakRssMiB} MiB)`);
+    console.log(`Verified:    ${report.verifySeconds} s, ${refused}/${refusals.length} tampered offers refused`);
+    console.log(`Decrypted:   ${report.decryptSeconds} s, identical RGB = ${report.recovered.identicalRgb}, other key refused = ${report.recovered.otherAgencyKeyRefused}`);
+    console.log(`Files:       ${displayPath(files.previewPath)}, ${displayPath(files.decryptedPath)}, ${displayPath(files.offerPath)}, ${displayPath(files.reportPath)}`);
+    console.log('Safety:      original untouched, output outside git, no secret printed.');
     return;
   }
 
@@ -378,16 +379,16 @@ async function main(): Promise<void> {
   const missing = checkHdPrerequisites({ wasm, zkey, vkey: vkeyPath, mode: pool.mode });
   const defaultPhoto = join(OUT_DIR, 'hd', 'aldrin-1920x1080.png');
   if (!existsSync(defaultPhoto)) {
-    throw new Error('Photo de référence absente : lancer `pnpm hd:photo`, ou essayer votre photo avec `pnpm hd:try /chemin/photo.png`.');
+    throw new Error('Reference photo missing: run `pnpm hd:photo`, or try your own with `pnpm hd:try /path/to/photo.png`.');
   }
   if (missing.length > 0) {
-    throw new Error(`Prérequis manquants :\n  - ${missing.join('\n  - ')}`);
+    throw new Error(`Missing prerequisites:\n  - ${missing.join('\n  - ')}`);
   }
   const validated = validatePhotoFile(defaultPhoto);
   if (validated.width !== HD_1080P.width || validated.height !== HD_1080P.height) {
-    throw new Error(`Photo de référence attendue en 1920×1080, reçu ${validated.width}×${validated.height}`);
+    throw new Error(`Reference photo must be 1920×1080, got ${validated.width}×${validated.height}`);
   }
-  console.log('[SIMULATION LOCALE · RÉFÉRENCE 1920×1080] Aucun envoi réseau, aucune transaction Stellar.');
+  console.log('[LOCAL SIMULATION · 1920×1080 REFERENCE] Nothing sent over the network, no Stellar transaction.');
   const vkey = JSON.parse(readFileSync(vkeyPath, 'utf8'));
   const { report } = await runLocalHdPipeline({
     photo: validated,
@@ -414,7 +415,7 @@ if (isDirectEntry()) {
     await main();
     process.exit(process.exitCode ?? 0);
   } catch (err) {
-    console.error(`Erreur : ${(err as Error).message}`);
+    console.error(`Error: ${(err as Error).message}`);
     process.exit(1);
   }
 }

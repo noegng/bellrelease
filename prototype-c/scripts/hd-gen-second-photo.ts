@@ -18,7 +18,7 @@ function parseOutArg(argv: readonly string[]): string {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--out') {
       const next = argv[i + 1];
-      if (!next) throw new Error('Valeur manquante après --out');
+      if (!next) throw new Error('Missing value after --out');
       return resolve(next);
     }
   }

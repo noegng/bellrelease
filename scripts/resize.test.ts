@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { resizeArgs, cases } from '../web/src/resize';
+import { resizeArgs, cases } from './lib/resize.js';
 import signals from '../zk/public.json';
 
 test('Soroban receives original then preview as fixed width field elements', () => {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { matchesPayment } from './lib/delivery-payment';
+import { matchesPayment } from '../src/payment.js';
 
 const hash = 'a'.repeat(64);
 const receipt = { hash, ledger: 123, amount: 100n };

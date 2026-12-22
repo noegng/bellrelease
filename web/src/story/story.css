@@ -366,84 +366,55 @@ body[data-view='proof'] {
   gap: 0.875rem;
   justify-items: stretch;
 }
-.ending-tile {
-  display: grid;
-  grid-template-columns: minmax(0, 290px) minmax(0, 1fr);
-  gap: 0.875rem 1rem;
-  align-items: start;
-  padding-top: 0.875rem;
-  border-top: 1px solid rgb(29 20 18 / 0.22);
-}
-.ending-tile-media {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-.ending-tile figure {
-  margin: 0;
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.25rem;
-}
-.ending-tile :is(img, canvas) {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border: 2px solid var(--ink);
-  background: var(--dark);
-}
-.ending-tile canvas {
-  image-rendering: pixelated;
-}
-.ending-tile[data-state='rejected'] canvas {
-  border-color: #a61c12;
-}
-.ending-tile figcaption {
-  font: 600 0.75rem/1.25 var(--mono);
-  color: #5a463f;
-}
-.ending-tile-body {
+.ending-refund {
   display: grid;
   gap: 0.5rem;
   justify-items: start;
+  padding-top: 0.875rem;
+  border-top: 1px solid rgb(29 20 18 / 0.22);
 }
-.ending-tile-title {
+.ending-refund-title {
   margin: 0;
   font: 700 1.0625rem/1.2 var(--serif);
   color: var(--ink);
   text-wrap: balance;
 }
-.ending-tile-copy {
+.ending-refund-copy {
   font-size: 0.9375rem;
   color: var(--ink);
 }
-.ending-tile-controls {
+.ending-refund-controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
+  gap: 0.5rem;
 }
-.ending-tile-status {
+.ending-refund-controls button[aria-pressed='true'] {
+  border-color: var(--amber);
+  background: rgb(255 171 61 / 0.16);
+}
+.ending-refund-status {
   padding: 0.35rem 0.6rem;
   border-left: 3px solid #17614e;
   background: rgb(23 97 78 / 0.1);
-  font: 700 0.9375rem/1.35 var(--sans);
+  font: 600 0.9375rem/1.35 var(--sans);
   color: #145544;
 }
-.ending-tile-status[data-state='rejected'] {
+.ending-refund-status[data-state='before'] {
   border-left-color: #a61c12;
   background: rgb(166 28 18 / 0.11);
   color: #8f160d;
 }
-.ending-tile-note {
+.ending-refund-status a {
+  color: inherit;
+}
+.ending-refund-note {
   font-size: 0.8125rem;
   line-height: 1.4;
   color: #5a463f;
+}
+.preview-rejected {
+  color: #8f160d;
+  font-weight: 800;
 }
 
 /* ---------- three-step "where each step happens" diagram ---------- */
@@ -615,7 +586,7 @@ body[data-view='proof'] {
     font-size: 1rem;
   }
   /* On the ending panel, keep the stamp overlaid on the table corner to prevent a layout shift
-     that would push "Change one pixel" below the fold on mobile. */
+     that would push the refund choice below the fold on mobile. */
   .comic[data-ending='true'] .stamp-slot {
     position: absolute;
     right: 6px;
@@ -644,9 +615,6 @@ body[data-view='proof'] {
   }
   .caption h2 {
     font-size: 1.3125rem;
-  }
-  .ending-tile {
-    grid-template-columns: minmax(0, 1fr);
   }
   .where-steps {
     grid-template-columns: minmax(0, 1fr);
@@ -715,38 +683,13 @@ body[data-view='proof'] {
     margin-top: 0.5rem;
     gap: 0.625rem;
   }
-  .comic[data-ending='true'] .ending-tile {
-    gap: 0.375rem;
+  .comic[data-ending='true'] .ending-refund {
+    gap: 0.4rem;
     padding-top: 0.45rem;
   }
-  .comic[data-ending='true'] .ending-tile-media {
-    gap: 0.45rem;
-  }
-  .comic[data-ending='true'] .ending-tile figcaption {
-    font-size: 0.6875rem;
-    line-height: 1.15;
-  }
-  .comic[data-ending='true'] .ending-tile-body {
-    gap: 0.35rem;
-  }
-  .comic[data-ending='true'] .ending-tile-title {
-    font-size: 0.9375rem;
-  }
-  .comic[data-ending='true'] .ending-tile-copy {
-    font-size: 0.8125rem;
-    line-height: 1.3;
-  }
-  .comic[data-ending='true'] .ending-tile-controls {
-    gap: 0.375rem 0.5rem;
-  }
-  .comic[data-ending='true'] .ending-tile-status {
-    padding: 0.28rem 0.5rem;
-    font-size: 0.84375rem;
-    line-height: 1.28;
-  }
-  .comic[data-ending='true'] .ending-tile-note {
-    font-size: 0.75rem;
-    line-height: 1.28;
+  .comic[data-ending='true'] .ending-refund-copy {
+    font-size: 0.875rem;
+    line-height: 1.34;
   }
   .story-nav {
     flex-wrap: wrap;
@@ -762,11 +705,8 @@ body[data-view='proof'] {
     min-height: 36px;
   }
   .ending .tool-row,
-  .ending-tile-controls {
-    width: 100%;
-  }
-  .ending #story-tile-toggle {
-    flex: 1 0 100%;
+  .ending-refund-controls,
+  .ending-refund-controls button {
     width: 100%;
   }
   .ending #ending-verify {
@@ -775,7 +715,7 @@ body[data-view='proof'] {
 }
 
 /* On compact mobile heights (e.g. 375×667), keep Scene 9's frame centered and compact so
-   "Change one pixel", the enlarged tile, and the match/rejected result sit above the fold. */
+   the refund choice and its answer sit above the fold. */
 @media (max-width: 560px) and (max-height: 760px) {
   .comic[data-ending='true'] .stage {
     width: min(100%, 228px);
@@ -785,9 +725,6 @@ body[data-view='proof'] {
     font-size: 10px;
     padding: 0.2em 0.45em;
     transform: translate(-50%, calc(-100% - 0.5em));
-  }
-  .comic[data-ending='true'] .ending-tile-media {
-    max-width: 240px;
   }
 }
 

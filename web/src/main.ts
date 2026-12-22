@@ -12,8 +12,8 @@ const proofView = document.getElementById('proof-view')!;
 const proofHeading = document.getElementById('proof-heading');
 const captionTitle = document.getElementById('caption-title');
 const music = mountMusic(document.getElementById('sound') as HTMLButtonElement);
-const tiles = mountTileDemos(document);
-const story = mountStory(music.cue, () => tiles.setChanged(false));
+mountTileDemos(proofView);
+const story = mountStory(music.cue);
 
 function proofAnchor(hash: string): HTMLElement | null {
   if (!hash.startsWith('#') || hash.length < 2) return null;

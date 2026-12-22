@@ -118,22 +118,22 @@ test('validation photo : accepte PNG RGB 8 bits multiple de 128×72', () => {
   assert.equal(v.rgbSha256, sha256(rgb));
 });
 
-test('validation photo : rejette fichier absent, dossier et fichier vide', () => {
-  assert.throws(() => validatePhotoFile(join(tmpDir, 'nope.png')), /introuvable/i);
-  assert.throws(() => validatePhotoFile(tmpDir), /dossier|fichier régulier/i);
+test('photo validation: rejects a missing file, a folder and an empty file', () => {
+  assert.throws(() => validatePhotoFile(join(tmpDir, 'nope.png')), /not found/i);
+  assert.throws(() => validatePhotoFile(tmpDir), /folder|regular file/i);
   const empty = join(tmpDir, 'empty.png');
   writeFileSync(empty, Buffer.alloc(0));
-  assert.throws(() => validatePhotoFile(empty), /vide/i);
+  assert.throws(() => validatePhotoFile(empty), /empty/i);
 });
 
-test('validation photo : rejette JPEG, texte et PNG non RGB 8 bits non entrelacé', () => {
+test('photo validation: rejects JPEG, text and any PNG other than non-interlaced 8-bit RGB', () => {
   const jpg = join(tmpDir, 'sample.jpg');
   writeFileSync(jpg, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]));
   assert.equal(detectImageFormat(readFileSync(jpg)), 'jpeg');
   assert.throws(() => validatePhotoFile(jpg), /JPEG.*--fit/is);
 
   const txt = join(tmpDir, 'notes.txt');
-  writeFileSync(txt, 'ceci nest pas une image');
+  writeFileSync(txt, 'this is not an image');
   assert.equal(detectImageFormat(readFileSync(txt)), 'unknown');
   assert.throws(() => validatePhotoFile(txt), /PNG/i);
 
@@ -143,23 +143,23 @@ test('validation photo : rejette JPEG, texte et PNG non RGB 8 bits non entrelac�
 
   const gray = join(tmpDir, 'gray.png');
   writeFileSync(gray, makeCustomPng(128, 72, 8, 0, 0));
-  assert.throws(() => validatePhotoFile(gray), /gris/i);
+  assert.throws(() => validatePhotoFile(gray), /grayscale/i);
 
   const depth16 = join(tmpDir, 'rgb16.png');
   writeFileSync(depth16, makeCustomPng(128, 72, 16, 2, 0));
-  assert.throws(() => validatePhotoFile(depth16), /16 bits/i);
+  assert.throws(() => validatePhotoFile(depth16), /16-bit/i);
 
   const interlaced = join(tmpDir, 'interlaced.png');
   writeFileSync(interlaced, makeCustomPng(128, 72, 8, 2, 1));
-  assert.throws(() => validatePhotoFile(interlaced), /entrelacé/i);
+  assert.throws(() => validatePhotoFile(interlaced), /interlaced PNG/i);
 
   const corrupt = join(tmpDir, 'corrupt.png');
   const valid = Buffer.from(encodePng(128, 72, new Uint8Array(128 * 72 * 3)));
   writeFileSync(corrupt, valid.subarray(0, 60));
-  assert.throws(() => validatePhotoFile(corrupt), /corrompu|invalide|unexpected|end of file/i);
+  assert.throws(() => validatePhotoFile(corrupt), /corrupt|invalid|unexpected|end of file/i);
 });
 
-test('validation photo : rejette dimensions non multiples de 128×72 ou excessives', () => {
+test('photo validation: rejects dimensions that are too large or not multiples of 128×72', () => {
   const badW = join(tmpDir, 'bad-w.png');
   writeFileSync(badW, encodePng(100, 72, new Uint8Array(100 * 72 * 3)));
   assert.throws(() => validatePhotoFile(badW), /100×72.*128×72/s);
@@ -170,21 +170,21 @@ test('validation photo : rejette dimensions non multiples de 128×72 ou excessiv
 
   const okSmall = join(tmpDir, 'ok-limit.png');
   writeFileSync(okSmall, encodePng(256, 144, new Uint8Array(256 * 144 * 3)));
-  assert.throws(() => validatePhotoFile(okSmall, { maxPixels: 128 * 72 }), /trop grande|plafond|limite/i);
+  assert.throws(() => validatePhotoFile(okSmall, { maxPixels: 128 * 72 }), /too large/i);
 });
 
-test('fit : analyse les presets et dimensions, rejette les cibles invalides', () => {
+test('fit: parses presets and dimensions, rejects invalid targets', () => {
   assert.deepEqual(parseFitTarget('quick'), { width: 256, height: 144 });
   assert.deepEqual(parseFitTarget('720p'), { width: 1280, height: 720 });
   assert.deepEqual(parseFitTarget('1080p'), { width: 1920, height: 1080 });
   assert.deepEqual(parseFitTarget('384x216'), { width: 384, height: 216 });
   assert.deepEqual(parseFitTarget('128×72'), { width: 128, height: 72 });
-  assert.throws(() => parseFitTarget('100x100'), /multiple positif de 128×72/i);
-  assert.throws(() => parseFitTarget('invalid'), /format --fit/i);
-  assert.throws(() => parseFitTarget('0x72'), /positif|multiple/i);
+  assert.throws(() => parseFitTarget('100x100'), /positive multiple of 128×72/i);
+  assert.throws(() => parseFitTarget('invalid'), /--fit format/i);
+  assert.throws(() => parseFitTarget('0x72'), /positive|multiple/i);
 });
 
-test('préparation isolée (--fit) : recadre un PNG de dimensions non multiples sans modifier l’original (si sips disponible)', () => {
+test('isolated copy (--fit): crops a PNG with other dimensions without modifying the original (if sips is available)', () => {
   const src = join(tmpDir, 'wide-300x200.png');
   const srcBytes = encodePng(300, 200, new Uint8Array(randomBytes(300 * 200 * 3)));
   writeFileSync(src, srcBytes);
@@ -198,11 +198,11 @@ test('préparation isolée (--fit) : recadre un PNG de dimensions non multiples 
     assert.ok(prepared.preparedCopyPath.startsWith(runOut));
     assert.equal(sha256(readFileSync(src)), beforeSha);
   } catch (e) {
-    assert.match((e as Error).message, /sips.*absent/i);
+    assert.match((e as Error).message, /sips missing/i);
   }
 });
 
-test('préparation isolée (--fit) : convertit RGBA en RGB sans modifier l’original', () => {
+test('isolated copy (--fit): converts RGBA to RGB without modifying the original', () => {
   const pixels = new Uint8Array(128 * 72 * 4);
   for (let i = 0; i < 128 * 72; i++) {
     pixels[i * 4] = 200;
@@ -226,7 +226,7 @@ test('préparation isolée (--fit) : convertit RGBA en RGB sans modifier l’ori
   assert.equal(sha256(readFileSync(orig)), beforeSha);
 });
 
-test('sortie isolée : défaut sous out/user-runs, refuse les dossiers suivis par git et out/hd', () => {
+test('isolated output: defaults under out/user-runs, refuses git-tracked folders and out/hd', () => {
   const auto = resolveIsolatedOutDir('/tmp/Ma Photo Privée!.png');
   assert.ok(auto.startsWith(join(OUT_DIR, 'user-runs')));
   assert.ok(!auto.includes(' '));
@@ -234,15 +234,15 @@ test('sortie isolée : défaut sous out/user-runs, refuse les dossiers suivis pa
   assert.throws(() => resolveIsolatedOutDir('/tmp/a.png', join(PROTO_ROOT, 'results')), /git|out\//i);
   assert.throws(() => resolveIsolatedOutDir('/tmp/a.png', join(PROTO_ROOT, 'fixtures')), /git|out\//i);
   assert.throws(() => resolveIsolatedOutDir('/tmp/a.png', join(REPO_ROOT, 'web')), /git|out\//i);
-  assert.throws(() => resolveIsolatedOutDir('/tmp/a.png', join(OUT_DIR, 'hd')), /référence|out\/hd/i);
+  assert.throws(() => resolveIsolatedOutDir('/tmp/a.png', join(OUT_DIR, 'hd')), /reference|out\/hd/i);
 
-  const allowedInsideOut = resolveIsolatedOutDir('/tmp/a.png', join(OUT_DIR, 'custom-essai'));
-  assert.equal(allowedInsideOut, join(OUT_DIR, 'custom-essai'));
+  const allowedInsideOut = resolveIsolatedOutDir('/tmp/a.png', join(OUT_DIR, 'custom-trial'));
+  assert.equal(allowedInsideOut, join(OUT_DIR, 'custom-trial'));
   const allowedOutsideRepo = resolveIsolatedOutDir('/tmp/a.png', join(tmpDir, 'external-out'));
   assert.equal(allowedOutsideRepo, join(tmpDir, 'external-out'));
 });
 
-test('CLI, prérequis et estimation de temps', () => {
+test('CLI, prerequisites and time estimate', () => {
   const a = parseHdRunArgs(['--user', '/photos/p.png', '--fit', 'quick', '--check'], {});
   assert.equal(a.userMode, true);
   assert.equal(a.photoPath, '/photos/p.png');
@@ -262,7 +262,7 @@ test('CLI, prérequis et estimation de temps', () => {
   assert.equal(d.photoPath, undefined);
 
   assert.throws(() => parseHdRunArgs(['--user'], {}), /photo/i);
-  assert.throws(() => parseHdRunArgs(['--unknown-flag'], {}), /option inconnue/i);
+  assert.throws(() => parseHdRunArgs(['--unknown-flag'], {}), /unknown option/i);
 
   const missing = checkHdPrerequisites({
     wasm: join(tmpDir, 'missing.wasm'),
@@ -280,7 +280,7 @@ test('CLI, prérequis et estimation de temps', () => {
   assert.match(est225.label, /min/);
 });
 
-test('parcours local complet sur photo utilisateur (petit circuit 16×8) : original préservé, sortie isolée, zéro secret, simulation explicite', async () => {
+test('full local run on a user photo (small 16×8 circuit): original kept, isolated output, no secret, explicit simulation', async () => {
   const rgb = new Uint8Array(randomBytes(SMALL.width * SMALL.height * 3));
   const inputFile = join(tmpDir, 'private-photo.png');
   const origPng = encodePng(SMALL.width, SMALL.height, rgb);
@@ -352,11 +352,11 @@ test('parcours local complet sur photo utilisateur (petit circuit 16×8) : origi
   }
 });
 
-test('CLI hd-run.ts : --help et rejet propre des entrées invalides et sorties suivies par git', () => {
+test('hd-run.ts CLI: --help and clean rejection of invalid inputs and git-tracked outputs', () => {
   const script = join(PROTO_ROOT, 'scripts', 'hd-run.ts');
   const help = execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' });
   assert.match(help, /pnpm hd:try/);
-  assert.match(help, /simulation locale/i);
+  assert.match(help, /local simulation/i);
   assert.match(help, /out\/user-runs/);
 
   const badJpg = join(tmpDir, 'cli-bad.jpg');
@@ -393,12 +393,12 @@ test('CLI hd-run.ts : --help et rejet propre des entrées invalides et sorties s
       }),
     (err: unknown) => {
       const e = err as { status?: number; stderr?: string };
-      return e.status === 1 && /format d’image non reconnu/i.test(e.stderr ?? '');
+      return e.status === 1 && /unrecognized image format/i.test(e.stderr ?? '');
     },
   );
 });
 
-test('prérequis clone neuf (hd-run) : signale circom, hd:try:setup, cache cargo et convertisseur --fit', () => {
+test('fresh clone prerequisites (hd-run): reports circom, hd:try:setup, cargo cache and the --fit converter', () => {
   const missingWasm = join(tmpDir, 'absent.wasm');
   const missingZkey = join(tmpDir, 'absent.zkey');
   const missingBin = join(tmpDir, 'absent-prover');
@@ -455,7 +455,7 @@ test('prérequis clone neuf (hd-run) : signale circom, hd:try:setup, cache cargo
   assert.deepEqual(readyOffline, []);
 });
 
-test('hd-run : dérivation locale de la clé de vérification depuis la zkey et secours ffmpeg pour --fit', async () => {
+test('hd-run: derives the verification key locally from the zkey and falls back to ffmpeg for --fit', async () => {
   const derivedVkey = await loadLocalTrialVkey(setup.zkey);
   assert.deepEqual(derivedVkey, setup.vkey);
 

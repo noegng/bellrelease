@@ -113,17 +113,17 @@ describe('three-step where-it-happens diagram', () => {
     } as unknown as Document;
 
     const ending = makeFakeElement('div');
-    const tileDemo = makeFakeElement('div');
-    tileDemo.id = 'story-tile-demo';
+    const refund = makeFakeElement('div');
+    refund.id = 'ending-refund';
     const actions = makeFakeElement('div');
     actions.className = 'tool-row';
-    ending.append(tileDemo, actions);
+    ending.append(refund, actions);
 
     const mounted = mountWhereFlow(ending as unknown as HTMLElement) as unknown as FakeNode;
     expect(mounted.id).toBe('where-flow');
     expect(mounted.attrs.get('aria-labelledby')).toBe('where-flow-title');
-    // Placed after the tile demo and before the Proof/Replay action row.
-    expect(ending.children.map((c) => c.id || c.className)).toEqual(['story-tile-demo', 'where-flow', 'tool-row']);
+    // Placed after the refund attempt and before the Proof/Replay action row.
+    expect(ending.children.map((c) => c.id || c.className)).toEqual(['ending-refund', 'where-flow', 'tool-row']);
 
     // Idempotent second call returns the same node without duplicating.
     const again = mountWhereFlow(ending as unknown as HTMLElement) as unknown as FakeNode;
@@ -151,9 +151,8 @@ describe('three-step where-it-happens diagram', () => {
     expect(built.tagName).toBe('SECTION');
   });
 
-  it('guards mobile tile figures against image overflow and styles the three-step flow', () => {
-    expect(storyCss).toMatch(/\.ending-tile figure\s*\{[^}]*min-width:\s*0/);
-    expect(storyCss).toMatch(/\.ending-tile :is\(img, canvas\)\s*\{[^}]*max-width:\s*100%/);
+  it('stacks the refund choice on mobile and styles the three-step flow', () => {
+    expect(storyCss).toMatch(/\.ending-refund-controls button\s*\{[^}]*width:\s*100%/);
     expect(storyCss).toMatch(/\.where-steps\s*\{/);
     expect(storyCss).toMatch(/\.comic\[data-ending='true'\]/);
   });
