@@ -42,7 +42,7 @@ Audited via `cargo metadata` across root `Cargo.toml`, `prototype-c/contract/Car
 ## 5. Root workspace and web bundle (`web/` and `web/dist/`)
 
 - Neither the root `node_modules/` nor `web/node_modules/` contains any GPL or LGPL dependency (direct or transitive).
-- The static web bundle built into `web/dist/` and served on GitHub Pages includes only `@noble/post-quantum` (`^0.5.4`, MIT), `@stellar/stellar-sdk` (`17.5.0`, Apache-2.0), and `poseidon-lite` (`^0.3.0`, MIT). **No GPL or LGPL code is included in `web/dist/`.**
+- The static web bundle built into `web/dist/` and served on GitHub Pages includes only `poseidon-lite` (`^0.3.0`, MIT) and `@noble/curves` (`^2.5.1`, MIT) with its dependency `@noble/hashes` (MIT). **No GPL or LGPL code is included in `web/dist/`.**
 
 ## 6. Other notable permissive third-party dependencies & public assets
 

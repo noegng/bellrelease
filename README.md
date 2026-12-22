@@ -10,19 +10,25 @@ BellRelease lets editors verify that an encrypted photo matches its preview befo
 
 | Verify | Lock | Deliver |
 |---|---|---|
-| The editor checks the encrypted photo against its preview. | Stellar holds the agreed fee. | Amara claims the fee and the editor can decrypt the photo. |
+| The editor checks the encrypted photo against its preview. | A Stellar contract holds the agreed fee. | One transaction pays Amara and publishes the key that lets the editor decrypt the photo. |
 
-Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction. In scene 5, compare the original preview with a copy changed by one pixel. Your browser checks one tile. For all 225 proofs, run the verifier below. In the last scene, ask for a refund before and after the deadline.
+Choose **Deliver & get paid** to replay the sale. Your clicks never send a transaction. In scene 5, your browser verifies a real zero-knowledge proof: one encrypted tile of the recorded sale against its preview. Change one pixel and it is refused. For all 225 proofs, run the verifier below. In the last scene, ask for a refund before and after the deadline.
 
 ## Who it’s for
 
-Freelance photographers and picture editors who agree on a price directly can trade without handing a third party the key. Allow time to prepare the offer before a deadline. The editor can check the preview, but still has to judge the story, rights and image quality.
+Freelance photographers and picture editors who agree on a price directly can trade without handing a third party the key. It suits exclusives with hours to spare, not breaking news: preparing a Full HD offer took 6 to 13 minutes on our computer. The editor can check the preview, but still has to judge the story, rights and image quality.
 
 BellRelease adapts zero-knowledge contingent payments (ZKCP) to tiled photos. The editor verifies the proofs locally. Stellar settles the sale against the agreed key commitment.
 
-## Why not just use a watermark?
+## Why not use something simpler?
 
-A watermark discourages reuse of a preview. It gives the editor no way to check which image is inside an encrypted download. BellRelease lets the editor check that link locally, then ties the payment on Stellar to the verified offer.
+| Option | What still depends on trust |
+|---|---|
+| Watermarked preview | It gives the editor no way to check which image is inside an encrypted download. |
+| Photo agency or stock platform | It holds the original and the money, sets the terms and takes a share. In return it handles disputes and licensing, which BellRelease does not. |
+| Escrow service | Someone must hold the file or judge a dispute. |
+| Contract and invoice | The photographer delivers first and chases the payment later. |
+| **BellRelease** | The editor checks the link between preview and encrypted photo before paying. The contract, not a person, releases the fee. |
 
 ## How it works
 
@@ -44,6 +50,14 @@ sequenceDiagram
     B->>B: Decrypt with the secret and private key
 ```
 
+### What is new here
+
+Zero-knowledge contingent payments date from [2011](https://doi.org/10.1145/3133956.3134060). Researchers have proved photo transformations [tile by tile](https://eprint.iacr.org/2024/1074) and designed a [fair exchange with a public preview](https://arxiv.org/abs/2503.10411). BellRelease builds on those ideas. What it adds is a working sale on Stellar:
+
+- **Refunds pause before the key appears.** `lock_claim` gives the seller 720 ledgers to collect, so revealing the key near the deadline does not race a refund.
+- **The buyer signs only for what it verified.** Every tile proof carries one value covering the network, contract, terms and full tile list. The contract recomputes it, and the buyer’s tool compares both before signing.
+- **Full HD on a laptop.** The 225 proofs stay off chain. Stellar checks one Poseidon hash.
+
 The preview averages each block of 8 × 8 pixels. The proofs establish that relationship. They cannot establish fine detail hidden by the reduction, authorship or authenticity.
 
 ## Check the sale
@@ -61,6 +75,14 @@ The rescue illustrates the exchange. The testnet sale used NASA’s public-domai
 | Sale A · [Payment](https://stellar.expert/explorer/testnet/tx/93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe) | Amara was paid and the release secret was published. |
 | Sale B · [Refund](https://stellar.expert/explorer/testnet/tx/96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086) | A different sale expired without a claim. The buyer recovered the funds. |
 
+One script played both sides of sales A and B. For the sale below, the buyer and seller commands ran as separate processes with separate key folders. We ran both, on one computer. Nobody outside the project has traded with BellRelease yet.
+
+| Two-sided sale · 4 tiles, 5 test XLM | Sent by |
+|---|---|
+| [Funding](https://stellar.expert/explorer/testnet/tx/ff8d2dca6e7a60fc3f6d1308522838f0215df655653ca33dc9f582140c831560) | Buyer, after checking the seller’s file |
+| [Refund pause](https://stellar.expert/explorer/testnet/tx/364b15c4731b50f93a8bd0aaebe544c67e3a6a9356fe9ad7ab83171b8831ef6e) | Seller |
+| [Payment and key](https://stellar.expert/explorer/testnet/tx/dca0950fcca9f20c4c269fa830f5ca0f1ef6d232900302b61ca2ef72f4c31be9) | Seller |
+
 The refused refund shown during sale A was a read-only simulation. The refund in sale B was a recorded transaction.
 
 ### Full HD measurements
@@ -75,7 +97,7 @@ The refused refund shown during sale A was a read-only simulation. The refund in
 
 These are two individual runs on different images. The second timing is not a typical wait time.
 
-[Benchmark and reproduction](prototype-c/RAPPORT-HD.md) · [Sale record](prototype-c/deployments/hd-testnet.json)
+[Benchmark and reproduction](prototype-c/RAPPORT-HD.md) · [Sales A and B](prototype-c/deployments/hd-testnet.json) · [Two-sided sale](prototype-c/deployments/two-sided-sale.json)
 
 ## How to run the verifier
 
@@ -88,7 +110,7 @@ pnpm hd:install
 pnpm verify
 ```
 
-The verifier checks the published proofs, offer binding, payment and refund. If you compiled the contract locally it also compares the Wasm hash. Only the buyer can repeat the decryption. Testnet resets can invalidate live records.
+The verifier checks the published proofs and offer binding. It decodes each receipt of the three sales to confirm the contract, function, sale and amount. If you compiled the contract locally it also compares the Wasm hash. Only the buyer can repeat the decryption. Testnet resets can invalidate live records.
 
 To compare the deployed contract with a local build, run these commands from `prototype-c` with Rust, the wasm32v1-none target and Stellar CLI installed.
 
@@ -109,7 +131,21 @@ node prototype-c/examples/check-offer.ts
 
 It verifies the archived offer against the published preview and expected sale terms without contacting Stellar. In your app, use the editor’s own public key and independently agreed terms. Run `pnpm verify` for the separate ledger comparison.
 
-## Try it with your own photo
+## Sell a photo to someone
+
+Two people can trade on testnet with the deployed contract. Each keeps a private folder. Only `buyer.json` and `offer.json` change hands. Test accounts are created and funded for you.
+
+| Who | Command |
+|---|---|
+| Buyer | `pnpm sale buyer-init` |
+| Seller | `pnpm sale offer photo.jpg --for buyer.json --price 5` |
+| Buyer | `pnpm sale fund offer.json --max-price 5` checks every proof and saves the preview. Add `--pay` to lock the price. |
+| Seller | `pnpm sale claim` |
+| Buyer | `pnpm sale open` |
+
+If the seller never claims, `pnpm sale refund` returns the price after the deadline, about an hour. The buyer needs only `pnpm hd:install`. The seller also needs the setup below. The default size is 256 × 144 (4 tiles). Use `--fit 1080p` for Full HD. The commands are in [`sale.ts`](prototype-c/scripts/sale.ts).
+
+## Try the proofs offline
 
 For a fresh clone, install the HD dependencies above and use Circom 2.2.3 and Rust. The [public testnet proving key](https://github.com/noegng/bellrelease/releases/tag/hd-proving-key-v1) (307 MiB) lets you skip generating a new key. See the [setup instructions](prototype-c/README.md#try-your-own-photo) for the download, checksum and alternative local setup. You do not need this file to verify the recorded sale.
 
@@ -120,7 +156,7 @@ pnpm hd:try /path/to/photo.jpg --fit quick --check
 pnpm hd:try /path/to/photo.jpg --fit quick
 ```
 
-`--check` validates the image, prerequisites and time estimate in under a second. `--fit quick` creates an isolated 256 × 144 RGB copy (4 tiles) and runs in about 10–15 s with the native Rust prover (about 10–13 min for `--fit 1920x1080`, 225 tiles).
+`--check` validates the image, prerequisites and time estimate in a few seconds. `--fit quick` creates an isolated 256 × 144 RGB copy (4 tiles) and runs in about 10–15 s with the native Rust prover, plus its compilation the first time (about 10–13 min for `--fit 1920x1080`, 225 tiles).
 
 **What the output proves.** Locally generated Groth16 proofs bind the encrypted tiles to the 8 × 8 block-averaged preview, tampered offers are rejected before acceptance, and only the matching agency key recovers the exact RGB pixels. Your original file is never modified, all outputs stay inside the gitignored `prototype-c/out/user-runs/` folder, and no secret is printed or written.
 
@@ -142,6 +178,7 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 
 - **Shorten preparation time.** Measure preparation time on a photographer’s laptop before a deadline.
 - **Protect payment during outages.** Test recovery when a claim stalls. If the secret becomes visible and payment misses the claim window, the buyer could receive both the photo and a refund.
-- **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution.
+- **Share the setup across participants.** Run a multi-party Groth16 ceremony with independent contributors. The current setup used one local contribution. Whoever kept its secret could forge a proof for a photo that does not match, so do not use this setup with real money.
+- **Next contract version.** A stranger who learns a sale number or key commitment before funding can occupy it with a tiny deposit. The seller then has to prepare a new offer. Tying both to the buyer’s account would prevent it. See [known limits](CONTRACTS.md#known-limits).
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

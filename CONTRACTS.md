@@ -16,9 +16,18 @@ A funded deal uses its original deadline until locked. A locked deal uses the re
 
 ## What the buyer verifies
 
-The [tile circuit](prototype-c/circuits/zkcp_tile_lib.circom) checks the relationship between each encrypted tile and a preview formed by averaging 8 × 8 blocks. The editor checks the complete set of 225 proofs, the ciphertexts, the manifest and the expected sale binding locally. This does not certify authorship, sharpness or editorial rights.
+The [tile circuit](prototype-c/circuits/zkcp_tile_lib.circom) checks the relationship between each encrypted tile and a preview formed by averaging 8 × 8 blocks. The editor checks the complete set of proofs (225 for a Full HD photo), the ciphertexts, the manifest and the expected sale binding locally. This does not certify authorship, sharpness or editorial rights.
 
-The [sale record](prototype-c/deployments/hd-testnet.json) contains the contract ID, Wasm digest, parties, amounts and transaction hashes. Run `pnpm hd:install` then `pnpm verify` at the repository root to compare it with Stellar testnet. The [integration example](prototype-c/examples/check-offer.ts) demonstrates the offline portion.
+The [sale record](prototype-c/deployments/hd-testnet.json) and the [two-sided sale](prototype-c/deployments/two-sided-sale.json) contain the contract ID, Wasm digest, parties, amounts and transaction hashes. Run `pnpm hd:install` then `pnpm verify` at the repository root to compare it with Stellar testnet. The [integration example](prototype-c/examples/check-offer.ts) demonstrates the offline portion.
+
+## Known limits
+
+The deployed contract is unchanged since the recorded sales. These points need a new version or care off chain.
+
+- **Occupied sale number.** `deal_id` and `key_lock` are single-use for everyone. Someone who sees them before `fund_hd` is included can fund a tiny sale under the same values. The buyer’s call then fails and the price stays with the buyer, but the seller must make a new offer. [`sale.ts`](prototype-c/scripts/sale.ts) draws random 64-bit sale numbers and shares them only in the offer file, which leaves the interval between broadcast and inclusion.
+- **Early lock.** `lock_claim` replaces the deadline with the current ledger + 720. On a sale with a more distant deadline, that brings it closer. [`sellerStep`](prototype-c/src/seller.ts) refuses to lock that early.
+- **Setup trust.** The proving key has one contribution. Whoever kept its secret could forge a proof for an encrypted photo that does not match the preview.
+- **Outage after reveal.** If the key becomes visible and the claim misses the window, the buyer can get both the photo and the refund.
 
 ## Earlier experiments
 

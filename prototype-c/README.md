@@ -29,6 +29,10 @@ pnpm hd:try /path/to/photo.jpg --fit quick
 
 The quick run uses a 256 × 144 copy. Use `--fit 1920x1080` for the full sale geometry. Without resizing, use an 8-bit RGB PNG with dimensions divisible by 128 × 72. Outputs stay under `out/user-runs/`. Compare the recovered RGB bytes with the prepared image. This offline trial never sends a payment.
 
+## Sell to another person
+
+`pnpm sale` lists the commands for each side of a testnet sale. Secrets stay in `out/sale/buyer` and `out/sale/seller`, both ignored by git. See the [walkthrough](../README.md#sell-a-photo-to-someone).
+
 ## Reproduce the setup
 
 See the [public key release](https://github.com/noegng/bellrelease/releases/tag/hd-proving-key-v1) for circuit and verification key checks. For a separate local setup, replace the download step above with the commands below in a fresh checkout after compiling the circuit.
