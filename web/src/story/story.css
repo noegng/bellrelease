@@ -408,6 +408,10 @@ body[data-view='proof'] {
   line-height: 1.4;
   color: #5a463f;
 }
+
+.ending-refund-note a {
+  color: inherit;
+}
 .preview-rejected {
   color: #8f160d;
   font-weight: 800;
