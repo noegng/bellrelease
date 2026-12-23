@@ -4,7 +4,7 @@ Amara has the only photo of tonight’s rescue. The paper wants the original bef
 
 BellRelease lets a picture editor check that an encrypted photo matches its preview before paying. The photographer is paid in the same Stellar transaction that publishes the key, so neither side has to go first and no third party holds the photo or the key.
 
-**[Play both sides of the sale →](https://noegng.github.io/bellrelease/)** · No wallet required · Live on Stellar testnet
+**[Play both sides of the sale →](https://noegng.github.io/bellrelease/)** · **[Watch the demo (2:28)](https://youtu.be/BokRz5YBkrQ)** · No wallet required · Live on Stellar testnet
 
 ![Amara and the editor face the same dilemma. Who sends first?](docs/who-sends-first.png)
 
