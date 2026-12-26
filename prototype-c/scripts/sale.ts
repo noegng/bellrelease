@@ -8,7 +8,7 @@ import { Keypair, rpc, scValToNative } from '@stellar/stellar-sdk';
 import { encodePng } from '../../scripts/lib/png.ts';
 import { offerBinding, type SaleTerms } from '../src/binding.ts';
 import { CLAIM_RESOURCES, buildClaimTx, bytes32 } from '../src/chain.ts';
-import { openHdOffer, verifyHdOffer } from '../src/hd/buyer.ts';
+import { openHdOffer, pinnedVkey, verifyHdOffer } from '../src/hd/buyer.ts';
 import { claimFee } from '../src/hd/claim-fee.ts';
 import { fundingDecision, fundingStatus, hdFundArgs, readHdDeal } from '../src/hd/escrow.ts';
 import { createHdOffer } from '../src/hd/offer.ts';
@@ -40,7 +40,7 @@ Options
 
 Keep each folder private: secret.json holds testnet keys and, for the seller, the photo key.`;
 
-const recorded = JSON.parse(readFileSync(join(PROTO_ROOT, 'deployments/hd-testnet.json'), 'utf8')) as { contract: { id: string; wasmSha256: string } };
+const recorded = JSON.parse(readFileSync(join(PROTO_ROOT, 'deployments/hd-testnet.json'), 'utf8')) as { contract: { id: string; wasmSha256: string; hdVkSha256: string } };
 const CONTRACT = recorded.contract.id;
 /** SHA-256 of the proving key published as release hd-proving-key-v1, which matches fixtures/hd-vkey.json. */
 const PUBLISHED_ZKEY_SHA256 = 'bacb18c14d39faeb17fa4a133252d394a2b094a1e1f2e02ca7dc0fdbc371db95';
@@ -196,7 +196,8 @@ async function checkOffer(sale: SalePackage, me: { account: Keypair; photoKey: K
   must(!problem, `Do not pay: ${problem}.`);
   const deployed = await contractCode(net.server, CONTRACT);
   must(deployed.codeLive && deployed.wasmHash === recorded.contract.wasmSha256, 'Do not pay: the escrow does not run the published code.');
-  const vkey: unknown = JSON.parse(readText(join(FIXTURES_DIR, 'hd-vkey.json')));
+  // The published code returns this digest from hd_vk_sha256, so a matching Wasm hash pins the key too.
+  const vkey = pinnedVkey(readFileSync(join(FIXTURES_DIR, 'hd-vkey.json')), recorded.contract.hdVkSha256);
   const check = await verifyHdOffer(z, vkey, sale.offer, {
     buyerPk: me.photoKey.pk,
     networkId: NETWORK_ID,

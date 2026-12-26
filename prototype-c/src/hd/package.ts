@@ -78,9 +78,9 @@ export function parsePackage(text: string): SalePackage {
 
 /** The preview the buyer looks at, refused unless its size is the one the photo's geometry implies. */
 export function previewRgb({ previewPng, offer: { geometry: g } }: SalePackage): Uint8Array {
-  const png = decodePngRgb(previewPng);
-  if (png.width !== g.width >> g.logBlock || png.height !== g.height >> g.logBlock) throw new Error('preview size does not match the photo');
-  return png.rgb;
+  return decodePngRgb(previewPng, (width, height) => {
+    if (width !== g.width >> g.logBlock || height !== g.height >> g.logBlock) throw new Error('preview size does not match the photo');
+  }).rgb;
 }
 
 /**

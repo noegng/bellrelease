@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { groth16 } from 'snarkjs';
 import { BYTES_PER_FE, FR } from '../field.ts';
 import { padding, type PubKey, type Zkcp } from '../zkcp.ts';
@@ -14,6 +15,15 @@ export interface HdExpect {
   geometry: HdGeometry;
   /** The whole-image preview the agency was shown (block-mean RGB). */
   preview: Uint8Array;
+}
+
+/**
+ * The tile verification key, accepted only if its bytes have the digest the escrow names (`hd_vk_sha256`). A local
+ * `pnpm hd:setup` rewrites the file, and proofs under another key say nothing about this sale.
+ */
+export function pinnedVkey(bytes: Uint8Array, expectedSha256: string): unknown {
+  if (createHash('sha256').update(bytes).digest('hex') !== expectedSha256) throw new Error('verification key differs from the one the escrow names');
+  return JSON.parse(Buffer.from(bytes).toString('utf8'));
 }
 
 export type HdCheck = { ok: true; keyLock: bigint; manifestRoot: Buffer; saleBinding: bigint; tileCount: number } | { ok: false; reason: string };
