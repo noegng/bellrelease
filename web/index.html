@@ -26,7 +26,7 @@
           <p class="story-brand">BellRelease <span>· a photo’s key and its payment, in one Stellar transaction</span></p>
           <div class="story-actions">
             <button type="button" class="story-sound" id="sound" aria-pressed="true" aria-label="Music and sound effects" title="Music and sound effects">♪ On</button>
-            <a class="story-skip" href="#proof">Skip to proof →</a>
+            <a class="story-skip" href="#proof">Check the receipts →</a>
           </div>
         </header>
         <div class="stage">
@@ -79,28 +79,29 @@
         </header>
 
         <section class="masthead">
-          <h1 id="proof-heading" tabindex="-1">The real Stellar sale behind the comic.</h1>
-          <p class="lede">
-            The comic illustrates a rescue. The actual <strong>Full HD sale</strong> used NASA’s photo of Buzz Aldrin (AS11-40-5903).
-            The buyer checked 225 proofs off-chain locally before locking the fee on Stellar.
-          </p>
+          <h1 id="proof-heading" tabindex="-1">Who gets paid if the photo never arrives?</h1>
+          <p class="lede">Amara’s rescue is fictional. The Full HD sale used NASA’s Buzz Aldrin photo (AS11-40-5903). The buyer checked 225 proofs locally before locking the fee.</p>
+          <p class="summary-sub">Three recorded Stellar testnet sales · <a class="mono" id="c-contract" target="_blank" rel="noopener"></a> · Live checks only read Horizon.</p>
           <div class="proof-summary">
-            <div class="summary-cell">
-              <p class="summary-label">Soroban contract</p>
-              <p class="summary-value"><a class="mono" id="c-contract" target="_blank" rel="noopener"></a></p>
-              <p class="summary-sub">Stellar testnet · read-only</p>
-            </div>
-            <div class="summary-cell">
-              <p class="summary-label">Sale A outcome</p>
-              <p class="summary-value"><span class="num" id="c-amount"></span> test XLM paid</p>
-              <p class="summary-sub">Paid · 1920 × 1080 pixels recovered</p>
+            <div class="summary-cell summary-action">
+              <p class="summary-label">Sale A · Key released</p>
+              <p class="summary-value"><a href="https://stellar.expert/explorer/testnet/tx/93f3a43213e9d7e396fdabe5d2e7f7e8e5473a41bb0af214c9f22d722e429ebe" target="_blank" rel="noopener"><span id="c-amount">25</span> test XLM paid ↗</a></p>
+              <p class="summary-sub">One transaction paid the photographer and published the key. The buyer recovered all 1920 × 1080 pixels.</p>
+              <button type="button" class="primary" id="c-verify-a">Verify the 25 test XLM payment</button>
+              <p class="summary-sub" id="c-verify-a-note" aria-live="polite">Not checked yet. No wallet or signature needed.</p>
             </div>
             <div class="summary-cell summary-action">
-              <p class="summary-label">Your check · live on Horizon</p>
-              <button type="button" class="primary" id="c-verify-a">Verify the 25 test XLM payment</button>
-              <p class="summary-sub" id="c-verify-a-note" aria-live="polite">Not checked yet. Reads Stellar testnet now; signs nothing.</p>
+              <p class="summary-label">Sale B · No claim</p>
+              <p class="summary-value"><a href="https://stellar.expert/explorer/testnet/tx/96ebc43579cc0fcce87d46aea354ff90441f54997a86705ca5e18b8c4da74086" target="_blank" rel="noopener">10 test XLM refunded ↗</a></p>
+              <p class="summary-sub">The seller never reserved payment. After the deadline the buyer got the fee back. The key stayed private.</p>
               <button type="button" id="c-verify-b" disabled>Compare with Sale B’s refund</button>
-              <p class="summary-sub" id="c-verify-b-note" aria-live="polite"></p>
+              <p class="summary-sub" id="c-verify-b-note" aria-live="polite">Available after the Sale A check.</p>
+            </div>
+            <div class="summary-cell summary-action">
+              <p class="summary-label">Separate sale · Claim in progress</p>
+              <p class="summary-value"><a href="https://stellar.expert/explorer/testnet/tx/f1f31c533d283bba514843d43a04de31599101e37b6a1f126facd011bf205b36" target="_blank" rel="noopener">Refund refused ↗</a></p>
+              <p class="summary-sub">The deadline had passed, but refunds were paused while the seller completed delivery. The buyer could not take the fee back during that window.</p>
+              <p><a href="https://stellar.expert/explorer/testnet/tx/44b48111d4c1ddd2418d2ff073c8a1d78b18cfb4ee70801c68dcdde675d7a2f3" target="_blank" rel="noopener">Seller received 5 test XLM ↗</a></p>
             </div>
           </div>
           <div class="tile-demo" id="proof-tile-demo" data-tile-demo>

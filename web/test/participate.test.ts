@@ -90,3 +90,12 @@ describe('payment and decryption', () => {
     expect(t).toMatch(/another agency key fails/i);
   });
 });
+
+it('links the paid, refunded and refused outcomes to their distinct recorded sales before the tile check', () => {
+  const summary = html.slice(html.indexOf('class="proof-summary"'), html.indexOf('id="proof-tile-demo"'));
+  const pause = JSON.parse(readFileSync(new URL('../../prototype-c/deployments/refund-pause.json', import.meta.url), 'utf8'));
+  const receipts = [saleA.steps.find(s => s.key === 'claim')!.hash, saleB.steps.find(s => s.key === 'refund')!.hash,
+    pause.transactions.refusedRefund.hash, pause.transactions.claim.hash];
+  for (const hash of receipts) expect(summary).toContain('/tx/' + hash + '"');
+  expect(textOf(summary)).toMatch(/refund.*paused/i);
+});
